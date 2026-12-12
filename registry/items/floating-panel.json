@@ -1,0 +1,9 @@
+{
+  "name": "floating-panel",
+  "layer": "shared",
+  "files": ["src/hooks/use-floating-panel.ts"],
+  "requires": [],
+  "dependencies": {
+    "@floating-ui/dom": "^1.8.0"
+  }
+}

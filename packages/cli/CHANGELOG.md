@@ -1,0 +1,45 @@
+# Changelog
+
+## 0.1.1-rc.3
+
+- Paquete renombrado a `@chelalo/quark-ui`; el ejecutable sigue siendo
+  `quark-ui`.
+- Licencia MIT añadida al manifiesto y al tarball.
+- Registro, CLI y raíz sincronizados en `0.1.1-rc.3`.
+
+## 0.1.1-rc.2
+
+- Catálogo y fixture migrados de `@vitejs/plugin-react-swc` a
+  `@vitejs/plugin-react` 6.3.1 para eliminar el aviso de Vite 8.
+- Ejemplos de consumo actualizados para ejecutar el tarball local con
+  `npm exec --package=…`.
+
+## 0.1.1-rc.1
+
+### Interfaz
+
+- `scrollbar-gutter: stable` en documento y superficies con scroll vertical.
+- Entrada y salida animadas de `Dialog`, sincronizadas con el desbloqueo del
+  scroll y la restauración del foco.
+- Animación estable de `Accordion` para grid y padding.
+- En paginación por cursor, Anterior y Siguiente permanecen visibles y se
+  deshabilitan según disponibilidad.
+
+### CLI
+
+- Nuevos comandos `list`, `diff`, `update` y `doctor`.
+- `diff --export` genera una propuesta sin tocar los originales.
+- Instalación automática de dependencias faltantes con el gestor detectado.
+- Detección del lockfile del workspace para `--cwd apps/web`.
+- Los hashes de archivos compartidos se mantienen coherentes al actualizar.
+- El rollback contempla el lockfile de la raíz del monorepo.
+
+### Datos
+
+- `DataTable` con modos cliente, servidor y cursor.
+- `Paginator` con totales solo cuando se conocen.
+
+## 0.1.0
+
+- Primera entrega local: estructura, tokens, Button, Card, tipografía,
+  formularios, feedback, temas, Select, Tooltip, Dialog y Accordion.

@@ -1,0 +1,13 @@
+{
+  "name": "input-text",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/input-text/index.tsx",
+    "src/components/atoms/input-text/input-text.module.css",
+    "src/components/atoms/input-text/eye-icons.tsx",
+    "src/types/control.ts",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

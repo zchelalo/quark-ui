@@ -1,0 +1,25 @@
+.root {
+  aspect-ratio: 1;
+  inline-size: var(--icon-button-size, var(--control-height-md));
+  min-inline-size: var(--icon-button-size, var(--control-height-md));
+  --button-padding-inline: 0;
+  padding-inline: 0;
+}
+
+.sizeSm {
+  --icon-button-size: var(--control-height-sm);
+}
+
+.sizeMd {
+  --icon-button-size: var(--control-height-md);
+}
+
+.sizeLg {
+  --icon-button-size: var(--control-height-lg);
+}
+
+.root svg {
+  block-size: 1.15em;
+  flex: none;
+  inline-size: 1.15em;
+}

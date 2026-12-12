@@ -1,0 +1,11 @@
+{
+  "name": "spinner",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/spinner/index.tsx",
+    "src/components/atoms/spinner/spinner.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

@@ -1,0 +1,13 @@
+{
+  "name": "select",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/select/index.tsx",
+    "src/components/molecules/select/select.module.css",
+    "src/components/molecules/select/types.ts",
+    "src/types/control.ts",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["floating-panel", "overlay-layer"],
+  "dependencies": {}
+}

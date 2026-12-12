@@ -1,0 +1,11 @@
+{
+  "name": "checkbox",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/checkbox/index.tsx",
+    "src/components/atoms/checkbox/checkbox.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

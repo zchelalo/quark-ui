@@ -1,0 +1,55 @@
+/*
+ * Editorial brand theme. Import after the base tokens and use together with
+ * data-brand="editorial" on the root or a subtree. The mode comes from
+ * data-theme="light" | "dark".
+ */
+[data-brand="editorial"]:not([data-theme="dark"]) {
+  --color-background: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-strong: #efeeea;
+  --color-border: #e7e5e1;
+  --color-border-strong: #cbc7c0;
+  --color-foreground: #1a1917;
+  --color-muted-foreground: #6f6b66;
+  --color-primary: #be185d;
+  --color-primary-strong: #9d174d;
+  --color-primary-soft: #fbe9f1;
+  --color-primary-foreground: #ffffff;
+  --color-primary-action: #1a1917;
+  --color-primary-action-strong: #35322f;
+  --color-primary-action-foreground: #ffffff;
+  --color-focus: #be185d;
+  --color-selection: rgb(190 24 93 / 16%);
+  --color-control-on-background: #ffffff;
+  --color-control-on-surface: #fafaf8;
+  --color-control-on-tinted: rgb(26 25 23 / 6%);
+  --border-radius-sm: 6px;
+  --border-radius-md: 10px;
+  --border-radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgb(26 25 23 / 5%);
+  --shadow-md: 0 14px 36px rgb(26 25 23 / 10%);
+}
+
+[data-brand="editorial"][data-theme="dark"] {
+  --color-background: #191816;
+  --color-surface: #23211f;
+  --color-surface-strong: #312e2b;
+  --color-border: #3b3733;
+  --color-border-strong: #57514a;
+  --color-foreground: #f4f3f1;
+  --color-muted-foreground: #a8a29a;
+  --color-primary: #e879a8;
+  --color-primary-strong: #f0a2c3;
+  --color-primary-soft: #3a2230;
+  --color-primary-foreground: #191816;
+  --color-primary-action: #f4f3f1;
+  --color-primary-action-strong: #ffffff;
+  --color-primary-action-foreground: #191816;
+  --color-focus: #e879a8;
+  --color-selection: rgb(232 121 168 / 22%);
+  --color-control-on-background: #1f1e1c;
+  --color-control-on-surface: #26231f;
+  --color-control-on-tinted: rgb(255 255 255 / 7%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-md: 0 18px 40px rgb(0 0 0 / 45%);
+}

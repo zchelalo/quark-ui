@@ -1,0 +1,11 @@
+{
+  "name": "box",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/box/index.tsx",
+    "src/components/atoms/box/box.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["control-surface"],
+  "dependencies": {}
+}

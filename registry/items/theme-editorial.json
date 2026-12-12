@@ -1,0 +1,7 @@
+{
+  "name": "theme-editorial",
+  "layer": "themes",
+  "files": ["src/app/themes/editorial.css"],
+  "requires": [],
+  "dependencies": {}
+}

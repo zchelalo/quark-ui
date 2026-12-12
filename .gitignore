@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.tgz
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+fixtures/**/node_modules/
+fixtures/**/dist/
+fixtures/**/package-lock.json
+
+# Documentación de trabajo local (no publicar)
+docs/plan-ui-local.md
+docs/progress.md

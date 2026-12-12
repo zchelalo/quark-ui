@@ -1,0 +1,11 @@
+{
+  "name": "card",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/card/index.tsx",
+    "src/components/molecules/card/card.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["flex-box", "control-surface"],
+  "dependencies": {}
+}

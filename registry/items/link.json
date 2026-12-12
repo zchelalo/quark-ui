@@ -1,0 +1,15 @@
+{
+  "name": "link",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/link/index.tsx",
+    "src/components/atoms/link/link.module.css",
+    "src/app/typography.css",
+    "src/constants/typography.ts",
+    "src/types/typography.ts",
+    "src/lib/typography.ts",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

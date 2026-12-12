@@ -1,0 +1,46 @@
+.root {
+  border: 0;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.orientationHorizontal {
+  background-color: var(--color-border);
+  block-size: 1px;
+  inline-size: 100%;
+}
+
+.orientationVertical {
+  align-self: stretch;
+  background-color: var(--color-border);
+  inline-size: 1px;
+  min-block-size: 1.5rem;
+}
+
+.spacingNone {
+  margin: 0;
+}
+
+.spacingSm.orientationHorizontal {
+  margin-block: var(--spacing-2);
+}
+
+.spacingSm.orientationVertical {
+  margin-inline: var(--spacing-2);
+}
+
+.spacingMd.orientationHorizontal {
+  margin-block: var(--spacing-4);
+}
+
+.spacingMd.orientationVertical {
+  margin-inline: var(--spacing-4);
+}
+
+.spacingLg.orientationHorizontal {
+  margin-block: var(--spacing-6);
+}
+
+.spacingLg.orientationVertical {
+  margin-inline: var(--spacing-6);
+}

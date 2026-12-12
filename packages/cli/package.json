@@ -1,0 +1,41 @@
+{
+  "name": "@chelalo/quark-ui",
+  "version": "0.1.1-rc.3",
+  "description": "Componentes React instalables como c\u00f3digo fuente, con Atomic Design, CSS Modules y un CLI de distribuci\u00f3n.",
+  "type": "module",
+  "bin": {
+    "quark-ui": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "license": "MIT",
+  "author": "Eduardo Saavedra",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zchelalo/quark-ui.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/zchelalo/quark-ui#readme",
+  "bugs": {
+    "url": "https://github.com/zchelalo/quark-ui/issues"
+  },
+  "keywords": [
+    "react",
+    "components",
+    "atomic-design",
+    "css-modules",
+    "vite",
+    "cli",
+    "copy-paste"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

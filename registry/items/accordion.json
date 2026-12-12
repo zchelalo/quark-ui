@@ -1,0 +1,11 @@
+{
+  "name": "accordion",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/accordion/index.tsx",
+    "src/components/molecules/accordion/accordion.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

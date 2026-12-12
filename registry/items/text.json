@@ -1,0 +1,15 @@
+{
+  "name": "text",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/text/index.tsx",
+    "src/components/atoms/text/text.module.css",
+    "src/app/typography.css",
+    "src/constants/typography.ts",
+    "src/types/typography.ts",
+    "src/lib/typography.ts",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

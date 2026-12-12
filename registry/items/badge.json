@@ -1,0 +1,11 @@
+{
+  "name": "badge",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/badge/index.tsx",
+    "src/components/molecules/badge/badge.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["flex-box"],
+  "dependencies": {}
+}

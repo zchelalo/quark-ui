@@ -1,0 +1,11 @@
+{
+  "name": "separator",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/separator/index.tsx",
+    "src/components/atoms/separator/separator.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

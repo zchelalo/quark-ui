@@ -1,0 +1,187 @@
+.root {
+  display: flex;
+}
+
+.directionRow {
+  flex-direction: row;
+}
+
+.directionColumn {
+  flex-direction: column;
+}
+
+.alignStart {
+  align-items: flex-start;
+}
+
+.alignCenter {
+  align-items: center;
+}
+
+.alignEnd {
+  align-items: flex-end;
+}
+
+.alignStretch {
+  align-items: stretch;
+}
+
+.alignBaseline {
+  align-items: baseline;
+}
+
+.justifyStart {
+  justify-content: flex-start;
+}
+
+.justifyCenter {
+  justify-content: center;
+}
+
+.justifyEnd {
+  justify-content: flex-end;
+}
+
+.justifySpaceBetween {
+  justify-content: space-between;
+}
+
+.justifySpaceAround {
+  justify-content: space-around;
+}
+
+.justifySpaceEvenly {
+  justify-content: space-evenly;
+}
+
+.wrapNowrap {
+  flex-wrap: nowrap;
+}
+
+.wrapWrap {
+  flex-wrap: wrap;
+}
+
+.wrapReverse {
+  flex-wrap: wrap-reverse;
+}
+
+.gap0 {
+  gap: var(--spacing-0);
+}
+
+.gap1 {
+  gap: var(--spacing-1);
+}
+
+.gap2 {
+  gap: var(--spacing-2);
+}
+
+.gap3 {
+  gap: var(--spacing-3);
+}
+
+.gap4 {
+  gap: var(--spacing-4);
+}
+
+.gap6 {
+  gap: var(--spacing-6);
+}
+
+.gap8 {
+  gap: var(--spacing-8);
+}
+
+.gap10 {
+  gap: var(--spacing-10);
+}
+
+.gap12 {
+  gap: var(--spacing-12);
+}
+
+.gap16 {
+  gap: var(--spacing-16);
+}
+
+.padding0 {
+  padding: var(--spacing-0);
+}
+
+.padding1 {
+  padding: var(--spacing-1);
+}
+
+.padding2 {
+  padding: var(--spacing-2);
+}
+
+.padding3 {
+  padding: var(--spacing-3);
+}
+
+.padding4 {
+  padding: var(--spacing-4);
+}
+
+.padding6 {
+  padding: var(--spacing-6);
+}
+
+.padding8 {
+  padding: var(--spacing-8);
+}
+
+.padding10 {
+  padding: var(--spacing-10);
+}
+
+.padding12 {
+  padding: var(--spacing-12);
+}
+
+.padding16 {
+  padding: var(--spacing-16);
+}
+
+.margin0 {
+  margin: var(--spacing-0);
+}
+
+.margin1 {
+  margin: var(--spacing-1);
+}
+
+.margin2 {
+  margin: var(--spacing-2);
+}
+
+.margin3 {
+  margin: var(--spacing-3);
+}
+
+.margin4 {
+  margin: var(--spacing-4);
+}
+
+.margin6 {
+  margin: var(--spacing-6);
+}
+
+.margin8 {
+  margin: var(--spacing-8);
+}
+
+.margin10 {
+  margin: var(--spacing-10);
+}
+
+.margin12 {
+  margin: var(--spacing-12);
+}
+
+.margin16 {
+  margin: var(--spacing-16);
+}

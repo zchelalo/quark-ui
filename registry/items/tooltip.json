@@ -1,0 +1,11 @@
+{
+  "name": "tooltip",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/tooltip/index.tsx",
+    "src/components/molecules/tooltip/tooltip.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["floating-panel", "overlay-layer"],
+  "dependencies": {}
+}

@@ -1,0 +1,13 @@
+{
+  "name": "data-table",
+  "layer": "organisms",
+  "files": [
+    "src/components/organisms/data-table/index.tsx",
+    "src/components/organisms/data-table/data-table.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["paginator", "select", "skeleton"],
+  "dependencies": {
+    "@tanstack/react-table": "^8.21.3"
+  }
+}

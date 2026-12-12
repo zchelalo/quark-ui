@@ -1,0 +1,44 @@
+.root {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
+  min-width: 0;
+  transition:
+    box-shadow var(--transition-base),
+    transform var(--transition-base);
+  width: 100%;
+}
+
+.isClickable {
+  cursor: pointer;
+}
+
+.isClickable:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.section,
+.body {
+  width: 100%;
+}
+
+.section {
+  flex: none;
+}
+
+.body {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+
+  .isClickable:hover {
+    transform: none;
+  }
+}

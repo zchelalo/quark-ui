@@ -1,0 +1,6 @@
+.root {
+  color: inherit;
+  display: inline-block;
+  font-family: inherit;
+  line-height: var(--line-height-normal);
+}

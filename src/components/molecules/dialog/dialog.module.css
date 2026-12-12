@@ -1,0 +1,172 @@
+.dialog {
+  background-color: transparent;
+  border: 0;
+  color: var(--color-foreground);
+  inline-size: min(100% - 2 * var(--spacing-4), 40rem);
+  margin: auto;
+  max-block-size: min(85dvh, 48rem);
+  max-inline-size: 40rem;
+  overflow: visible;
+  padding: 0;
+}
+
+.dialog::backdrop {
+  background-color: rgb(8 12 18 / 58%);
+  backdrop-filter: blur(2px);
+}
+
+.dialog[data-state="open"]::backdrop {
+  animation: backdropIn var(--transition-base) both;
+}
+
+.dialog[data-state="closed"]::backdrop {
+  animation: backdropOut var(--transition-base) both;
+}
+
+.panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(85dvh, 48rem);
+  overflow: hidden;
+}
+
+.header {
+  align-items: flex-start;
+  border-block-end: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--spacing-4);
+  justify-content: space-between;
+  padding: var(--spacing-4);
+}
+
+.heading {
+  display: grid;
+  gap: var(--spacing-1);
+  min-inline-size: 0;
+}
+
+.description {
+  color: var(--color-muted-foreground);
+}
+
+.close {
+  align-items: center;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-sm);
+  block-size: 2rem;
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  inline-size: 2rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.close:hover {
+  background-color: var(--color-surface-strong);
+  color: var(--color-foreground);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.close svg {
+  block-size: 1.1rem;
+  inline-size: 1.1rem;
+}
+
+.content {
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--spacing-4);
+}
+
+.footer {
+  background-color: var(--color-surface);
+  border-block-start: 1px solid var(--color-border);
+  padding: var(--spacing-3) var(--spacing-4);
+}
+
+.layerHost {
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  z-index: var(--z-index-dropdown);
+}
+
+.layerHost > * {
+  pointer-events: auto;
+}
+
+.dialog[data-state="open"] .panel {
+  animation: panelIn var(--transition-base) both;
+}
+
+.dialog[data-state="closed"] .panel {
+  animation: panelOut var(--transition-base) both;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes panelOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdropOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[data-state="open"] .panel,
+  .dialog[data-state="closed"] .panel,
+  .dialog[data-state="open"]::backdrop,
+  .dialog[data-state="closed"]::backdrop {
+    animation: none;
+  }
+}

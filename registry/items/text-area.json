@@ -1,0 +1,12 @@
+{
+  "name": "text-area",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/text-area/index.tsx",
+    "src/components/atoms/text-area/text-area.module.css",
+    "src/types/control.ts",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

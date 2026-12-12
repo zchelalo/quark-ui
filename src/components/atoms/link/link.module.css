@@ -1,0 +1,28 @@
+.root {
+  border-radius: var(--border-radius-sm);
+  color: var(--color-primary);
+  font-family: inherit;
+  text-decoration: none;
+  text-decoration-thickness: max(1px, 0.06em);
+  text-underline-offset: 0.18em;
+  transition: color var(--transition-fast);
+}
+
+.root:hover {
+  color: var(--color-primary-strong);
+}
+
+.isUnderlined {
+  text-decoration-line: underline;
+}
+
+.root:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "flex-box",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/flex-box/index.tsx",
+    "src/components/atoms/flex-box/flex-box.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["box"],
+  "dependencies": {}
+}

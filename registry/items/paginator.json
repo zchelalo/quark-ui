@@ -1,0 +1,11 @@
+{
+  "name": "paginator",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/paginator/index.tsx",
+    "src/components/molecules/paginator/paginator.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["button"],
+  "dependencies": {}
+}

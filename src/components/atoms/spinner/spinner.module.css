@@ -1,0 +1,43 @@
+.root {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+}
+
+.indicator {
+  animation: spin 0.9s linear infinite;
+  border: 2px solid var(--color-border);
+  border-radius: var(--border-radius-full);
+  border-top-color: var(--color-primary-action);
+  box-sizing: border-box;
+  display: block;
+}
+
+.sizeSm .indicator {
+  block-size: 1rem;
+  inline-size: 1rem;
+}
+
+.sizeMd .indicator {
+  block-size: 1.5rem;
+  inline-size: 1.5rem;
+}
+
+.sizeLg .indicator {
+  block-size: 2.25rem;
+  inline-size: 2.25rem;
+  border-width: 3px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator {
+    animation-duration: 2.4s;
+  }
+}

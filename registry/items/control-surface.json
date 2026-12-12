@@ -1,0 +1,10 @@
+{
+  "name": "control-surface",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/control-surface/control-surface.ts",
+    "src/components/atoms/control-surface/control-surface.module.css"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

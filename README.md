@@ -1,1 +1,172 @@
 # quark-ui
+
+Componentes React que se instalan como código fuente dentro de tu aplicación.
+El repositorio mantiene una sola implementación en `src/`; el sitio de ejemplos y
+el registro del CLI se generan desde esos mismos archivos.
+
+Estado: **fases 0 a 5 completadas**. Candidata local publicable **@chelalo/quark-ui 0.1.1-rc.3** preparada.
+Incluye estructura, tipografía, formularios, feedback, dos temas de marca,
+interacciones, tablas con paginación local, remota y por cursor, y un CLI con
+instalación, actualización, diagnóstico y exportación de propuestas. La
+publicación de la fase 6 queda pendiente de aprobación.
+
+## Requisitos
+
+- Node 24
+- pnpm 10
+
+## Ver la demo
+
+```bash
+pnpm install
+pnpm dev
+```
+
+El catálogo abre en `http://localhost:5173`. Permite cambiar tema
+(claro/oscuro/sistema) y marca (base/clínica/editorial), probar las variantes de
+Button, el hover optativo, formularios con errores, contraseña y React Hook
+Form, Select simple/local/remoto, diálogo con capas, Tooltip, Accordion, Card,
+Badge, Skeleton, Spinner, tipografía y DataTable en modos cliente, servidor y
+cursor.
+
+## Comandos
+
+```bash
+pnpm dev            # catálogo en desarrollo
+pnpm build          # registro + CLI + typecheck + build del sitio
+pnpm lint           # Biome
+pnpm test           # Vitest (componentes, interacciones y CLI)
+pnpm test:e2e       # Playwright: 360, 768 y 1440 px
+pnpm test:install   # npm, pnpm y monorepo fuera del workspace
+```
+
+`pnpm test:install` crea carpetas temporales bajo `/tmp/opencode`, empaqueta
+`packages/cli`, instala el `.tgz` en un prefijo aislado y ejecuta el binario
+contra cuatro escenarios Vite independientes: consumidor completo, colisión,
+solo `text` y monorepo pnpm. La salida incluye las rutas, una captura y
+`summary.json`.
+
+## Usar el CLI en una app
+
+```bash
+TARBALL=/ruta/al/chelalo-quark-ui-0.1.1-rc.3.tgz
+npm exec --package="$TARBALL" -- quark-ui init
+npm exec --package="$TARBALL" -- quark-ui add card button --dry-run
+npm exec --package="$TARBALL" -- quark-ui add card button
+npm exec --package="$TARBALL" -- quark-ui list
+npm exec --package="$TARBALL" -- quark-ui diff button
+npm exec --package="$TARBALL" -- quark-ui doctor
+```
+
+La candidata aún no está publicada: los comandos de arriba ejecutan el `.tgz`
+local. Cuando se publique, el uso será:
+
+```bash
+npx @chelalo/quark-ui@0.1.1-rc.3 init
+```
+
+El paquete se distribuye con licencia MIT. La raíz del repositorio sigue
+privada.
+
+La app debe tener React 19, Vite, TypeScript y el alias `@/*` → `./src/*`. El
+resultado se importa desde la propia app:
+
+```tsx
+import { Button } from '@/components/atoms/button'
+import { InputText } from '@/components/atoms/input-text'
+import { Card } from '@/components/molecules/card'
+import { Field } from '@/components/molecules/field'
+import { Paginator } from '@/components/molecules/paginator'
+import { Select } from '@/components/molecules/select'
+import { DataTable } from '@/components/organisms/data-table'
+```
+
+`init` escribe `ui-local.json` y los tokens base solo si faltan. `add` copia los
+archivos y sus dependencias locales, registra hashes en `ui-local.lock.json` y
+bloquea la operación completa ante una colisión. Una reinstalación sin cambios
+no escribe nada; un archivo editado por la app nunca se sobrescribe.
+
+`Select` y `Tooltip` usan `@floating-ui/dom` solo para geometría. `DataTable`
+usa `@tanstack/react-table` v8 y hereda Floating UI por el selector de tamaño de
+página. El CLI instala solo las dependencias que faltan con el gestor detectado,
+incluido el lockfile de la raíz en un monorepo. `--no-install` las deja como paso
+manual y `--dry-run` no escribe ni ejecuta el gestor.
+
+Los scrolls verticales usan `scrollbar-gutter: stable` y `scrollbar-width:
+thin` con color de token. El espacio de la barra queda reservado, así que abrir
+el diálogo no cambia el ancho del contenido. En las apps consumidoras, aplica la
+misma regla a `html`; los componentes no imponen estilos globales.
+
+`Dialog` anima entrada y salida con opacidad y desplazamiento corto. `Accordion`
+anima grid y padding. En paginación por cursor, Anterior y Siguiente permanecen
+visibles y se deshabilitan según disponibilidad.
+
+Los temas `clinical` y `editorial` son optativos y se instalan por separado.
+Deben importarse después de los tokens base y se activan con `data-brand`:
+
+```tsx
+import '@/app/tokens.css'
+import '@/app/themes/editorial.css'
+```
+
+Esta entrega no publica ni consulta una API. React Hook Form solo se usa en el
+sitio de ejemplos. No incluye todavía `list`, `diff`, `update` ni `doctor`.
+
+## Componentes
+
+- **Estructura y texto**: `Box`, `FlexBox`, `ControlSurface`, `Text`, `Title`,
+  `Label`, `Link`.
+- **Acciones**: `Button` (incluye `scaleOnHover`), `IconButton`.
+- **Formularios**: `InputText`, `InputPassword`, `TextArea`, `Checkbox`,
+  `Field`, `Select`.
+- **Composición y feedback**: `Card`, `Badge`, `Separator`, `Skeleton`,
+  `Spinner`, `Tooltip`, `Dialog`, `Accordion`, `Paginator`.
+- **Datos**: `DataTable` con modos `client`, `server` y `cursor`; `Paginator`
+  conserva ambos botones en cursor.
+
+`Field` conecta etiqueta, ayuda, error, `id`, `aria-describedby` y
+`aria-invalid`; conserva las relaciones que ya aporta el consumidor.
+`InputPassword` alterna la visibilidad sin perder valor, foco ni selección.
+`Select` usa `searchMode="none" | "local" | "remote"` y teclado completo.
+`Dialog` usa el elemento nativo, atrapa el foco y monta los paneles flotantes
+dentro de su propio host para conservar tema y ámbito. `DataTable` usa tabla
+semántica, cabeceras ordenables con `aria-sort`, acciones por celda y scroll
+horizontal contenido.
+
+## Estructura
+
+```text
+src/
+  app/                 tokens.css, typography.css, themes/
+  catalog/             catálogo de ejemplos
+  components/
+    atoms/             estructura, texto, acciones, formularios y feedback
+    molecules/         card, field, badge, select, tooltip, dialog, accordion,
+                       paginator
+    organisms/         data-table
+  hooks/               use-floating-panel
+  constants/           clases de tipografía
+  types/               tipografía y tamaños de control
+  lib/                 cx, tipografía y contexto de capas
+registry/items/        declaraciones de archivos y dependencias
+scripts/               generador del registro y prueba de instalación
+packages/cli/          binario y registro generado
+fixtures/vite/         app consumidora sintética
+e2e/                   pruebas de navegador
+docs/                  plan y progreso
+```
+
+Convenciones: Atomic Design, carpetas kebab-case, exports nombrados,
+`index.tsx` como implementación, CSS Modules colocalizados, alias `@/`, sin
+barrels y nombres CSS `root`, `variantXxx`, `appearanceXxx`, `isXxx`.
+
+El tema se activa con `data-theme="light"` o `data-theme="dark"` en `html` o en
+un subárbol. La marca, con `data-brand="clinical"` o `data-brand="editorial"`.
+Los componentes solo consumen tokens semánticos.
+
+## Documentación
+
+- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — estructura, comandos y proceso
+  de publicación.
+- [`packages/cli/CHANGELOG.md`](packages/cli/CHANGELOG.md) — cambios de versión.
+- [`packages/cli/LICENSE`](packages/cli/LICENSE) — licencia MIT.

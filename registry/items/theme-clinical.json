@@ -1,0 +1,7 @@
+{
+  "name": "theme-clinical",
+  "layer": "themes",
+  "files": ["src/app/themes/clinical.css"],
+  "requires": [],
+  "dependencies": {}
+}

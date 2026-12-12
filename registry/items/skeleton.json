@@ -1,0 +1,11 @@
+{
+  "name": "skeleton",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/skeleton/index.tsx",
+    "src/components/atoms/skeleton/skeleton.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

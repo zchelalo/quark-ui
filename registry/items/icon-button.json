@@ -1,0 +1,11 @@
+{
+  "name": "icon-button",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/icon-button/index.tsx",
+    "src/components/atoms/icon-button/icon-button.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["button"],
+  "dependencies": {}
+}

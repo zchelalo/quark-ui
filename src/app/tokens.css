@@ -1,0 +1,162 @@
+/*
+ * quark-ui base tokens.
+ *
+ * Brand and mode are separate concerns: components consume semantic tokens and
+ * applications can override any variable in their own theme file. Switch modes
+ * with [data-theme="light"] or [data-theme="dark"] on the root or on a subtree.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --font-family-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-family-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.55;
+
+  --spacing-0: 0;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-10: 2.5rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-full: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
+  --shadow-md: 0 12px 32px rgb(16 24 40 / 12%);
+
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+
+  --z-index-base: 0;
+  --z-index-dropdown: 1000;
+  --z-index-overlay: 1100;
+  --z-index-modal: 1200;
+  --z-index-toast: 1300;
+
+  --control-height-sm: 2rem;
+  --control-height-md: 2.5rem;
+  --control-height-lg: 3rem;
+
+  --color-background: #f6f7f9;
+  --color-foreground: #16181d;
+  --color-muted-foreground: #5b6472;
+  --color-surface: #ffffff;
+  --color-surface-strong: #eef1f5;
+  --color-border: #d9dee7;
+  --color-border-strong: #b9c2cf;
+
+  --color-primary: #245d99;
+  --color-primary-strong: #1c4a7a;
+  --color-primary-soft: #e6eff8;
+  --color-primary-foreground: #ffffff;
+
+  --color-primary-action: #245d99;
+  --color-primary-action-strong: #1c4a7a;
+  --color-primary-action-foreground: #ffffff;
+
+  --color-danger: #b42318;
+  --color-danger-strong: #8f1b12;
+  --color-danger-soft: #fdecea;
+  --color-danger-foreground: #ffffff;
+
+  --color-success: #067647;
+  --color-success-strong: #055c38;
+  --color-success-soft: #e7f6ee;
+  --color-success-foreground: #ffffff;
+
+  --color-warning: #b54708;
+  --color-warning-strong: #8f3806;
+  --color-warning-soft: #fff4e5;
+  --color-warning-foreground: #ffffff;
+
+  --color-focus: #2f6fae;
+  --color-ring: var(--color-focus);
+  --color-selection: rgb(36 93 153 / 18%);
+
+  --color-control-on-background: #ffffff;
+  --color-control-on-surface: #f7f8fa;
+  --color-control-on-tinted: rgb(36 93 153 / 8%);
+  --color-control: var(--color-control-on-background);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-md: 0 18px 40px rgb(0 0 0 / 45%);
+
+  --color-background: #15171b;
+  --color-foreground: #f4f6f8;
+  --color-muted-foreground: #a2abb8;
+  --color-surface: #1d2026;
+  --color-surface-strong: #272b33;
+  --color-border: #343a45;
+  --color-border-strong: #4a5260;
+
+  --color-primary: #8fc4f8;
+  --color-primary-strong: #b7d8fb;
+  --color-primary-soft: #1e2f42;
+  --color-primary-foreground: #0b1a28;
+
+  --color-primary-action: #8fc4f8;
+  --color-primary-action-strong: #b7d8fb;
+  --color-primary-action-foreground: #0b1a28;
+
+  --color-danger: #ff9d95;
+  --color-danger-strong: #ffb4ad;
+  --color-danger-soft: #3a1d1a;
+  --color-danger-foreground: #3a0a06;
+
+  --color-success: #6fdcab;
+  --color-success-strong: #94e8c4;
+  --color-success-soft: #12332a;
+  --color-success-foreground: #052b1d;
+
+  --color-warning: #f7c15c;
+  --color-warning-strong: #f9d38d;
+  --color-warning-soft: #3a2a0f;
+  --color-warning-foreground: #2a1c05;
+
+  --color-focus: #a9d3fb;
+  --color-ring: var(--color-focus);
+  --color-selection: rgb(143 196 248 / 24%);
+
+  --color-control-on-background: #1b1e24;
+  --color-control-on-surface: #232730;
+  --color-control-on-tinted: rgb(255 255 255 / 8%);
+  --color-control: var(--color-control-on-background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme="light"],
+  [data-theme="dark"] {
+    --transition-fast: 1ms;
+    --transition-base: 1ms;
+  }
+}

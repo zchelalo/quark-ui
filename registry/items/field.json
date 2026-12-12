@@ -1,0 +1,10 @@
+{
+  "name": "field",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/field/index.tsx",
+    "src/components/molecules/field/field.module.css"
+  ],
+  "requires": ["label", "text"],
+  "dependencies": {}
+}

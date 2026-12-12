@@ -1,0 +1,51 @@
+/*
+ * Clinical brand theme. Import after the base tokens and use together with
+ * data-brand="clinical" on the root or a subtree. The mode comes from
+ * data-theme="light" | "dark".
+ */
+[data-brand="clinical"]:not([data-theme="dark"]) {
+  --color-background: #f2f7fc;
+  --color-surface: #ffffff;
+  --color-surface-strong: #e6eff8;
+  --color-border: #d2e0ee;
+  --color-border-strong: #a8bed4;
+  --color-foreground: #0f1f2e;
+  --color-muted-foreground: #526579;
+  --color-primary: #1d6fb8;
+  --color-primary-strong: #155892;
+  --color-primary-soft: #dfeefb;
+  --color-primary-foreground: #ffffff;
+  --color-primary-action: #145a94;
+  --color-primary-action-strong: #0f4675;
+  --color-primary-action-foreground: #ffffff;
+  --color-focus: #1d6fb8;
+  --color-selection: rgb(29 111 184 / 18%);
+  --color-control-on-background: #ffffff;
+  --color-control-on-surface: #f4f8fc;
+  --color-control-on-tinted: rgb(29 111 184 / 8%);
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+}
+
+[data-brand="clinical"][data-theme="dark"] {
+  --color-background: #0d1620;
+  --color-surface: #142230;
+  --color-surface-strong: #1d3040;
+  --color-border: #2b4154;
+  --color-border-strong: #456075;
+  --color-foreground: #eef6fd;
+  --color-muted-foreground: #a5b9cb;
+  --color-primary: #8cc7f5;
+  --color-primary-strong: #b3dbfb;
+  --color-primary-soft: #17354c;
+  --color-primary-foreground: #071824;
+  --color-primary-action: #8cc7f5;
+  --color-primary-action-strong: #b3dbfb;
+  --color-primary-action-foreground: #071824;
+  --color-focus: #a9d6f7;
+  --color-selection: rgb(140 199 245 / 24%);
+  --color-control-on-background: #101c27;
+  --color-control-on-surface: #172836;
+  --color-control-on-tinted: rgb(255 255 255 / 8%);
+}

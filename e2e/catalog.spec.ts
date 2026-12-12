@@ -1,0 +1,403 @@
+import { expect, test } from '@playwright/test'
+
+test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => {
+  await page.goto('/')
+
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Componentes que viven en tu proyecto.',
+    }),
+  ).toBeVisible()
+
+  const html = page.locator('html')
+  const primaryButton = page.getByRole('button', { name: 'Continuar' })
+
+  await page.getByRole('button', { exact: true, name: 'Claro' }).click()
+  await expect(html).toHaveAttribute('data-theme', 'light')
+  await page.waitForTimeout(250)
+  const lightButton = await primaryButton.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  )
+
+  await page.getByRole('button', { exact: true, name: 'Oscuro' }).click()
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  await page.waitForTimeout(250)
+  const darkButton = await primaryButton.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  )
+  expect(darkButton).not.toBe(lightButton)
+
+  await page.getByRole('button', { exact: true, name: 'Editorial' }).click()
+  await expect(html).toHaveAttribute('data-brand', 'editorial')
+  await page.waitForTimeout(250)
+  const editorialButton = await primaryButton.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  )
+  expect(editorialButton).not.toBe(darkButton)
+
+  await page.getByRole('button', { exact: true, name: 'Clínica' }).click()
+  await expect(html).toHaveAttribute('data-brand', 'clinical')
+  await page.getByRole('button', { exact: true, name: 'Base' }).click()
+  await expect(html).not.toHaveAttribute('data-brand', /.*/)
+  await page.getByRole('button', { exact: true, name: 'Claro' }).click()
+  await page.waitForTimeout(250)
+
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(page.getByText('Escribe tu nombre.')).toBeVisible()
+  await expect(page.getByText('Usa al menos 8 caracteres.')).toBeVisible()
+
+  const consentError = page.getByText('Acepta los términos para continuar.')
+  await expect(consentError).toBeVisible()
+  const consentStyle = await consentError.evaluate((element) => {
+    const row = element.parentElement?.querySelector('label')
+    const errorBox = element.getBoundingClientRect()
+    const rowBox = row?.getBoundingClientRect()
+    return {
+      color: getComputedStyle(element).color,
+      gap: rowBox ? errorBox.top - rowBox.bottom : 0,
+    }
+  })
+  expect(consentStyle.color).toBe('rgb(180, 35, 24)')
+  expect(consentStyle.gap).toBeGreaterThanOrEqual(7.5)
+
+  const iconCenters = await page
+    .getByRole('button', { name: 'Añadir recordatorio' })
+    .evaluate((element) => {
+      const button = element.getBoundingClientRect()
+      const icon = element.querySelector('svg')?.getBoundingClientRect()
+      if (!icon) return null
+      return {
+        dx: icon.left + icon.width / 2 - (button.left + button.width / 2),
+        dy: icon.top + icon.height / 2 - (button.top + button.height / 2),
+      }
+    })
+  expect(iconCenters).not.toBeNull()
+  expect(Math.abs(iconCenters?.dx ?? 0)).toBeLessThanOrEqual(1)
+  expect(Math.abs(iconCenters?.dy ?? 0)).toBeLessThanOrEqual(1)
+
+  await page.getByLabel('Nombre').fill('Ada Lovelace')
+  const password = page.getByRole('textbox', { name: /Contraseña/ })
+  await password.fill('secreto123')
+  await page.getByRole('checkbox', { name: /Acepto/ }).check()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(
+    page.getByText('Perfil guardado para Ada Lovelace.'),
+  ).toBeVisible()
+  await expect(consentError).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Mostrar contraseña' }).click()
+  await expect(password).toHaveAttribute('type', 'text')
+  await expect(password).toHaveValue('secreto123')
+  await page.getByRole('button', { name: 'Ocultar contraseña' }).click()
+  await expect(password).toHaveAttribute('type', 'password')
+
+  await testInfo.attach('catalog', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  })
+})
+
+test('react hook form muestra errores y envía valores', async ({ page }) => {
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'Suscribirme' }).click()
+  await expect(page.getByText('Escribe un correo.')).toBeVisible()
+
+  await page.getByLabel('Correo').fill('ada@ejemplo.com')
+  await page
+    .getByRole('checkbox', { name: 'Quiero recibir novedades.' })
+    .check()
+  await page.getByRole('button', { name: 'Suscribirme' }).click()
+  await expect(
+    page.getByText('Suscrito: ada@ejemplo.com · con boletín.'),
+  ).toBeVisible()
+})
+
+test('el hover optativo crece sin mover al vecino', async ({ page }) => {
+  await page.goto('/')
+
+  const scaled = page.getByRole('button', { name: 'Hover con escala' })
+  const neighbor = page.getByRole('button', { name: 'Vecino estable' })
+  const widthBefore = (await scaled.boundingBox())?.width ?? 0
+  const neighborBefore = (await neighbor.boundingBox())?.x ?? 0
+
+  await scaled.hover()
+  await page.waitForTimeout(200)
+
+  const widthAfter = (await scaled.boundingBox())?.width ?? 0
+  const neighborAfter = (await neighbor.boundingBox())?.x ?? 0
+  expect(widthAfter).toBeGreaterThan(widthBefore)
+  expect(neighborAfter).toBe(neighborBefore)
+  await expect(scaled).toHaveCSS('transform', 'matrix(1.03, 0, 0, 1.03, 0, 0)')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await scaled.hover()
+  await expect(scaled).toHaveCSS('transform', 'none')
+})
+
+test('select, diálogo, tooltip y acordeón funcionan con teclado', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const status = page.getByRole('combobox', { name: 'Estado' })
+  await status.click()
+  await page.getByRole('option', { name: 'Pausado' }).click()
+  await expect(status).toContainText('Pausado')
+
+  const city = page.getByRole('combobox', { name: 'Ciudad' })
+  await city.click()
+  await page.getByRole('searchbox', { name: 'Buscar opciones' }).fill('mex')
+  await page.getByRole('option', { name: 'Ciudad de México' }).click()
+  await expect(city).toContainText('Ciudad de México')
+
+  const person = page.getByRole('combobox', { name: 'Responsable' })
+  await person.click()
+  await expect(page.getByRole('option', { name: 'Ada Lovelace' })).toBeVisible()
+  const remoteSearch = page.getByRole('searchbox', { name: 'Buscar opciones' })
+  await remoteSearch.fill('error')
+  await expect(
+    page.getByText('No se pudieron cargar las opciones.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(page.getByRole('option', { name: 'Ada Lovelace' })).toBeVisible()
+  await page.getByRole('option', { name: 'Grace Hopper' }).click()
+  await expect(person).toContainText('Grace Hopper')
+
+  const add = page.getByRole('button', { name: 'Añadir recordatorio' })
+  await add.hover()
+  await expect(page.getByRole('tooltip')).toHaveText(
+    'Añade un recordatorio a la demo.',
+  )
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
+
+  const accordion = page.getByRole('button', {
+    name: '¿Los temas son obligatorios?',
+  })
+  await expect(accordion).toHaveAttribute('aria-expanded', 'false')
+  await accordion.click()
+  await expect(accordion).toHaveAttribute('aria-expanded', 'true')
+  const panelId = await accordion.getAttribute('aria-controls')
+  const accordionPanel = page.locator(`#${panelId}`)
+  await expect(accordionPanel).toHaveAttribute('data-state', 'open')
+  await page.waitForTimeout(250)
+  expect((await accordionPanel.boundingBox())?.height ?? 0).toBeGreaterThan(0)
+  expect(
+    await accordionPanel.evaluate(
+      (element) => getComputedStyle(element).transitionProperty,
+    ),
+  ).toContain('grid-template-rows')
+
+  const opener = page.getByRole('button', { name: 'Abrir diálogo' })
+  const mainWidthBefore = (await page.locator('main').boundingBox())?.width ?? 0
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollbarGutter,
+    ),
+  ).toBe('stable')
+  await opener.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeFocused()
+  const scrollBefore = await page.evaluate(() => window.scrollY)
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden')
+  expect((await page.locator('main').boundingBox())?.width ?? 0).toBeCloseTo(
+    mainWidthBefore,
+    0,
+  )
+  await expect(dialog).toHaveAttribute('data-state', 'open')
+  const outerDialog = await dialog.evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    overflowY: getComputedStyle(element).overflowY,
+    scrollHeight: element.scrollHeight,
+  }))
+  expect(outerDialog.overflowY).toBe('visible')
+  expect(outerDialog.scrollHeight).toBeLessThanOrEqual(
+    outerDialog.clientHeight + 4,
+  )
+
+  for (let index = 0; index < 8; index += 1) {
+    await page.keyboard.press('Tab')
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.closest('dialog') !== null,
+      ),
+    ).toBe(true)
+  }
+
+  const dialogSelect = dialog.getByRole('combobox', { name: 'Proyecto' })
+  await dialogSelect.click()
+  await page.getByRole('searchbox', { name: 'Buscar opciones' }).fill('bra')
+  await page.getByRole('option', { name: 'Bravo' }).click()
+  await expect(dialogSelect).toContainText('Bravo')
+
+  await dialogSelect.click()
+  await page.waitForTimeout(100)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveAttribute('data-state', 'closed')
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(opener).toBeFocused()
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('')
+  expect((await page.locator('main').boundingBox())?.width ?? 0).toBeCloseTo(
+    mainWidthBefore,
+    0,
+  )
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scrollBefore, 0)
+
+  await accordion.click()
+  await page.waitForTimeout(250)
+  await expect(accordionPanel).toHaveAttribute('data-state', 'closed')
+  expect((await accordionPanel.boundingBox())?.height ?? 0).toBe(0)
+  expect(
+    await accordionPanel.evaluate((element) => (element as HTMLElement).inert),
+  ).toBe(true)
+})
+
+test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
+  await page.goto('/')
+
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollbarWidth,
+    ),
+  ).toBe('thin')
+
+  const city = page.getByRole('combobox', { name: 'Ciudad' })
+  await city.click()
+  const citySearch = page.getByRole('searchbox', { name: 'Buscar opciones' })
+  await citySearch.fill('deliberadamente')
+  const longOption = page.getByRole('option', {
+    name: /nombre deliberadamente largo/,
+  })
+  await expect(longOption).toBeVisible()
+  const longBox = await longOption.boundingBox()
+  expect(longBox?.height ?? 0).toBeGreaterThan(50)
+  await longOption.click()
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(1)
+
+  await city.click()
+  await citySearch.fill('sin-espacios')
+  await page.getByRole('option', { name: /Ciudad-sin-espacios/ }).click()
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(1)
+
+  const table = page.getByRole('table', { name: 'Personas (cliente)' })
+  await expect(table).toBeVisible()
+  expect(await table.getByRole('row').count()).toBe(11)
+  await expect(page.getByText('Página 1 de 3')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByText('Página 2 de 3')).toBeVisible()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByText('Página 3 de 3')).toBeVisible()
+  expect(await table.getByRole('row').count()).toBe(4)
+
+  for (let index = 0; index < 3; index += 1) {
+    await table.getByRole('button', { name: 'Eliminar' }).first().click()
+  }
+  await expect(page.getByText('Página 3 de 3')).toHaveCount(0)
+  expect(await table.getByRole('row').count()).toBe(11)
+
+  await page
+    .getByRole('textbox', { name: 'Filtrar personas' })
+    .fill('Persona 20')
+  expect(await table.getByRole('row').count()).toBe(2)
+  await page.getByRole('textbox', { name: 'Filtrar personas' }).fill('')
+
+  await page.getByRole('button', { name: 'Servidor', exact: true }).click()
+  const serverTable = page.getByRole('table', { name: 'Personas (servidor)' })
+  await expect(page.getByText('Página 1 de 5')).toBeVisible()
+  expect(await serverTable.getByRole('row').count()).toBe(11)
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByText('Página 2 de 5')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Simular error' }).click()
+  await expect(
+    page.getByText('No se pudo cargar esta página del servidor.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(
+    page.getByText('No se pudo cargar esta página del servidor.'),
+  ).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Cursor', exact: true }).click()
+  const cursorTable = page.getByRole('table', { name: 'Personas (cursor)' })
+  await expect(page.getByText('5 en esta página')).toBeVisible()
+  expect(await cursorTable.getByRole('row').count()).toBe(6)
+  const previous = page.getByRole('button', { name: 'Anterior' })
+  const next = page.getByRole('button', { name: 'Siguiente' })
+  await expect(previous).toBeVisible()
+  await expect(next).toBeVisible()
+  await expect(previous).toBeDisabled()
+  await expect(next).toBeEnabled()
+  await next.click()
+  await expect(previous).toBeEnabled()
+  await expect(
+    cursorTable.getByRole('row').nth(1).getByText('Cursor 06'),
+  ).toBeVisible()
+  await next.click()
+  await expect(next).toBeDisabled()
+  await expect(previous).toBeEnabled()
+
+  if ((page.viewportSize()?.width ?? 0) <= 360) {
+    const scrollable = await cursorTable.evaluate(
+      (element) =>
+        (element.parentElement?.scrollWidth ?? 0) >
+        (element.parentElement?.clientWidth ?? 0),
+    )
+    expect(scrollable).toBe(true)
+  }
+
+  await page.getByRole('button', { name: 'Abrir diálogo' }).click()
+  await page.waitForTimeout(100)
+  const dialogScrollbars = await page
+    .getByRole('dialog')
+    .evaluate((element) => {
+      const scrollable = Array.from(element.querySelectorAll('*')).find(
+        (node) => getComputedStyle(node).overflowY === 'auto',
+      )
+      if (!scrollable) return null
+      const computed = getComputedStyle(scrollable)
+      return {
+        gutter: computed.scrollbarGutter,
+        width: computed.scrollbarWidth,
+      }
+    })
+  expect(dialogScrollbars).toEqual({ gutter: 'stable', width: 'thin' })
+  await page.keyboard.press('Escape')
+})
+
+test('no desborda horizontalmente y mantiene el foco visible', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(1)
+
+  await page.keyboard.press('Tab')
+  const skipLink = page.getByRole('link', { name: 'Saltar al contenido' })
+  await expect(skipLink).toBeFocused()
+  await expect(skipLink).toBeVisible()
+})

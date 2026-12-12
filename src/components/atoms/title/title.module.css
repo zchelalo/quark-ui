@@ -1,0 +1,9 @@
+.root {
+  color: inherit;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+  line-height: var(--line-height-tight);
+  margin: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}

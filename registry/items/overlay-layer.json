@@ -1,0 +1,7 @@
+{
+  "name": "overlay-layer",
+  "layer": "shared",
+  "files": ["src/lib/overlay-layer-context.ts"],
+  "requires": [],
+  "dependencies": {}
+}

@@ -1,0 +1,13 @@
+.panel {
+  background-color: var(--color-foreground);
+  border-radius: var(--border-radius-sm);
+  box-shadow: var(--shadow-md);
+  color: var(--color-background);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  max-inline-size: min(18rem, 100vw - 2 * var(--spacing-2));
+  padding: var(--spacing-1) var(--spacing-2);
+  pointer-events: auto;
+  text-wrap: pretty;
+}
