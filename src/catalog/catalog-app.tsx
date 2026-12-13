@@ -887,10 +887,11 @@ export function CatalogApp() {
           >
             <div className={styles.fill}>
               <p className={styles.panelHint}>
-                Instala el CLI desde npm y ejecútalo en la raíz de una app Vite.
+                Instala el CLI desde npm. `init --configure` prepara el alias y
+                los tokens en una app Vite.
               </p>
               <pre className={styles.commands}>
-                <code>{`npx ${cliPackage.name}@${cliPackage.version} init
+                <code>{`npx ${cliPackage.name}@${cliPackage.version} init --configure
 npx ${cliPackage.name}@${cliPackage.version} add card button
 npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               </pre>

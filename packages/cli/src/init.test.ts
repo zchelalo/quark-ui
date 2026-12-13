@@ -227,3 +227,234 @@ describe('runCli', () => {
     ).toBe(edited)
   })
 })
+
+function makeBareApp(
+  options: {
+    tsconfig?: unknown
+    viteConfig?: string
+    entry?: string
+    indexHtml?: string | null
+  } = {},
+): string {
+  const appDir = mkdtempSync(join(tmpdir(), 'quark-ui-configure-'))
+  createdDirs.push(appDir)
+  mkdirSync(join(appDir, 'src'), { recursive: true })
+  writeFileSync(
+    join(appDir, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: 'consumer',
+        private: true,
+        type: 'module',
+        dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' },
+        devDependencies: { vite: '^8.0.0', typescript: '^5.9.0' },
+      },
+      null,
+      2,
+    )}\n`,
+  )
+  writeFileSync(
+    join(appDir, 'tsconfig.json'),
+    `${JSON.stringify(
+      options.tsconfig ?? { compilerOptions: { strict: true } },
+      null,
+      2,
+    )}\n`,
+  )
+  writeFileSync(
+    join(appDir, 'vite.config.ts'),
+    options.viteConfig ??
+      `import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [react()],
+})
+`,
+  )
+  if (options.indexHtml !== null) {
+    writeFileSync(
+      join(appDir, 'index.html'),
+      options.indexHtml ??
+        '<!doctype html>\n<html><body><div id="root"></div>\n<script type="module" src="/src/main.tsx"></script>\n</body></html>\n',
+    )
+  }
+  writeFileSync(
+    join(appDir, 'src/main.tsx'),
+    options.entry ??
+      `import { createRoot } from 'react-dom/client'
+
+export const entry = createRoot
+`,
+  )
+  return appDir
+}
+
+describe('initProject with --configure', () => {
+  it('configures both aliases, tokens and the entry import', () => {
+    const appDir = makeBareApp()
+
+    const first = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(first.errors).toEqual([])
+    expect(first.created).toEqual(
+      expect.arrayContaining(['src/app/tokens.css', 'ui-local.json']),
+    )
+    expect(first.updated).toEqual(
+      expect.arrayContaining([
+        'tsconfig.json',
+        'vite.config.ts',
+        'src/main.tsx',
+      ]),
+    )
+
+    const tsconfig = JSON.parse(
+      readFileSync(join(appDir, 'tsconfig.json'), 'utf8'),
+    ) as { compilerOptions: { paths: Record<string, string[]> } }
+    expect(tsconfig.compilerOptions.paths['@/*']).toEqual(['./src/*'])
+
+    const vite = readFileSync(join(appDir, 'vite.config.ts'), 'utf8')
+    expect(vite).toContain("from 'node:url'")
+    expect(vite).toContain("'@': fileURLToPath")
+    expect(vite).toContain('plugins: [react()]')
+
+    const entry = readFileSync(join(appDir, 'src/main.tsx'), 'utf8')
+    expect(entry.startsWith("import '@/app/tokens.css'\n")).toBe(true)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(true)
+
+    const second = initProject(appDir, BASE_TOKENS, { configure: true })
+    expect(second.errors).toEqual([])
+    expect(second.created).toEqual([])
+    expect(second.updated).toEqual([])
+    expect(second.unchanged).toEqual(
+      expect.arrayContaining([
+        'tsconfig.json',
+        'vite.config.ts',
+        'src/main.tsx',
+        'src/app/tokens.css',
+        'ui-local.json',
+      ]),
+    )
+  })
+
+  it('does not write anything during --dry-run', () => {
+    const appDir = makeBareApp()
+    const originalConfig = readFileSync(join(appDir, 'tsconfig.json'), 'utf8')
+
+    const result = initProject(appDir, BASE_TOKENS, {
+      configure: true,
+      dryRun: true,
+    })
+
+    expect(result.errors).toEqual([])
+    expect(result.created).toContain('src/app/tokens.css')
+    expect(result.updated).toContain('tsconfig.json')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+    expect(readFileSync(join(appDir, 'tsconfig.json'), 'utf8')).toBe(
+      originalConfig,
+    )
+  })
+
+  it('leaves the app untouched when the alias points elsewhere', () => {
+    const appDir = makeBareApp({
+      tsconfig: {
+        compilerOptions: {
+          baseUrl: '.',
+          paths: { '@/*': ['./src/lib/*'] },
+        },
+      },
+    })
+    const originalConfig = readFileSync(join(appDir, 'tsconfig.json'), 'utf8')
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('apunta a')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+    expect(readFileSync(join(appDir, 'tsconfig.json'), 'utf8')).toBe(
+      originalConfig,
+    )
+  })
+
+  it('leaves the app untouched when the entry cannot be resolved', () => {
+    const appDir = makeBareApp({ indexHtml: null })
+    const originalConfig = readFileSync(join(appDir, 'tsconfig.json'), 'utf8')
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('index.html')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(readFileSync(join(appDir, 'tsconfig.json'), 'utf8')).toBe(
+      originalConfig,
+    )
+  })
+
+  it('edits tsconfig.app.json when the root only has references', () => {
+    const appDir = makeBareApp({
+      tsconfig: {
+        references: [
+          { path: './tsconfig.app.json' },
+          { path: './tsconfig.node.json' },
+        ],
+      },
+    })
+    writeFileSync(
+      join(appDir, 'tsconfig.app.json'),
+      `${JSON.stringify({ compilerOptions: {}, include: ['src'] }, null, 2)}\n`,
+    )
+    writeFileSync(
+      join(appDir, 'tsconfig.node.json'),
+      `${JSON.stringify({ include: ['vite.config.ts'] }, null, 2)}\n`,
+    )
+    const rootConfig = readFileSync(join(appDir, 'tsconfig.json'), 'utf8')
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors).toEqual([])
+    expect(readFileSync(join(appDir, 'tsconfig.json'), 'utf8')).toBe(rootConfig)
+    const appConfig = JSON.parse(
+      readFileSync(join(appDir, 'tsconfig.app.json'), 'utf8'),
+    ) as { compilerOptions: { paths: Record<string, string[]> } }
+    expect(appConfig.compilerOptions.paths['@/*']).toEqual(['./src/*'])
+  })
+
+  it('preserves foreign Vite aliases', () => {
+    const appDir = makeBareApp({
+      viteConfig: `import { defineConfig } from 'vite'
+
+export default defineConfig({
+  resolve: { alias: { '~': '/src' } },
+})
+`,
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors).toEqual([])
+    const vite = readFileSync(join(appDir, 'vite.config.ts'), 'utf8')
+    expect(vite).toContain("'~': '/src'")
+    expect(vite).toContain("'@': fileURLToPath")
+  })
+
+  it('reports the plan from the CLI before writing', () => {
+    const appDir = makeBareApp()
+    const out: string[] = []
+    const err: string[] = []
+    const context = {
+      cwd: appDir,
+      registry: registry(),
+      out: (line: string) => out.push(line),
+      err: (line: string) => err.push(line),
+    }
+
+    expect(runCli(['init', '--configure', '--dry-run'], context)).toBe(0)
+
+    const output = out.join('\n')
+    expect(output).toContain('Plan (dry run)')
+    expect(output).toContain('crear       src/app/tokens.css')
+    expect(output).toContain('Dry run: no se escribió ningún archivo.')
+    expect(err).toEqual([])
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+})

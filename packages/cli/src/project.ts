@@ -1,4 +1,11 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import {
   assertSafeRelativePath,
@@ -9,6 +16,7 @@ import {
   CONFIG_FILENAME,
   LOCK_FILENAME,
   type LockEntry,
+  OPERATION_LOCK_FILENAME,
   SCHEMA_VERSION,
   type UiLocalConfig,
   type UiLocalLock,
@@ -19,7 +27,7 @@ export function readConfig(appDir: string): UiLocalConfig {
 
   if (raw === null) {
     throw new Error(
-      `No existe ${CONFIG_FILENAME}. Ejecuta \`quark-ui init\` en la aplicación antes de añadir componentes.`,
+      `No existe ${CONFIG_FILENAME}. Ejecuta \`quark-ui init --configure\` en la aplicación antes de añadir componentes.`,
     )
   }
 
@@ -146,4 +154,28 @@ export function readLockText(appDir: string): string | null {
     return null
   }
   return readFileSync(path, 'utf8')
+}
+
+export function withOperationLock<T>(appDir: string, action: () => T): T {
+  const lockPath = join(appDir, OPERATION_LOCK_FILENAME)
+
+  try {
+    closeSync(openSync(lockPath, 'wx'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+      throw new Error(
+        `Otra operación del CLI está en curso (${OPERATION_LOCK_FILENAME}). ` +
+          'Si no hay ningún proceso activo, elimina ese archivo y reintenta.',
+      )
+    }
+    throw error
+  }
+
+  try {
+    return action()
+  } finally {
+    if (existsSync(lockPath)) {
+      unlinkSync(lockPath)
+    }
+  }
 }

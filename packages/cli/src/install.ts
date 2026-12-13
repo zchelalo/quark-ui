@@ -1,8 +1,6 @@
 import {
-  closeSync,
   existsSync,
   mkdirSync,
-  openSync,
   renameSync,
   rmdirSync,
   unlinkSync,
@@ -15,11 +13,15 @@ import {
   resolveWithin,
   sha256,
 } from './fs-utils.js'
-import { readConfig, readLock, readLockText } from './project.js'
+import {
+  readConfig,
+  readLock,
+  readLockText,
+  withOperationLock,
+} from './project.js'
 import { resolveItems } from './registry.js'
 import {
   LOCK_FILENAME,
-  OPERATION_LOCK_FILENAME,
   type Registry,
   type RegistryFile,
   SCHEMA_VERSION,
@@ -223,30 +225,6 @@ export function installItems(
       conflicts: [],
     }
   })
-}
-
-function withOperationLock<T>(appDir: string, action: () => T): T {
-  const lockPath = join(appDir, OPERATION_LOCK_FILENAME)
-
-  try {
-    closeSync(openSync(lockPath, 'wx'))
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-      throw new Error(
-        `Otra operación del CLI está en curso (${OPERATION_LOCK_FILENAME}). ` +
-          'Si no hay ningún proceso activo, elimina ese archivo y reintenta.',
-      )
-    }
-    throw error
-  }
-
-  try {
-    return action()
-  } finally {
-    if (existsSync(lockPath)) {
-      unlinkSync(lockPath)
-    }
-  }
 }
 
 function writePlan(appDir: string, plan: InstallPlan): ApplySummary {

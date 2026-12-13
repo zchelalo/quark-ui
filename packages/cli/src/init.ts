@@ -3,14 +3,29 @@ import {
   mkdirSync,
   readdirSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { readTextFile, toPosixPath } from './fs-utils.js'
-import { configExists, readConfig, writeConfig } from './project.js'
+import { findTsconfigs, hasAlias, hasViteAlias } from './app-config.js'
+import { readTextFile, resolveWithin, toPosixPath } from './fs-utils.js'
+import { configExists, readConfig, withOperationLock } from './project.js'
+import {
+  type FileChange,
+  planTokenImports,
+  planTsconfigAlias,
+  planViteAlias,
+  TS_ALIAS_SNIPPET,
+  viteAliasSnippet,
+} from './setup.js'
 import { CONFIG_FILENAME, SCHEMA_VERSION, type UiLocalConfig } from './types.js'
 
 export type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun'
+
+export interface InitOptions {
+  configure?: boolean
+  dryRun?: boolean
+}
 
 export interface InitResult {
   errors: string[]
@@ -25,16 +40,13 @@ interface PackageJsonShape {
   devDependencies?: Record<string, string>
 }
 
-const TS_ALIAS_SNIPPET = `"compilerOptions": {
-  "baseUrl": ".",
-  "paths": { "@/*": ["./src/*"] }
-}`
-
-const VITE_ALIAS_SNIPPET = `import { fileURLToPath, URL } from 'node:url'
-
-resolve: {
-  alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
-}`
+interface TokenPlan {
+  changes: FileChange[]
+  imports: string[]
+  created: string[]
+  unchanged: string[]
+  warnings: string[]
+}
 
 export function detectPackageManager(appDir: string): PackageManager {
   let directory = resolve(appDir)
@@ -61,7 +73,13 @@ export function detectPackageManager(appDir: string): PackageManager {
   }
 }
 
-export function initProject(appDir: string, baseTokens: string): InitResult {
+export function initProject(
+  appDir: string,
+  baseTokens: string,
+  options: InitOptions = {},
+): InitResult {
+  const configure = options.configure === true
+  const dryRun = options.dryRun === true
   const result: InitResult = {
     errors: [],
     warnings: [],
@@ -108,42 +126,144 @@ export function initProject(appDir: string, baseTokens: string): InitResult {
     return result
   }
 
+  const changes: FileChange[] = []
+
+  if (configure) {
+    for (const plan of [
+      planTsconfigAlias(appDir, srcDir),
+      planViteAlias(appDir, srcDir),
+    ]) {
+      changes.push(...plan.changes)
+      result.errors.push(...plan.errors)
+      result.warnings.push(...plan.warnings)
+      result.unchanged.push(...plan.unchanged)
+    }
+  } else {
+    result.errors.push(...checkAliasManually(appDir))
+    if (!hasViteAlias(appDir)) {
+      result.warnings.push(
+        `No se detectó el alias @/ en la configuración de Vite. Añade:\n${viteAliasSnippet(srcDir)}`,
+      )
+    }
+  }
+
+  if (result.errors.length > 0) {
+    return result
+  }
+
+  const tokens = planTokens(appDir, srcDir, baseTokens, configure)
+  changes.push(...tokens.changes)
+  result.created.push(...tokens.created)
+  result.unchanged.push(...tokens.unchanged)
+  result.warnings.push(...tokens.warnings)
+
+  if (configure) {
+    const imports = planTokenImports(appDir, tokens.imports)
+    changes.push(...imports.changes)
+    result.errors.push(...imports.errors)
+    result.warnings.push(...imports.warnings)
+    result.unchanged.push(...imports.unchanged)
+  }
+
+  if (result.errors.length > 0) {
+    return result
+  }
+
+  const desiredConfig: UiLocalConfig = {
+    schemaVersion: SCHEMA_VERSION,
+    srcDir,
+    alias: '@',
+    tokensFile: `${srcDir}/app/tokens.css`,
+  }
+
+  if (!configExists(appDir)) {
+    changes.push({
+      path: CONFIG_FILENAME,
+      content: `${JSON.stringify(desiredConfig, null, 2)}\n`,
+      previous: null,
+      label: 'configuración',
+    })
+    result.created.push(CONFIG_FILENAME)
+  } else {
+    readConfig(appDir)
+    result.unchanged.push(CONFIG_FILENAME)
+  }
+
+  result.created.push(
+    ...changes
+      .filter((change) => change.previous === null)
+      .map((change) => change.path)
+      .filter((path) => !result.created.includes(path)),
+  )
+  result.updated.push(
+    ...changes
+      .filter((change) => change.previous !== null)
+      .map((change) => change.path),
+  )
+  result.unchanged = [...new Set(result.unchanged)]
+
+  if (dryRun) {
+    return result
+  }
+
+  withOperationLock(appDir, () => applyChanges(appDir, changes))
+  return result
+}
+
+function checkAliasManually(appDir: string): string[] {
   const tsconfigs = findTsconfigs(appDir)
   if (tsconfigs.length === 0) {
-    result.errors.push(
+    return [
       `No se encontró tsconfig.json. Añade el alias antes de continuar:\n${TS_ALIAS_SNIPPET}`,
-    )
-    return result
+    ]
   }
 
-  const aliasFiles = tsconfigs.filter((file) => hasAlias(file))
-  if (aliasFiles.length === 0) {
-    const names = tsconfigs
-      .map((file) => toPosixPath(relative(appDir, file)))
-      .join(', ')
-    result.errors.push(
-      `El alias @/ no está configurado en TypeScript (${names}). Añade:\n${TS_ALIAS_SNIPPET}`,
-    )
-    return result
+  if (tsconfigs.some((file) => hasAlias(file))) {
+    return []
   }
 
-  if (!hasViteAlias(appDir)) {
-    result.warnings.push(
-      `No se detectó el alias @/ en la configuración de Vite. Añade:\n${VITE_ALIAS_SNIPPET}`,
-    )
+  const names = tsconfigs
+    .map((file) => toPosixPath(relative(appDir, file)))
+    .join(', ')
+  return [
+    `El alias @/ no está configurado en TypeScript (${names}). Añade:\n${TS_ALIAS_SNIPPET}`,
+  ]
+}
+
+function planTokens(
+  appDir: string,
+  srcDir: string,
+  baseTokens: string,
+  configure: boolean,
+): TokenPlan {
+  const plan: TokenPlan = {
+    changes: [],
+    imports: [],
+    created: [],
+    unchanged: [],
+    warnings: [],
   }
 
   const tokensFile = `${srcDir}/app/tokens.css`
   const tokensPath = join(appDir, tokensFile)
   const tokensDir = dirname(tokensPath)
+  const toSpecifier = (path: string) =>
+    `@/${toPosixPath(relative(srcDir, path))}`
 
   if (!existsSync(tokensPath)) {
-    mkdirSync(tokensDir, { recursive: true })
-    writeFileSync(tokensPath, baseTokens)
-    result.created.push(tokensFile)
-    result.warnings.push(
-      `Importa el tema una sola vez en tu entrada:\n  import '@/app/tokens.css'`,
-    )
+    plan.changes.push({
+      path: tokensFile,
+      content: baseTokens,
+      previous: null,
+      label: 'tokens base',
+    })
+    plan.created.push(tokensFile)
+    plan.imports.push(toSpecifier(tokensFile))
+    if (!configure) {
+      plan.warnings.push(
+        `Importa el tema una sola vez en tu entrada:\n  import '@/app/tokens.css'`,
+      )
+    }
   } else {
     const existingTokens = readTextFile(tokensPath) ?? ''
     const declarations = collectDeclarations(baseTokens)
@@ -153,7 +273,7 @@ export function initProject(appDir: string, baseTokens: string): InitResult {
     const missing = declarations.filter(([name]) => !existingNames.has(name))
 
     if (missing.length === 0) {
-      result.unchanged.push(tokensFile)
+      plan.unchanged.push(tokensFile)
     } else {
       const supplementalPath = join(tokensDir, 'tokens.quark-ui.css')
       const supplementalRelative = toPosixPath(
@@ -163,188 +283,118 @@ export function initProject(appDir: string, baseTokens: string): InitResult {
       const previous = readTextFile(supplementalPath)
 
       if (previous === null) {
-        writeFileSync(supplementalPath, snippet)
-        result.created.push(supplementalRelative)
+        plan.changes.push({
+          path: supplementalRelative,
+          content: snippet,
+          previous: null,
+          label: 'tokens suplementarios',
+        })
+        plan.created.push(supplementalRelative)
       } else if (previous === snippet) {
-        result.unchanged.push(supplementalRelative)
+        plan.unchanged.push(supplementalRelative)
       } else {
-        result.warnings.push(
+        plan.warnings.push(
           `${supplementalRelative} ya existe con contenido distinto; no se sobrescribió.`,
         )
       }
 
-      result.warnings.push(
-        `Faltan ${missing.length} variables base en ${tokensFile}. ` +
-          `Importa '${supplementalRelative}' después de tus tokens.`,
-      )
-    }
+      plan.imports.push(toSpecifier(supplementalRelative))
 
-    const sourceFiles = findFiles(appDir, srcDir)
-    const baseImporters = sourceFiles.filter((file) =>
-      /['"][^'"]*tokens\.css['"]/.test(readTextFile(file) ?? ''),
-    )
-    const supplementalImporters = sourceFiles.filter((file) =>
-      /['"][^'"]*tokens\.quark-ui\.css['"]/.test(readTextFile(file) ?? ''),
-    )
-    const supplementalExists = existsSync(
-      join(tokensDir, 'tokens.quark-ui.css'),
-    )
-
-    if (baseImporters.length === 0) {
-      result.warnings.push(
-        `No se encontró un import de tokens.css. Añade en tu entrada:\n  import '@/app/tokens.css'`,
-      )
-    } else if (baseImporters.length > 1) {
-      result.warnings.push(
-        'tokens.css se importa en varios archivos. Mantén un único import base para evitar duplicados.',
-      )
-    }
-
-    if (supplementalExists && supplementalImporters.length === 0) {
-      result.warnings.push(
-        "tokens.quark-ui.css existe pero no se importa. Añade import '@/app/tokens.quark-ui.css' después de tus tokens base.",
-      )
-    } else if (supplementalImporters.length > 1) {
-      result.warnings.push(
-        'tokens.quark-ui.css se importa en varios archivos. Mantén un único import.',
-      )
-    }
-  }
-
-  const desiredConfig: UiLocalConfig = {
-    schemaVersion: SCHEMA_VERSION,
-    srcDir,
-    alias: '@',
-    tokensFile,
-  }
-
-  if (!configExists(appDir)) {
-    writeConfig(appDir, desiredConfig)
-    result.created.push(CONFIG_FILENAME)
-  } else {
-    readConfig(appDir)
-    result.unchanged.push(CONFIG_FILENAME)
-  }
-
-  return result
-}
-
-export function findTsconfigs(appDir: string): string[] {
-  const rootConfig = join(appDir, 'tsconfig.json')
-  if (!existsSync(rootConfig)) {
-    return []
-  }
-
-  const queue = [rootConfig]
-  const seen = new Set<string>()
-
-  while (queue.length > 0) {
-    const file = queue.shift()
-    if (file === undefined || seen.has(file)) {
-      continue
-    }
-    seen.add(file)
-
-    const raw = readTextFile(file)
-    if (raw === null) {
-      continue
-    }
-
-    let parsed: { references?: unknown }
-    try {
-      parsed = JSON.parse(stripJsonComments(raw)) as { references?: unknown }
-    } catch {
-      continue
-    }
-
-    if (!Array.isArray(parsed.references)) {
-      continue
-    }
-
-    for (const reference of parsed.references) {
-      if (
-        typeof reference !== 'object' ||
-        reference === null ||
-        typeof (reference as { path?: unknown }).path !== 'string'
-      ) {
-        continue
-      }
-
-      const referencePath = join(
-        dirname(file),
-        (reference as { path: string }).path,
-      )
-      const candidate = referencePath.endsWith('.json')
-        ? referencePath
-        : join(referencePath, 'tsconfig.json')
-
-      if (existsSync(candidate)) {
-        queue.push(candidate)
+      if (!configure) {
+        plan.warnings.push(
+          `Faltan ${missing.length} variables base en ${tokensFile}. ` +
+            `Importa '${supplementalRelative}' después de tus tokens.`,
+        )
       }
     }
+
+    if (configure) {
+      plan.imports.unshift(toSpecifier(tokensFile))
+    } else {
+      plan.warnings.push(...checkTokenImports(appDir, srcDir, tokensDir))
+    }
   }
 
-  return [...seen]
+  plan.imports = [...new Set(plan.imports)]
+  return plan
 }
 
-export function hasAlias(tsconfigPath: string): boolean {
-  const raw = readTextFile(tsconfigPath)
-  if (raw === null) {
-    return false
+function checkTokenImports(
+  appDir: string,
+  srcDir: string,
+  tokensDir: string,
+): string[] {
+  const warnings: string[] = []
+  const sourceFiles = findFiles(appDir, srcDir)
+  const baseImporters = sourceFiles.filter((file) =>
+    /['"][^'"]*tokens\.css['"]/.test(readTextFile(file) ?? ''),
+  )
+  const supplementalImporters = sourceFiles.filter((file) =>
+    /['"][^'"]*tokens\.quark-ui\.css['"]/.test(readTextFile(file) ?? ''),
+  )
+  const supplementalExists = existsSync(join(tokensDir, 'tokens.quark-ui.css'))
+
+  if (baseImporters.length === 0) {
+    warnings.push(
+      `No se encontró un import de tokens.css. Añade en tu entrada:\n  import '@/app/tokens.css'`,
+    )
+  } else if (baseImporters.length > 1) {
+    warnings.push(
+      'tokens.css se importa en varios archivos. Mantén un único import base para evitar duplicados.',
+    )
   }
 
-  let parsed: {
-    compilerOptions?: { paths?: Record<string, unknown> }
+  if (supplementalExists && supplementalImporters.length === 0) {
+    warnings.push(
+      "tokens.quark-ui.css existe pero no se importa. Añade import '@/app/tokens.quark-ui.css' después de tus tokens base.",
+    )
+  } else if (supplementalImporters.length > 1) {
+    warnings.push(
+      'tokens.quark-ui.css se importa en varios archivos. Mantén un único import.',
+    )
   }
+
+  return warnings
+}
+
+function applyChanges(appDir: string, changes: FileChange[]): void {
+  const written: FileChange[] = []
+
   try {
-    parsed = JSON.parse(stripJsonComments(raw)) as typeof parsed
-  } catch {
-    return false
-  }
+    for (const change of changes) {
+      const target = resolveWithin(appDir, change.path)
+      const current = readTextFile(target)
 
-  const paths = parsed.compilerOptions?.paths
-  if (!paths) {
-    return false
-  }
+      if (change.previous === null) {
+        if (current !== null) {
+          throw new Error(`${change.path} ya existe; no se sobrescribió.`)
+        }
+        mkdirSync(dirname(target), { recursive: true })
+        writeFileSync(target, change.content, { flag: 'wx' })
+      } else {
+        if (current === null || current !== change.previous) {
+          throw new Error(
+            `${change.path} cambió durante init; no se sobrescribió.`,
+          )
+        }
+        writeFileSync(target, change.content)
+      }
 
-  const value = paths['@/*']
-  const candidates = Array.isArray(value) ? value : [value]
-
-  return candidates.some((candidate) => {
-    if (typeof candidate !== 'string') {
-      return false
+      written.push(change)
     }
-    const normalized = candidate
-      .replaceAll('\\', '/')
-      .replace(/^\.\//, '')
-      .replace(/\/+$/, '')
-    return normalized === 'src/*' && !normalized.includes('..')
-  })
-}
-
-export function hasViteAlias(appDir: string): boolean {
-  const candidates = [
-    'vite.config.ts',
-    'vite.config.mts',
-    'vite.config.js',
-    'vite.config.mjs',
-  ]
-
-  for (const candidate of candidates) {
-    const raw = readTextFile(join(appDir, candidate))
-    if (raw === null) {
-      continue
+  } catch (error) {
+    for (const change of [...written].reverse()) {
+      const target = resolveWithin(appDir, change.path)
+      if (change.previous === null) {
+        if (existsSync(target)) {
+          unlinkSync(target)
+        }
+      } else {
+        writeFileSync(target, change.previous)
+      }
     }
-
-    const aliasIndex = raw.search(/['"]@['"]\s*:/)
-    if (aliasIndex === -1) {
-      return false
-    }
-
-    return raw.slice(aliasIndex, aliasIndex + 400).includes('src')
+    throw error
   }
-
-  return false
 }
 
 export function collectDeclarations(css: string): [string, string][] {
@@ -405,67 +455,4 @@ function findFiles(appDir: string, entry: string): string[] {
 
   walk(join(appDir, entry))
   return files
-}
-
-function stripJsonComments(text: string): string {
-  let result = ''
-  let inString = false
-  let inLineComment = false
-  let inBlockComment = false
-
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text.charAt(index)
-    const next = text.charAt(index + 1)
-
-    if (inLineComment) {
-      if (char === '\n') {
-        inLineComment = false
-        result += char
-      }
-      continue
-    }
-
-    if (inBlockComment) {
-      if (char === '*' && next === '/') {
-        inBlockComment = false
-        index += 1
-      }
-      continue
-    }
-
-    if (inString) {
-      result += char
-      if (char === '\\') {
-        result += text.charAt(index + 1)
-        index += 1
-        continue
-      }
-      if (char === '"') {
-        inString = false
-      }
-      continue
-    }
-
-    if (char === '"') {
-      inString = true
-      result += char
-      continue
-    }
-
-    if (char === '/' && next === '/') {
-      inLineComment = true
-      index += 1
-      continue
-    }
-
-    if (char === '/' && next === '*') {
-      inBlockComment = true
-      index += 1
-      continue
-    }
-
-    result += char
-  }
-
-  return result.replace(/,\s*([}\]])/g, '$1')
 }

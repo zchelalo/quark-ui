@@ -4,7 +4,7 @@ Componentes React que se instalan como código fuente dentro de tu aplicación.
 El repositorio mantiene una sola implementación en `src/`; el sitio de ejemplos y
 el registro del CLI se generan desde esos mismos archivos.
 
-Estado: **@chelalo/quark-ui 0.1.1 publicada en npm**. El catálogo está en
+Estado: **@chelalo/quark-ui se publica en npm**. El catálogo está en
 <https://zchelalo.github.io/quark-ui/>; la raíz del repositorio sigue privada.
 Incluye estructura, tipografía, formularios, feedback, dos temas de marca,
 interacciones, tablas con paginación local, remota y por cursor, y un CLI con
@@ -50,19 +50,25 @@ solo `text` y monorepo pnpm. La salida incluye las rutas, una captura y
 ## Usar el CLI en una app
 
 ```bash
-npx @chelalo/quark-ui@0.1.1 init
-npx @chelalo/quark-ui@0.1.1 add card button --dry-run
-npx @chelalo/quark-ui@0.1.1 add card button
-npx @chelalo/quark-ui@0.1.1 list
-npx @chelalo/quark-ui@0.1.1 diff button
-npx @chelalo/quark-ui@0.1.1 doctor
+npx @chelalo/quark-ui@0.2.0 init --configure --dry-run
+npx @chelalo/quark-ui@0.2.0 init --configure
+npx @chelalo/quark-ui@0.2.0 add card button --dry-run
+npx @chelalo/quark-ui@0.2.0 add card button
+npx @chelalo/quark-ui@0.2.0 list
+npx @chelalo/quark-ui@0.2.0 diff button
+npx @chelalo/quark-ui@0.2.0 doctor
 ```
+
+`init --configure` añade el alias `@/` a TypeScript y Vite, y el import de los
+tokens en la entrada. `--dry-run` muestra el plan sin escribir. `add` no
+modifica la configuración de la app.
 
 El paquete se distribuye con licencia MIT. La raíz del repositorio sigue
 privada; solo se publica el CLI y su registro.
 
-La app debe tener React 19, Vite, TypeScript y el alias `@/*` → `./src/*`. El
-resultado se importa desde la propia app:
+La app debe tener React 19 y Vite. `init --configure` prepara el alias `@/*` →
+`./src/*`, el alias de Vite y el import de tokens; también funciona en apps ya
+preparadas. El resultado se importa desde la propia app:
 
 ```tsx
 import { Button } from '@/components/atoms/button'

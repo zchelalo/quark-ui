@@ -39,13 +39,14 @@ interface ParsedArgs {
   cwd?: string
   dryRun: boolean
   noInstall: boolean
+  configure: boolean
   exportDir?: string
 }
 
 const helpText = `quark-ui · componentes React que viven en tu proyecto
 
 Uso:
-  quark-ui init [--cwd <ruta>]
+  quark-ui init [--configure] [--dry-run] [--cwd <ruta>]
   quark-ui add <elemento...> [--dry-run] [--no-install] [--cwd <ruta>]
   quark-ui update <elemento...> [--dry-run] [--no-install] [--cwd <ruta>]
   quark-ui list [--cwd <ruta>]
@@ -55,6 +56,7 @@ Uso:
 
 Opciones:
   --cwd <ruta>   Ejecuta sobre otra carpeta de aplicación (por ejemplo apps/web).
+  --configure    Prepara el alias @/ y el import de tokens en una app Vite.
   --dry-run      Muestra el plan sin escribir archivos ni instalar paquetes.
   --no-install   Deja las dependencias npm como paso manual.
   --export <dir> Copia la propuesta del catálogo para fusión manual.
@@ -128,7 +130,7 @@ export function runCli(argv: string[], context: RunContext = {}): number {
   try {
     switch (command) {
       case 'init':
-        return runInit(appDir, registry, out, err)
+        return runInit(appDir, registry, args, out, err)
       case 'add':
         return runInstall(appDir, registry, args, out, err, 'add')
       case 'update':
@@ -151,6 +153,7 @@ export function runCli(argv: string[], context: RunContext = {}): number {
 function runInit(
   appDir: string,
   registry: Registry,
+  args: ParsedArgs,
   out: (message: string) => void,
   err: (message: string) => void,
 ): number {
@@ -160,7 +163,14 @@ function runInit(
     return 1
   }
 
-  const result = initProject(appDir, tokens)
+  const result = initProject(appDir, tokens, {
+    configure: args.configure,
+    dryRun: args.dryRun,
+  })
+
+  if (args.dryRun) {
+    out('Plan (dry run)')
+  }
 
   for (const path of result.created) {
     out(`  crear       ${path}`)
@@ -180,10 +190,13 @@ function runInit(
   }
 
   if (result.errors.length > 0) {
-    out(
-      'Init no modificó la configuración del alias. Corrige los errores y reintenta.',
-    )
+    out('Init no modificó ningún archivo. Corrige los errores y reintenta.')
     return 1
+  }
+
+  if (args.dryRun) {
+    out('Dry run: no se escribió ningún archivo.')
+    return 0
   }
 
   out(
@@ -499,6 +512,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     positional: [],
     dryRun: false,
     noInstall: false,
+    configure: false,
   }
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -515,6 +529,11 @@ function parseArgs(argv: string[]): ParsedArgs {
 
     if (argument === '--no-install') {
       parsed.noInstall = true
+      continue
+    }
+
+    if (argument === '--configure') {
+      parsed.configure = true
       continue
     }
 

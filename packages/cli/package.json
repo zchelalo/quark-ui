@@ -1,6 +1,6 @@
 {
   "name": "@chelalo/quark-ui",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Componentes React instalables como c\u00f3digo fuente, con Atomic Design, CSS Modules y un CLI de distribuci\u00f3n.",
   "type": "module",
   "bin": {
@@ -37,5 +37,8 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
   }
 }

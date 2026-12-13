@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- `init --configure` prepara el alias `@/` en TypeScript y Vite y añade el
+  import de los tokens en la entrada de una app Vite existente.
+- `init` admite `--dry-run` y muestra el plan antes de escribir.
+- La configuración solo se modifica si `--configure` está presente y puede
+  aplicarse sin conflictos; `add` no edita la configuración de la app.
+- El CLI depende de `jsonc-parser` para conservar comentarios en `tsconfig`.
+
 ## 0.1.1
 
 - Primera versión estable publicada en npm con la etiqueta `latest`.

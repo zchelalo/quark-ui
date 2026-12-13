@@ -65,6 +65,46 @@ function copyFixture(destination: string): void {
   })
 }
 
+function prepareUnconfiguredFixture(destination: string): void {
+  copyFixture(destination)
+
+  const tsconfigPath = join(destination, 'tsconfig.json')
+  const tsconfig = JSON.parse(readFileSync(tsconfigPath, 'utf8')) as {
+    compilerOptions?: Record<string, unknown>
+  }
+  if (tsconfig.compilerOptions) {
+    delete tsconfig.compilerOptions.paths
+  }
+  writeFileSync(tsconfigPath, `${JSON.stringify(tsconfig, null, 2)}\n`)
+
+  writeFileSync(
+    join(destination, 'vite.config.ts'),
+    `import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [react()],
+})
+`,
+  )
+
+  const mainPath = join(destination, 'src/main.tsx')
+  writeFileSync(
+    mainPath,
+    readFileSync(mainPath, 'utf8').replace("import '@/app/tokens.css'\n", ''),
+  )
+
+  writeFileSync(
+    join(destination, 'src/App.tsx'),
+    `import { Button } from '@/components/atoms/button'
+
+export function App() {
+  return <Button>Hola</Button>
+}
+`,
+  )
+}
+
 function listFiles(directory: string, prefix = ''): string[] {
   const output: string[] = []
 
@@ -489,6 +529,81 @@ async function main(): Promise<void> {
     sha256(readFileSync(buttonPath)) === customizedHash,
     'El Button personalizado cambió tras el conflicto.',
   )
+
+  const configureDir = join(stagingDir, 'configure')
+  prepareUnconfiguredFixture(configureDir)
+  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {
+    cwd: configureDir,
+  })
+
+  const configureBefore = snapshot(configureDir)
+  const configureDry = run(cli, [
+    'init',
+    '--configure',
+    '--dry-run',
+    '--cwd',
+    configureDir,
+  ])
+  assert(
+    configureDry.output.includes('Plan (dry run)') &&
+      configureDry.output.includes('Dry run: no se escribió ningún archivo.'),
+    'init --configure --dry-run no mostró el plan.',
+  )
+  assert(
+    JSON.stringify(configureBefore) === JSON.stringify(snapshot(configureDir)),
+    'init --configure --dry-run modificó archivos.',
+  )
+
+  const configure = run(cli, ['init', '--configure', '--cwd', configureDir])
+  assert(
+    configure.output.includes('actualizar  tsconfig.json'),
+    'init --configure no actualizó TypeScript.',
+  )
+  assert(
+    readFileSync(join(configureDir, 'tsconfig.json'), 'utf8').includes('"@/*"'),
+    'init --configure no añadió el alias al tsconfig.',
+  )
+  assert(
+    readFileSync(join(configureDir, 'vite.config.ts'), 'utf8').includes(
+      "fileURLToPath(new URL('./src', import.meta.url))",
+    ),
+    'init --configure no añadió el alias a Vite.',
+  )
+  assert(
+    readFileSync(join(configureDir, 'src/main.tsx'), 'utf8').startsWith(
+      "import '@/app/tokens.css'\n",
+    ),
+    'init --configure no importó los tokens en la entrada.',
+  )
+
+  const configureAgain = run(cli, [
+    'init',
+    '--configure',
+    '--cwd',
+    configureDir,
+  ])
+  assert(
+    configureAgain.output.includes('sin cambios tsconfig.json') &&
+      configureAgain.output.includes('sin cambios vite.config.ts'),
+    'init --configure no es idempotente.',
+  )
+
+  run(cli, ['add', 'button', '--cwd', configureDir])
+  const configureDoctor = run(cli, ['doctor', '--cwd', configureDir])
+  assert(
+    configureDoctor.status === 0 &&
+      configureDoctor.output.includes('0 errores'),
+    `doctor falló tras init --configure:\n${configureDoctor.output}`,
+  )
+  run('npm', ['run', 'build'], { cwd: configureDir })
+  assert(
+    existsSync(join(configureDir, 'dist/index.html')),
+    'La app configurada por el CLI no compiló.',
+  )
+  steps.push({
+    command: 'init --configure en app Vite sin preparar',
+    result: 'alias, tokens, import, add y build verificados',
+  })
 
   const collisionDir = join(stagingDir, 'collision')
   copyFixture(collisionDir)

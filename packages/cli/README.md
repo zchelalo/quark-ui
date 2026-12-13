@@ -11,19 +11,25 @@ npm que necesitan `Select` y `Tooltip`.
 
 ## Uso
 
-Desde la raíz de una app Vite con React, TypeScript y alias `@/`:
+Desde la raíz de una app Vite con React y TypeScript:
 
 ```bash
-npx @chelalo/quark-ui@0.1.1 init
-npx @chelalo/quark-ui@0.1.1 add card button --dry-run
-npx @chelalo/quark-ui@0.1.1 add card button
-npx @chelalo/quark-ui@0.1.1 add field input-text input-password
-npx @chelalo/quark-ui@0.1.1 add select tooltip dialog accordion
-npx @chelalo/quark-ui@0.1.1 add data-table
-npx @chelalo/quark-ui@0.1.1 list
-npx @chelalo/quark-ui@0.1.1 diff button
-npx @chelalo/quark-ui@0.1.1 doctor
+npx @chelalo/quark-ui@0.2.0 init --configure --dry-run
+npx @chelalo/quark-ui@0.2.0 init --configure
+npx @chelalo/quark-ui@0.2.0 add card button --dry-run
+npx @chelalo/quark-ui@0.2.0 add card button
+npx @chelalo/quark-ui@0.2.0 add field input-text input-password
+npx @chelalo/quark-ui@0.2.0 add select tooltip dialog accordion
+npx @chelalo/quark-ui@0.2.0 add data-table
+npx @chelalo/quark-ui@0.2.0 list
+npx @chelalo/quark-ui@0.2.0 diff button
+npx @chelalo/quark-ui@0.2.0 doctor
 ```
+
+`init --configure` añade el alias `@/` a `tsconfig` y a Vite, y el import de los
+tokens en la entrada de la app. Si la configuración ya está preparada, `init`
+solo crea lo que falte. Usa `--dry-run` para revisar el plan y `--cwd` en un
+monorepo. `add` nunca modifica la configuración de tu aplicación.
 
 Los archivos se copian dentro de tu proyecto; el paquete no se importa en
 tiempo de ejecución.
@@ -91,11 +97,15 @@ import '@/app/themes/editorial.css'
 - Un único import de los tokens base en la entrada de la app.
 
 `init` verifica esa configuración, escribe los tokens base si faltan y crea
-`ui-local.json`. No modifica tus archivos existentes.
+`ui-local.json`. Con `--configure` también añade el alias `@/` y el import de
+los tokens cuando puede hacerlo sin conflictos. Nunca sobrescribe alias ajenos,
+tokens propios ni archivos editados; si detecta una configuración ambigua se
+detiene y muestra el cambio manual.
 
 ## Comandos
 
-- `init` prepara la configuración y los tokens base.
+- `init` prepara la configuración y los tokens base. `--configure` añade los
+  alias y el import de tokens; `--dry-run` muestra el plan.
 - `add` instala componentes y sus dependencias locales.
 - `list` muestra catálogo, versión y estado de cada elemento.
 - `diff` compara la copia local con el catálogo; `--export <dir>` genera una

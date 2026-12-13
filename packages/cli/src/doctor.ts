@@ -1,13 +1,9 @@
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { findTsconfigs, hasAlias, hasViteAlias } from './app-config.js'
 import { missingDependencies } from './dependencies.js'
 import { readTextFile, resolveWithin, sha256 } from './fs-utils.js'
-import {
-  collectDeclarations,
-  findTsconfigs,
-  hasAlias,
-  hasViteAlias,
-} from './init.js'
+import { collectDeclarations } from './init.js'
 import { readConfig, readLock } from './project.js'
 import type { Registry, UiLocalConfig, UiLocalLock } from './types.js'
 
