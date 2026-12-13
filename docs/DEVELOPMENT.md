@@ -85,7 +85,10 @@ GitHub Actions**.
 El índice `#componentes` reúne una ficha por componente con comando, import,
 props, dependencias y enlace a la demo. Los comandos y las dependencias salen
 del registro de `registry/items`; el control **Densidad** solo cambia el
-espaciado del catálogo, no los componentes de ejemplo.
+espaciado del catálogo, no los componentes de ejemplo. Al abrir o recargar una
+URL con `#componente-…`, el catálogo resuelve el ancla después del montaje, deja
+el título visible bajo la cabecera y le da foco para que el siguiente `Tab`
+llegue a los controles de la ficha.
 
 ## Accesibilidad
 
@@ -95,16 +98,18 @@ Las pruebas automáticas usan `@axe-core/playwright` con las reglas WCAG A/AA:
 pnpm exec playwright test e2e/catalog-a11y.spec.ts
 ```
 
-Cubren la portada, el formulario con errores, una ficha abierta con densidad
-compacta y el diálogo con un Select abierto en 360, 768 y 1440 px.
-`pnpm test:e2e` incluye estos escaneos junto con las pruebas de teclado, foco,
-movimiento reducido y desbordamiento.
+Cubren la portada, el formulario con errores, la tabla, una ficha abierta con
+densidad compacta, el diálogo con un Select abierto y las seis combinaciones de
+marca y tema, en 360, 768 y 1440 px. `pnpm test:e2e` incluye estos escaneos
+junto con las pruebas de teclado, foco, enlaces directos, movimiento reducido y
+desbordamiento.
 
 Revisión manual:
 
 | Comprobación | Estado |
 |---|---|
 | Navegación completa sin ratón, incluido el índice y sus `details` | Verificada en Playwright |
+| Enlaces directos a una ficha y recarga | Verificada en el build de producción local |
 | Foco visible y enlace de salto al contenido | Verificada en Playwright |
 | Movimiento reducido | Verificada en Playwright |
 | Zoom real del navegador al 200 % | Pendiente de revisión manual; el layout se prueba a 360, 768 y 1440 px |

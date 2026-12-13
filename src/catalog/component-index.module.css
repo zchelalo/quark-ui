@@ -23,7 +23,7 @@
 
 .anchor {
   min-inline-size: 0;
-  scroll-margin-block-start: 6rem;
+  scroll-margin-block-start: calc(var(--catalog-header-offset, 6rem) + 0.5rem);
 }
 
 .title {
@@ -132,6 +132,9 @@
 
 @media (max-width: 720px) {
   .anchor {
-    scroll-margin-block-start: 12rem;
+    scroll-margin-block-start: calc(
+      var(--catalog-header-offset, 12rem) +
+      0.5rem
+    );
   }
 }

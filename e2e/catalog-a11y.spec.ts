@@ -39,6 +39,28 @@ test('el formulario con errores no tiene violaciones', async ({ page }) => {
   await scan(page, 'formulario con errores')
 })
 
+test('la tabla no tiene violaciones', async ({ page }) => {
+  await page.goto('/#datos')
+  await expect(
+    page.getByRole('table', { name: 'Personas (cliente)' }),
+  ).toBeVisible()
+  await scan(page, 'tabla de datos')
+})
+
+test('las marcas y temas no tienen violaciones', async ({ page }) => {
+  await page.goto('/')
+
+  for (const brand of ['Base', 'Clínica', 'Editorial']) {
+    await page.getByRole('button', { exact: true, name: brand }).click()
+
+    for (const theme of ['Claro', 'Oscuro']) {
+      await page.getByRole('button', { exact: true, name: theme }).click()
+      await page.waitForTimeout(200)
+      await scan(page, `${brand} · ${theme}`)
+    }
+  }
+})
+
 test('la ficha abierta y la densidad compacta no tienen violaciones', async ({
   page,
 }) => {

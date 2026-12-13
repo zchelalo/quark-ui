@@ -433,6 +433,45 @@ test('el índice de componentes enlaza fichas y demos reales', async ({
   )
 })
 
+test('abre y recarga una ficha desde el hash', async ({ page }) => {
+  const expectLanding = async () => {
+    await expect(page.locator('#componente-select')).toBeVisible()
+    await expect(page.locator('#componente-select h4')).toBeFocused()
+
+    const position = await page.evaluate(() => {
+      const heading = document.querySelector('#componente-select h4')
+      const header = document.querySelector('header')
+      if (!heading || !header) {
+        return null
+      }
+      const headingBox = heading.getBoundingClientRect()
+      const headerBox = header.getBoundingClientRect()
+      return {
+        hash: window.location.hash,
+        top: headingBox.top,
+        bottom: headingBox.bottom,
+        headerBottom: headerBox.bottom,
+        viewport: window.innerHeight,
+      }
+    })
+
+    expect(position).not.toBeNull()
+    expect(position?.hash).toBe('#componente-select')
+    expect(position?.top ?? 0).toBeGreaterThanOrEqual(
+      (position?.headerBottom ?? 0) - 1,
+    )
+    expect(position?.bottom ?? 0).toBeLessThanOrEqual(
+      (position?.viewport ?? 0) + 1,
+    )
+  }
+
+  await page.goto('/#componente-select')
+  await expectLanding()
+
+  await page.reload()
+  await expectLanding()
+})
+
 test('la densidad compacta reduce espacio sin cambiar controles', async ({
   page,
 }) => {

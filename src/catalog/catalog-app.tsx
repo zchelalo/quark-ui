@@ -31,6 +31,7 @@ import { Tooltip } from '@/components/molecules/tooltip'
 import { DataTable } from '@/components/organisms/data-table'
 import cliPackage from '../../packages/cli/package.json'
 import { ComponentIndex } from './component-index'
+import { useCatalogNavigation } from './use-catalog-navigation'
 
 type ThemePreference = 'light' | 'dark' | 'system'
 type BrandPreference = 'base' | 'clinical' | 'editorial'
@@ -703,6 +704,7 @@ function DataExamples() {
 }
 
 export function CatalogApp() {
+  useCatalogNavigation()
   const [preference, setPreference] = useState<ThemePreference>(readStoredTheme)
   const [brand, setBrand] = useState<BrandPreference>(readStoredBrand)
   const [density, setDensity] = useState<DensityPreference>(readStoredDensity)
