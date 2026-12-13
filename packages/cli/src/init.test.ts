@@ -518,6 +518,103 @@ export default defineConfig(({ mode }) => ({
     expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
   })
 
+  it('refuses a spread in the exported config object', () => {
+    const appDir = makeBareApp({
+      viteConfig: `const base = {}
+
+export default { ...base, resolve: { alias: { '@': '/src' } } }
+`,
+    })
+    const originalConfig = readFileSync(join(appDir, 'vite.config.ts'), 'utf8')
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('spread')
+    expect(result.errors.join('\n')).toContain('resolve')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+    expect(readFileSync(join(appDir, 'vite.config.ts'), 'utf8')).toBe(
+      originalConfig,
+    )
+  })
+
+  it('refuses a spread inside resolve', () => {
+    const appDir = makeBareApp({
+      viteConfig: `const shared = {}
+
+export default {
+  resolve: { ...shared, alias: { '@': '/src' } },
+}
+`,
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('spread')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+
+  it('refuses a spread inside alias even when @ looks correct', () => {
+    const appDir = makeBareApp({
+      viteConfig: `const aliases = {}
+
+export default {
+  resolve: { alias: { '@': '/src', ...aliases } },
+}
+`,
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('spread')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+
+  it('refuses computed alias keys and duplicate @ entries', () => {
+    const computed = makeBareApp({
+      viteConfig: `const key = '@'
+
+export default { resolve: { alias: { [key]: '/src' } } }
+`,
+    })
+    const computedResult = initProject(computed, BASE_TOKENS, {
+      configure: true,
+    })
+    expect(computedResult.errors.join('\n')).toContain('clave calculada')
+    expect(existsSync(join(computed, 'ui-local.json'))).toBe(false)
+
+    const duplicate = makeBareApp({
+      viteConfig:
+        "export default { resolve: { alias: { '@': '/src', '@': '/other' } } }\n",
+    })
+    const duplicateResult = initProject(duplicate, BASE_TOKENS, {
+      configure: true,
+    })
+    expect(duplicateResult.errors.join('\n')).toContain('más de una vez')
+    expect(existsSync(join(duplicate, 'ui-local.json'))).toBe(false)
+  })
+
+  it('allows spreads outside the alias scope', () => {
+    const appDir = makeBareApp({
+      viteConfig: `const plugins = []
+
+export default {
+  plugins: [...plugins],
+  resolve: { alias: { '~': '/src' } },
+}
+`,
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors).toEqual([])
+    const vite = readFileSync(join(appDir, 'vite.config.ts'), 'utf8')
+    expect(vite).toContain('[...plugins]')
+    expect(vite).toContain("'@': fileURLToPath")
+  })
+
   it('inserts the supplemental import after the base import', () => {
     const appDir = makeBareApp({
       tokens: ':root {\n  --color-background: #ffffff;\n}\n',

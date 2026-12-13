@@ -42,7 +42,7 @@ consumidores temporales con npm y con un monorepo pnpm.
 ```bash
 pnpm build
 npm pack ./packages/cli --pack-destination /tmp
-TARBALL=/tmp/chelalo-quark-ui-0.2.1.tgz
+TARBALL=/tmp/chelalo-quark-ui-0.2.2.tgz
 npm exec --package="$TARBALL" -- quark-ui init --configure
 npm exec --package="$TARBALL" -- quark-ui add card button
 ```
@@ -50,7 +50,7 @@ npm exec --package="$TARBALL" -- quark-ui add card button
 Tras publicar, el mismo ejecutable se usa con:
 
 ```bash
-npx @chelalo/quark-ui@0.2.1 init --configure
+npx @chelalo/quark-ui@0.2.2 init --configure
 ```
 
 ## Configuración automática
@@ -66,10 +66,11 @@ npx @chelalo/quark-ui@0.2.1 init --configure
   orden base → suplementario.
 
 Si un alias apunta a otro destino, `resolve` o `alias` no son objetos literales,
-la configuración es dinámica o la entrada no es inequívoca, el CLI se detiene
-sin escribir y muestra el cambio manual. Los imports de tokens invertidos o
-duplicados también requieren corrección manual. `--dry-run` permite revisar el
-plan. `add` nunca edita la configuración.
+hay un spread, una clave calculada o una propiedad duplicada en el objeto de
+configuración, `resolve` o `alias`, la configuración es dinámica o la entrada no
+es inequívoca, el CLI se detiene sin escribir y muestra el cambio manual. Los
+imports de tokens invertidos o duplicados también requieren corrección manual.
+`--dry-run` permite revisar el plan. `add` nunca edita la configuración.
 
 ## Publicación
 

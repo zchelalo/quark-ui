@@ -104,19 +104,67 @@ function propertyName(name: ts.PropertyName): string | null {
   return null
 }
 
-function findProperty(
+type PropertyLookup =
+  | { kind: 'found'; property: ts.PropertyAssignment }
+  | { kind: 'absent' }
+  | { kind: 'unknown'; reason: string }
+
+function lookupProperty(
   object: ts.ObjectLiteralExpression,
   name: string,
-): ts.PropertyAssignment | null {
+): PropertyLookup {
+  const matches: ts.PropertyAssignment[] = []
+
   for (const property of object.properties) {
+    if (ts.isSpreadAssignment(property)) {
+      return { kind: 'unknown', reason: 'contiene un spread (...)' }
+    }
+
+    if (ts.isShorthandPropertyAssignment(property)) {
+      if (property.name.text === name) {
+        return {
+          kind: 'unknown',
+          reason: `declara ${name} como atajo`,
+        }
+      }
+      continue
+    }
+
+    if (ts.isPropertyAssignment(property)) {
+      const key = propertyName(property.name)
+      if (key === null) {
+        return { kind: 'unknown', reason: 'usa una clave calculada' }
+      }
+      if (key === name) {
+        matches.push(property)
+      }
+      continue
+    }
+
     if (
-      ts.isPropertyAssignment(property) &&
-      propertyName(property.name) === name
+      ts.isMethodDeclaration(property) ||
+      ts.isGetAccessorDeclaration(property) ||
+      ts.isSetAccessorDeclaration(property)
     ) {
-      return property
+      const key = propertyName(property.name)
+      if (key === null) {
+        return { kind: 'unknown', reason: 'usa una clave calculada' }
+      }
+      if (key === name) {
+        return {
+          kind: 'unknown',
+          reason: `define ${name} como método o acceso`,
+        }
+      }
     }
   }
-  return null
+
+  if (matches.length > 1) {
+    return { kind: 'unknown', reason: `declara ${name} más de una vez` }
+  }
+
+  const [match] = matches
+  return match ? { kind: 'found', property: match } : { kind: 'absent' }
 }
 
 function stringValue(expression: ts.Expression): string | null {
@@ -228,9 +276,16 @@ function analyzeViteSource(
   }
 
   const aliasValue = `fileURLToPath(new URL('./${srcDir}', import.meta.url))`
-  const resolve = findProperty(config, 'resolve')
+  const resolveLookup = lookupProperty(config, 'resolve')
 
-  if (resolve === null) {
+  if (resolveLookup.kind === 'unknown') {
+    return {
+      status: 'unverifiable',
+      message: `El objeto de configuración de Vite ${resolveLookup.reason}; no se puede verificar resolve. Añade el alias @/ manualmente en ${file}.`,
+    }
+  }
+
+  if (resolveLookup.kind === 'absent') {
     return {
       status: 'missing',
       insertions: [
@@ -242,6 +297,7 @@ function analyzeViteSource(
     }
   }
 
+  const resolve = resolveLookup.property
   if (!ts.isObjectLiteralExpression(unwrap(resolve.initializer))) {
     return {
       status: 'unverifiable',
@@ -251,9 +307,16 @@ function analyzeViteSource(
   const resolveObject = unwrap(
     resolve.initializer,
   ) as ts.ObjectLiteralExpression
-  const alias = findProperty(resolveObject, 'alias')
+  const aliasLookup = lookupProperty(resolveObject, 'alias')
 
-  if (alias === null) {
+  if (aliasLookup.kind === 'unknown') {
+    return {
+      status: 'unverifiable',
+      message: `resolve ${aliasLookup.reason}; no se puede verificar alias. Añade el alias @/ manualmente en ${file}.`,
+    }
+  }
+
+  if (aliasLookup.kind === 'absent') {
     return {
       status: 'missing',
       insertions: [
@@ -265,6 +328,7 @@ function analyzeViteSource(
     }
   }
 
+  const alias = aliasLookup.property
   if (!ts.isObjectLiteralExpression(unwrap(alias.initializer))) {
     return {
       status: 'unverifiable',
@@ -272,9 +336,16 @@ function analyzeViteSource(
     }
   }
   const aliasObject = unwrap(alias.initializer) as ts.ObjectLiteralExpression
-  const at = findProperty(aliasObject, '@')
+  const atLookup = lookupProperty(aliasObject, '@')
 
-  if (at === null) {
+  if (atLookup.kind === 'unknown') {
+    return {
+      status: 'unverifiable',
+      message: `resolve.alias ${atLookup.reason}; no se puede verificar @. Añade el alias @/ manualmente en ${file}.`,
+    }
+  }
+
+  if (atLookup.kind === 'absent') {
     return {
       status: 'missing',
       insertions: [
@@ -285,6 +356,8 @@ function analyzeViteSource(
       ],
     }
   }
+
+  const at = atLookup.property
 
   const verdict = evaluateAlias(at.initializer, srcDir)
   if (verdict === 'ok') {

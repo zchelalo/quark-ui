@@ -50,13 +50,13 @@ solo `text` y monorepo pnpm. La salida incluye las rutas, una captura y
 ## Usar el CLI en una app
 
 ```bash
-npx @chelalo/quark-ui@0.2.1 init --configure --dry-run
-npx @chelalo/quark-ui@0.2.1 init --configure
-npx @chelalo/quark-ui@0.2.1 add card button --dry-run
-npx @chelalo/quark-ui@0.2.1 add card button
-npx @chelalo/quark-ui@0.2.1 list
-npx @chelalo/quark-ui@0.2.1 diff button
-npx @chelalo/quark-ui@0.2.1 doctor
+npx @chelalo/quark-ui@0.2.2 init --configure --dry-run
+npx @chelalo/quark-ui@0.2.2 init --configure
+npx @chelalo/quark-ui@0.2.2 add card button --dry-run
+npx @chelalo/quark-ui@0.2.2 add card button
+npx @chelalo/quark-ui@0.2.2 list
+npx @chelalo/quark-ui@0.2.2 diff button
+npx @chelalo/quark-ui@0.2.2 doctor
 ```
 
 `init --configure` añade el alias `@/` a TypeScript y Vite, y el import de los

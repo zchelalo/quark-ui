@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2
+
+- `init --configure` rechaza spreads, claves calculadas, atajos y propiedades
+  duplicadas en el objeto de configuración, en `resolve` o en `resolve.alias`.
+  Así no puede asumir un alias que otra propiedad podría sobrescribir.
+- El rechazo solo aplica a esos tres niveles; los spreads en `plugins` u otras
+  ramas no bloquean la configuración.
+- `doctor` explica el mismo motivo y no afirma que el alias esté configurado
+  cuando no puede verificarlo.
+
 ## 0.2.1
 
 - `init --configure` analiza la configuración de Vite con el AST de TypeScript

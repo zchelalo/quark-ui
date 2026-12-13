@@ -21,7 +21,10 @@ const SUPPLEMENTAL = `:root {
 
 const created: string[] = []
 
-function makeApp(entry: string, options: { entry?: boolean } = {}): string {
+function makeApp(
+  entry: string,
+  options: { entry?: boolean; viteConfig?: string } = {},
+): string {
   const appDir = mkdtempSync(join(tmpdir(), 'quark-ui-doctor-'))
   created.push(appDir)
   mkdirSync(join(appDir, 'src/app'), { recursive: true })
@@ -48,7 +51,8 @@ function makeApp(entry: string, options: { entry?: boolean } = {}): string {
   )
   writeFileSync(
     join(appDir, 'vite.config.ts'),
-    "export default { resolve: { alias: { '@': '/src' } } }\n",
+    options.viteConfig ??
+      "export default { resolve: { alias: { '@': '/src' } } }\n",
   )
   writeFileSync(
     join(appDir, 'src/app/tokens.css'),
@@ -150,5 +154,25 @@ import '@/app/tokens.css'
           warning.includes('index.html'),
       ),
     ).toBe(true)
+  })
+
+  it('does not claim the alias is configured when a spread hides it', () => {
+    const appDir = makeApp("import '@/app/tokens.css'\n", {
+      viteConfig: `const aliases = {}
+
+export default {
+  plugins: [],
+  resolve: { alias: { '@': '/src', ...aliases } },
+}
+`,
+    })
+
+    const result = runDoctor(appDir, registry())
+
+    expect(result.warnings.join('\n')).toContain('spread')
+    expect(result.checks).not.toContainEqual({
+      level: 'ok',
+      message: 'Alias @/ configurado en Vite.',
+    })
   })
 })
