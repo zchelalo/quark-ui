@@ -30,6 +30,7 @@ import type { SelectOption } from '@/components/molecules/select/types'
 import { Tooltip } from '@/components/molecules/tooltip'
 import { DataTable } from '@/components/organisms/data-table'
 import cliPackage from '../../packages/cli/package.json'
+import { BrandPortals } from './brand-portals'
 import { ComponentIndex } from './component-index'
 import { useCatalogNavigation } from './use-catalog-navigation'
 
@@ -1642,6 +1643,8 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               </div>
             </Card>
           </div>
+
+          <BrandPortals />
         </section>
       </main>
 

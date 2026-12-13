@@ -499,6 +499,55 @@ test('la densidad compacta reduce espacio sin cambiar controles', async ({
   )
 })
 
+test('cada marca monta su lista en un portal propio', async ({ page }) => {
+  await page.goto('/#personalizacion')
+
+  const readScope = async (brand: 'clinical' | 'editorial', title: string) => {
+    const scope = page.locator(`#personalizacion [data-brand="${brand}"]`)
+    await scope.getByRole('combobox', { name: `Proyecto en ${title}` }).click()
+    const listbox = page.getByRole('listbox')
+    await expect(listbox).toBeVisible()
+
+    const state = await listbox.evaluate((element) => {
+      const host = element.closest('[data-portal-brand]')
+      const scopeElement = element.closest('[data-brand]')
+      const box = element.getBoundingClientRect()
+      return {
+        host: host?.getAttribute('data-portal-brand') ?? null,
+        brand: scopeElement?.getAttribute('data-brand') ?? null,
+        primary: getComputedStyle(element)
+          .getPropertyValue('--color-primary')
+          .trim(),
+        inViewport:
+          box.top >= 0 &&
+          box.left >= 0 &&
+          box.bottom <= window.innerHeight &&
+          box.right <= window.innerWidth,
+      }
+    })
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    return state
+  }
+
+  const clinical = await readScope('clinical', 'Clínica')
+  const editorial = await readScope('editorial', 'Editorial')
+
+  expect(clinical).toMatchObject({
+    host: 'clinical',
+    brand: 'clinical',
+    inViewport: true,
+  })
+  expect(editorial).toMatchObject({
+    host: 'editorial',
+    brand: 'editorial',
+    inViewport: true,
+  })
+  expect(clinical.primary).not.toBe('')
+  expect(clinical.primary).not.toBe(editorial.primary)
+})
+
 test('no desborda horizontalmente y mantiene el foco visible', async ({
   page,
 }) => {

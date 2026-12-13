@@ -66,6 +66,10 @@ npx @chelalo/quark-ui@0.2.2 init --configure
   alias ajenos se conservan.
 - Inserta los imports de tokens en la entrada declarada por `index.html`, en
   orden base → suplementario.
+- Compara `src/app/typography.css` con la copia canónica del catálogo cuando ya
+  existe. Solo avisa de clases o propiedades ausentes; los valores propios se
+  conservan y la hoja nunca se sobrescribe. Para fusionar, usa
+  `quark-ui diff text --export <carpeta>`.
 
 Si un alias apunta a otro destino, `resolve` o `alias` no son objetos literales,
 hay un spread, una clave calculada o una propiedad duplicada en el objeto de
@@ -88,7 +92,8 @@ del registro de `registry/items`; el control **Densidad** solo cambia el
 espaciado del catálogo, no los componentes de ejemplo. Al abrir o recargar una
 URL con `#componente-…`, el catálogo resuelve el ancla después del montaje, deja
 el título visible bajo la cabecera y le da foco para que el siguiente `Tab`
-llegue a los controles de la ficha.
+llegue a los controles de la ficha. La sección de personalización muestra dos
+marcas simultáneas, cada una con su propio host de portales para `Select`.
 
 ## Accesibilidad
 
