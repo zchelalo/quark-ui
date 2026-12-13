@@ -1,7 +1,5 @@
-import { spawn, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { spawn } from 'node:child_process'
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -12,6 +10,15 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import {
+  assert,
+  copyFixture,
+  createRunner,
+  listFiles,
+  sha256,
+  snapshot,
+} from './install-utils.js'
+import { runInstallMatrix } from './test-install-items.js'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const workRoot = resolve('/tmp/opencode')
@@ -19,54 +26,24 @@ mkdirSync(workRoot, { recursive: true })
 const stagingDir = mkdtempSync(join(workRoot, 'quark-ui-install-'))
 const fixtureDir = join(rootDir, 'fixtures/vite')
 const steps: { command: string; result: string }[] = []
+const run = createRunner(stagingDir, steps)
 
-function sha256(content: string | Buffer): string {
-  return createHash('sha256').update(content).digest('hex')
-}
-
-function assert(condition: unknown, message: string): asserts condition {
-  if (!condition) {
-    throw new Error(message)
+const argv = process.argv.slice(2)
+let selectedItem: string | undefined
+for (let index = 0; index < argv.length; index += 1) {
+  const argument = argv[index]
+  if (argument === '--item') {
+    const value = argv[index + 1]
+    assert(value, '--item necesita el nombre de un elemento.')
+    selectedItem = value
+    index += 1
+    continue
   }
-}
-
-function run(
-  command: string,
-  args: string[],
-  options: { cwd?: string; allowFailure?: boolean } = {},
-): { status: number; output: string } {
-  const result = spawnSync(command, args, {
-    cwd: options.cwd ?? stagingDir,
-    encoding: 'utf8',
-    env: { ...process.env, CI: '1' },
-  })
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim()
-  steps.push({
-    command: [command, ...args].join(' '),
-    result: output.split('\n').slice(-12).join('\n'),
-  })
-
-  if (!options.allowFailure && result.status !== 0) {
-    throw new Error(
-      `Falló (${result.status}): ${command} ${args.join(' ')}\n${output}`,
-    )
-  }
-
-  return { status: result.status ?? 1, output }
-}
-
-function copyFixture(destination: string): void {
-  cpSync(fixtureDir, destination, {
-    recursive: true,
-    filter: (source) => {
-      const name = source.split('/').pop() ?? ''
-      return !['node_modules', 'dist', 'package-lock.json'].includes(name)
-    },
-  })
+  throw new Error(`Opción desconocida: ${argument}`)
 }
 
 function prepareUnconfiguredFixture(destination: string): void {
-  copyFixture(destination)
+  copyFixture(fixtureDir, destination)
 
   const tsconfigPath = join(destination, 'tsconfig.json')
   const tsconfig = JSON.parse(readFileSync(tsconfigPath, 'utf8')) as {
@@ -111,43 +88,6 @@ export function App() {
 }
 `,
   )
-}
-
-function listFiles(directory: string, prefix = ''): string[] {
-  const output: string[] = []
-
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (
-      [
-        'node_modules',
-        'dist',
-        '.git',
-        'playwright-report',
-        'test-results',
-      ].includes(entry.name)
-    ) {
-      continue
-    }
-
-    const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name
-    const absolutePath = join(directory, entry.name)
-
-    if (entry.isDirectory()) {
-      output.push(...listFiles(absolutePath, relativePath))
-    } else if (entry.isFile()) {
-      output.push(relativePath)
-    }
-  }
-
-  return output.sort()
-}
-
-function snapshot(directory: string): Record<string, string> {
-  const files: Record<string, string> = {}
-  for (const file of listFiles(directory)) {
-    files[file] = sha256(readFileSync(join(directory, file)))
-  }
-  return files
 }
 
 async function waitForServer(url: string): Promise<void> {
@@ -219,9 +159,45 @@ async function main(): Promise<void> {
     version.output.includes(`${cliPackage.name} ${cliPackage.version}`),
     `Versión inesperada: ${version.output}`,
   )
+  const tarballSha = sha256(readFileSync(tarball))
+
+  if (selectedItem) {
+    const items = runInstallMatrix({
+      stagingDir,
+      tarball,
+      cli,
+      fixtureDir,
+      steps,
+      item: selectedItem,
+    })
+    writeFileSync(
+      join(stagingDir, 'summary.json'),
+      `${JSON.stringify(
+        {
+          stagingDir,
+          tarball,
+          tarballSha,
+          version: version.output,
+          items,
+          steps,
+        },
+        null,
+        2,
+      )}\n`,
+    )
+    process.stdout.write(
+      `\nÍtem verificado en ${stagingDir}\n` +
+        `  tarball: ${tarball}\n` +
+        `  sha256: ${tarballSha}\n` +
+        `  ítem: ${selectedItem} · ${items[0]?.status ?? 'desconocido'}\n` +
+        `  consumidor: ${items[0]?.consumer ?? stagingDir}\n` +
+        `  resumen: ${join(stagingDir, 'summary.json')}\n`,
+    )
+    return
+  }
 
   const appDir = join(stagingDir, 'consumer')
-  copyFixture(appDir)
+  copyFixture(fixtureDir, appDir)
   run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {
     cwd: appDir,
   })
@@ -622,7 +598,7 @@ async function main(): Promise<void> {
   })
 
   const collisionDir = join(stagingDir, 'collision')
-  copyFixture(collisionDir)
+  copyFixture(fixtureDir, collisionDir)
   run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {
     cwd: collisionDir,
   })
@@ -678,50 +654,10 @@ async function main(): Promise<void> {
     'Instalar un tema copió el otro.',
   )
 
-  const textAppDir = join(stagingDir, 'text-only')
-  copyFixture(textAppDir)
-  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {
-    cwd: textAppDir,
-  })
-  run(cli, ['init', '--cwd', textAppDir])
-  run(cli, ['add', 'text', '--cwd', textAppDir])
-  assert(
-    existsSync(join(textAppDir, 'src/components/atoms/text/index.tsx')),
-    'Text no se instaló.',
-  )
-  assert(
-    existsSync(join(textAppDir, 'src/app/typography.css')),
-    'La tipografía compartida no se instaló con Text.',
-  )
-  assert(
-    !existsSync(join(textAppDir, 'src/components/atoms/button')),
-    'Instalar Text copió componentes no solicitados.',
-  )
-  writeFileSync(
-    join(textAppDir, 'src/App.tsx'),
-    `import { Text } from '@/components/atoms/text'
-
-export function App() {
-  return (
-    <main className="layout">
-      <Text typographySize="large" typographyWeight="bold">
-        Texto instalado por separado.
-      </Text>
-    </main>
-  )
-}
-`,
-  )
-  run('npm', ['run', 'build'], { cwd: textAppDir })
-  assert(
-    existsSync(join(textAppDir, 'dist/index.html')),
-    'Instalar solo Text no compila.',
-  )
-
   const monorepoDir = join(stagingDir, 'monorepo')
   const monorepoApp = join(monorepoDir, 'apps/web')
   mkdirSync(join(monorepoDir, 'apps'), { recursive: true })
-  copyFixture(monorepoApp)
+  copyFixture(fixtureDir, monorepoApp)
   writeFileSync(
     join(monorepoDir, 'package.json'),
     `${JSON.stringify(
@@ -792,13 +728,22 @@ export function App() {
     'El monorepo no compiló.',
   )
 
+  const items = runInstallMatrix({
+    stagingDir,
+    tarball,
+    cli,
+    fixtureDir,
+    steps,
+  })
+
   const summary = {
     stagingDir,
     tarball,
+    tarballSha,
     consumerApp: appDir,
     collisionApp: collisionDir,
-    textApp: textAppDir,
     monorepoApp,
+    items,
     version: version.output,
     steps,
   }
@@ -810,10 +755,11 @@ export function App() {
   process.stdout.write(
     `\nInstalación verificada en ${stagingDir}\n` +
       `  tarball: ${tarball}\n` +
+      `  sha256: ${tarballSha}\n` +
       `  consumidor: ${appDir}\n` +
       `  colisión: ${collisionDir}\n` +
-      `  solo-text: ${textAppDir}\n` +
       `  monorepo: ${monorepoApp}\n` +
+      `  ítems: ${items.filter((item) => item.status === 'passed').length}/${items.length}\n` +
       `  captura: ${join(stagingDir, 'consumer-desktop.png')}\n` +
       `  resumen: ${join(stagingDir, 'summary.json')}\n`,
   )

@@ -43,9 +43,16 @@ pnpm test:install   # npm, pnpm y monorepo fuera del workspace
 
 `pnpm test:install` crea carpetas temporales bajo `/tmp/opencode`, empaqueta
 `packages/cli`, instala el `.tgz` en un prefijo aislado y ejecuta el binario
-contra cuatro escenarios Vite independientes: consumidor completo, colisión,
-solo `text` y monorepo pnpm. La salida incluye las rutas, una captura y
-`summary.json`.
+contra el consumidor completo, la configuración automática, una colisión y un
+monorepo pnpm. Además instala **cada elemento del registro por separado** en un
+consumidor limpio, comprueba archivos y dependencias, repite la instalación y
+compila. La salida incluye las rutas, una captura y `summary.json`.
+
+Para repetir un solo elemento:
+
+```bash
+pnpm test:install --item data-table
+```
 
 ## Usar el CLI en una app
 

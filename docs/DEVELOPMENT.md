@@ -24,7 +24,9 @@ pnpm test:install
 
 `pnpm build` genera el registro desde `src/`, compila el CLI y construye el
 sitio. `pnpm test:install` empaqueta `packages/cli` y prueba el tarball en
-consumidores temporales con npm y con un monorepo pnpm.
+consumidores temporales con npm y con un monorepo pnpm. También instala cada
+elemento del registro por separado, verifica archivos y dependencias, repite la
+instalación y compila; `pnpm test:install --item <nombre>` repite solo uno.
 
 ## Estructura
 
