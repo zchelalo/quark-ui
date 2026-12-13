@@ -30,9 +30,11 @@ import type { SelectOption } from '@/components/molecules/select/types'
 import { Tooltip } from '@/components/molecules/tooltip'
 import { DataTable } from '@/components/organisms/data-table'
 import cliPackage from '../../packages/cli/package.json'
+import { ComponentIndex } from './component-index'
 
 type ThemePreference = 'light' | 'dark' | 'system'
 type BrandPreference = 'base' | 'clinical' | 'editorial'
+type DensityPreference = 'comfortable' | 'compact'
 
 interface ProfileValues {
   name: string
@@ -50,6 +52,7 @@ interface HookFormValues {
 
 const THEME_STORAGE_KEY = 'quark-ui:theme'
 const BRAND_STORAGE_KEY = 'quark-ui:brand'
+const DENSITY_STORAGE_KEY = 'quark-ui:density'
 
 const themeOptions: { label: string; value: ThemePreference }[] = [
   { label: 'Claro', value: 'light' },
@@ -61,6 +64,11 @@ const brandOptions: { label: string; value: BrandPreference }[] = [
   { label: 'Base', value: 'base' },
   { label: 'Clínica', value: 'clinical' },
   { label: 'Editorial', value: 'editorial' },
+]
+
+const densityOptions: { label: string; value: DensityPreference }[] = [
+  { label: 'Cómoda', value: 'comfortable' },
+  { label: 'Compacta', value: 'compact' },
 ]
 
 const filledVariants = [
@@ -193,6 +201,18 @@ function readStoredBrand(): BrandPreference {
     // Brand persistence is a progressive enhancement.
   }
   return 'base'
+}
+
+function readStoredDensity(): DensityPreference {
+  try {
+    const stored = window.localStorage.getItem(DENSITY_STORAGE_KEY)
+    if (stored === 'comfortable' || stored === 'compact') {
+      return stored
+    }
+  } catch {
+    // Density persistence is a progressive enhancement.
+  }
+  return 'comfortable'
 }
 
 function resolveTheme(preference: ThemePreference): 'light' | 'dark' {
@@ -685,6 +705,7 @@ function DataExamples() {
 export function CatalogApp() {
   const [preference, setPreference] = useState<ThemePreference>(readStoredTheme)
   const [brand, setBrand] = useState<BrandPreference>(readStoredBrand)
+  const [density, setDensity] = useState<DensityPreference>(readStoredDensity)
   const [profile, setProfile] = useState<ProfileValues>({
     name: '',
     password: '',
@@ -737,6 +758,14 @@ export function CatalogApp() {
     }
   }, [preference])
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(DENSITY_STORAGE_KEY, density)
+    } catch {
+      // Density persistence is a progressive enhancement.
+    }
+  }, [density])
+
   function updateProfile<Key extends keyof ProfileValues>(
     key: Key,
     value: ProfileValues[Key],
@@ -775,7 +804,7 @@ export function CatalogApp() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-density={density}>
       <a className={styles.skipLink} href="#contenido">
         Saltar al contenido
       </a>
@@ -790,6 +819,7 @@ export function CatalogApp() {
           </a>
 
           <nav aria-label="Contenido" className={styles.nav}>
+            <a href="#componentes">Componentes</a>
             <a href="#acciones">Button</a>
             <a href="#formularios">Formularios</a>
             <a href="#interacciones">Interacciones</a>
@@ -834,6 +864,25 @@ export function CatalogApp() {
                 </button>
               ))}
             </fieldset>
+
+            <span aria-hidden="true" className={styles.controlDivider} />
+
+            <fieldset
+              aria-label="Densidad del catálogo"
+              className={styles.segmentGroup}
+            >
+              {densityOptions.map((option) => (
+                <button
+                  aria-pressed={density === option.value}
+                  className={styles.segmentOption}
+                  key={option.value}
+                  onClick={() => setDensity(option.value)}
+                  type="button"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </fieldset>
           </div>
         </div>
       </header>
@@ -864,6 +913,11 @@ export function CatalogApp() {
                 Probar el tema oscuro
               </Button>
             </div>
+            <p className={styles.heroIndex}>
+              <Link href="#componentes">
+                Ver los 24 componentes y sus comandos
+              </Link>
+            </p>
             <ul className={styles.chips} aria-label="Incluido en la entrega">
               <li>Atomic Design</li>
               <li>CSS Modules</li>
@@ -907,6 +961,25 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               </ul>
             </div>
           </Card>
+        </section>
+
+        <section
+          aria-labelledby="componentes-title"
+          className={styles.section}
+          id="componentes"
+        >
+          <div className={styles.sectionHeading}>
+            <p className={styles.eyebrow}>Índice</p>
+            <h2 className={styles.sectionTitle} id="componentes-title">
+              Todos los componentes
+            </h2>
+            <p className={styles.sectionLede}>
+              Cada ficha reúne el comando de instalación, el import local, las
+              dependencias transitivas y el enlace a su demostración. La versión
+              del comando sale del paquete publicado.
+            </p>
+          </div>
+          <ComponentIndex />
         </section>
 
         <section className={styles.section} id="acciones">

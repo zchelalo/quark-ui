@@ -384,6 +384,82 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await page.keyboard.press('Escape')
 })
 
+test('el índice de componentes enlaza fichas y demos reales', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  await page
+    .getByRole('link', { name: 'Ver los 24 componentes y sus comandos' })
+    .click()
+  const section = page.locator('#componentes')
+  await expect(section).toBeVisible()
+
+  const header = await page.locator('header').boundingBox()
+  const sectionBox = await section.boundingBox()
+  expect(sectionBox?.y ?? 0).toBeGreaterThanOrEqual((header?.height ?? 0) - 1)
+
+  await expect(page.locator('#componente-button')).toHaveCount(1)
+  await expect(page.locator('#componente-data-table')).toHaveCount(1)
+  await expect(page.locator('#componente-temas')).toHaveCount(1)
+
+  const commands = await page
+    .locator('#componente-button pre')
+    .first()
+    .textContent()
+  expect(commands).toContain('npx @chelalo/quark-ui@')
+  expect(commands).toContain('add button')
+
+  const demoLinks = page.locator('#componentes a[href^="#"]')
+  const count = await demoLinks.count()
+  expect(count).toBeGreaterThan(0)
+  for (let index = 0; index < count; index += 1) {
+    const href = await demoLinks.nth(index).getAttribute('href')
+    expect(href).not.toBeNull()
+    await expect(page.locator(href as string)).toHaveCount(1)
+  }
+
+  const summary = page.locator('#componente-button summary')
+  await summary.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#componente-button details')).toHaveAttribute(
+    'open',
+    '',
+  )
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#componente-button details')).not.toHaveAttribute(
+    'open',
+    '',
+  )
+})
+
+test('la densidad compacta reduce espacio sin cambiar controles', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const section = page.locator('#acciones')
+  const control = page.getByRole('button', { name: 'Continuar' })
+
+  const beforeSection = await section.evaluate(
+    (element) => getComputedStyle(element).paddingTop,
+  )
+  const beforeControl = (await control.boundingBox())?.height ?? 0
+
+  await page.getByRole('button', { name: 'Compacta' }).click()
+
+  const afterSection = await section.evaluate(
+    (element) => getComputedStyle(element).paddingTop,
+  )
+  const afterControl = (await control.boundingBox())?.height ?? 0
+
+  expect(afterSection).not.toBe(beforeSection)
+  expect(afterControl).toBe(beforeControl)
+  await expect(page.getByRole('button', { name: 'Compacta' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+
 test('no desborda horizontalmente y mantiene el foco visible', async ({
   page,
 }) => {

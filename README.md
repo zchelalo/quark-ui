@@ -23,12 +23,13 @@ pnpm dev
 ```
 
 El catálogo abre en `http://localhost:5173`; la versión publicada está en
-<https://zchelalo.github.io/quark-ui/>. Permite cambiar tema
-(claro/oscuro/sistema) y marca (base/clínica/editorial), probar las variantes de
-Button, el hover optativo, formularios con errores, contraseña y React Hook
-Form, Select simple/local/remoto, diálogo con capas, Tooltip, Accordion, Card,
-Badge, Skeleton, Spinner, tipografía y DataTable en modos cliente, servidor y
-cursor.
+<https://zchelalo.github.io/quark-ui/>. Incluye un índice con una ficha por
+componente —comando, import, props y dependencias—, cambio de densidad, tema
+(claro/oscuro/sistema) y marca (base/clínica/editorial). Permite probar las
+variantes de Button, el hover optativo, formularios con errores, contraseña y
+React Hook Form, Select simple/local/remoto, diálogo con capas, Tooltip,
+Accordion, Card, Badge, Skeleton, Spinner, tipografía y DataTable en modos
+cliente, servidor y cursor.
 
 ## Comandos
 
@@ -37,7 +38,7 @@ pnpm dev            # catálogo en desarrollo
 pnpm build          # registro + CLI + typecheck + build del sitio
 pnpm lint           # Biome
 pnpm test           # Vitest (componentes, interacciones y CLI)
-pnpm test:e2e       # Playwright: 360, 768 y 1440 px
+pnpm test:e2e       # Playwright y axe: 360, 768 y 1440 px
 pnpm test:install   # npm, pnpm y monorepo fuera del workspace
 ```
 

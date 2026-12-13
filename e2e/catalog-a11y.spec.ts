@@ -1,0 +1,65 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, type Page, test } from '@playwright/test'
+
+async function scan(page: Page, label: string): Promise<void> {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze()
+
+  const summary = results.violations
+    .map(
+      (violation) =>
+        `${violation.id} (${violation.impact ?? 'sin impacto'}): ${violation.help}\n` +
+        violation.nodes
+          .map((node) => `  - ${node.target.join(' ')}`)
+          .join('\n'),
+    )
+    .join('\n')
+
+  expect(
+    results.violations,
+    `${label} · ${violationCount(results.violations)} violaciones\n${summary}`,
+  ).toEqual([])
+}
+
+function violationCount(violations: { id: string }[]): number {
+  return violations.length
+}
+
+test('la portada no tiene violaciones WCAG A/AA', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForTimeout(300)
+  await scan(page, 'portada')
+})
+
+test('el formulario con errores no tiene violaciones', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(page.getByText('Escribe tu nombre.')).toBeVisible()
+  await scan(page, 'formulario con errores')
+})
+
+test('la ficha abierta y la densidad compacta no tienen violaciones', async ({
+  page,
+}) => {
+  await page.goto('/#componente-button')
+  await page.getByRole('button', { name: 'Compacta' }).click()
+  await page.locator('#componente-button summary').click()
+  await expect(page.locator('#componente-button details')).toHaveAttribute(
+    'open',
+    '',
+  )
+  await scan(page, 'ficha abierta')
+})
+
+test('el diálogo con un select abierto no tiene violaciones', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir diálogo' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('combobox', { name: 'Proyecto' }).click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await scan(page, 'diálogo con select abierto')
+})

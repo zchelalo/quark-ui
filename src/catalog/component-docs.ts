@@ -1,0 +1,470 @@
+import cliPackage from '../../packages/cli/package.json'
+
+interface Declaration {
+  name: string
+  layer: string
+  files: string[]
+  requires?: string[]
+  dependencies?: Record<string, string>
+}
+
+interface ComponentDoc {
+  name: string
+  exportName: string
+  description: string
+  demo: string
+  demoLabel: string
+  props: string[]
+  variants?: string
+  tokens?: string
+  notes?: string
+}
+
+export interface ComponentEntry extends ComponentDoc {
+  layer: string
+  importPath: string
+  command: string
+  localDependencies: string[]
+  npmDependencies: { name: string; version: string }[]
+}
+
+export interface ThemeEntry {
+  name: string
+  title: string
+  description: string
+  command: string
+  importPath: string
+}
+
+const declarations = Object.values(
+  import.meta.glob('../../registry/items/*.json', {
+    eager: true,
+    import: 'default',
+  }) as Record<string, Declaration>,
+)
+const declarationByName = new Map(
+  declarations.map((declaration) => [declaration.name, declaration]),
+)
+
+const docs: ComponentDoc[] = [
+  {
+    name: 'box',
+    exportName: 'Box',
+    description:
+      'Contenedor semántico con variante de elemento, spacing y superficie de control.',
+    demo: '#formularios',
+    demoLabel: 'Ver en formularios',
+    props: ['variant', 'padding', 'margin', 'controlSurface'],
+    tokens: '--spacing-*, --color-surface',
+    notes: 'Base de FlexBox y Card. No impone un reset global.',
+  },
+  {
+    name: 'flex-box',
+    exportName: 'FlexBox',
+    description:
+      'Distribución flex tipada con dirección, alineación, gap y wrap.',
+    demo: '#composicion',
+    demoLabel: 'Ver en Card',
+    props: [
+      'direction',
+      'alignItems',
+      'justifyContent',
+      'gap',
+      'wrap',
+      'padding',
+      'margin',
+    ],
+    tokens: '--spacing-*, --color-surface',
+    notes: 'Si omites una prop, se conserva el style del consumidor.',
+  },
+  {
+    name: 'text',
+    exportName: 'Text',
+    description:
+      'Texto con escala tipográfica y elemento semántico configurable.',
+    demo: '#personalizacion',
+    demoLabel: 'Ver tipografía',
+    props: [
+      'typographySize',
+      'typographyWeight',
+      'typographyTextStyle',
+      'variant',
+    ],
+    tokens: '--font-size-*, --line-height-*',
+    notes: 'Incluye typography.css y los helpers compartidos al instalarse.',
+  },
+  {
+    name: 'title',
+    exportName: 'Title',
+    description: 'Encabezado con jerarquía independiente del tamaño visual.',
+    demo: '#personalizacion',
+    demoLabel: 'Ver tipografía',
+    props: ['variant', 'typographySize', 'typographyWeight'],
+    tokens: '--font-size-*, --line-height-*',
+    notes: 'El tamaño no cambia el nivel de encabezado.',
+  },
+  {
+    name: 'label',
+    exportName: 'Label',
+    description: 'Etiqueta asociada a un control mediante htmlFor.',
+    demo: '#formularios',
+    demoLabel: 'Ver formularios',
+    props: ['htmlFor', 'required', 'typographySize'],
+    tokens: '--font-size-*, --color-foreground',
+  },
+  {
+    name: 'link',
+    exportName: 'Link',
+    description:
+      'Ancla real con estilos que puede envolver el router de la aplicación.',
+    demo: '#personalizacion',
+    demoLabel: 'Ver tipografía',
+    props: ['href', 'underlined', 'typographySize'],
+    tokens: '--color-link',
+  },
+  {
+    name: 'separator',
+    exportName: 'Separator',
+    description: 'Separador visual con orientación horizontal o vertical.',
+    demo: '#composicion',
+    demoLabel: 'Ver composición',
+    props: ['orientation'],
+    tokens: '--color-border',
+    notes: 'Es decorativo; no sustituye una separación semántica.',
+  },
+  {
+    name: 'button',
+    exportName: 'Button',
+    description:
+      'Acción principal con variantes, apariencias, tamaños, carga e iconos.',
+    demo: '#acciones',
+    demoLabel: 'Ver acciones',
+    props: [
+      'variant',
+      'appearance',
+      'size',
+      'fullWidth',
+      'isLoading',
+      'iconStart',
+      'iconEnd',
+      'scaleOnHover',
+    ],
+    variants:
+      'variant: primary, secondary, default, danger, success, warning, ghost',
+    tokens: '--color-primary-action, --border-radius-md',
+    notes: 'type="button" por defecto. IconButton exige un nombre accesible.',
+  },
+  {
+    name: 'icon-button',
+    exportName: 'IconButton',
+    description:
+      'Botón compacto solo con icono y el mismo lenguaje visual que Button.',
+    demo: '#interacciones',
+    demoLabel: 'Ver en tooltip',
+    props: ['aria-label', 'size', 'variant', 'appearance', 'isLoading'],
+    tokens: '--color-primary-action, --border-radius-md',
+    notes: 'El nombre accesible es obligatorio; el icono se marca decorativo.',
+  },
+  {
+    name: 'input-text',
+    exportName: 'InputText',
+    description:
+      'Campo de texto nativo con tamaño de control e iconos opcionales.',
+    demo: '#formularios',
+    demoLabel: 'Ver formularios',
+    props: ['controlSize', 'iconStart', 'iconEnd', 'error'],
+    tokens: '--color-control, --color-border',
+    notes: 'Conserva ref, atributos HTML y relaciones aria del consumidor.',
+  },
+  {
+    name: 'input-password',
+    exportName: 'InputPassword',
+    description:
+      'Campo de contraseña con visibilidad alternable sin perder valor ni foco.',
+    demo: '#formularios',
+    demoLabel: 'Ver formularios',
+    props: ['controlSize', 'error', 'etiquetas de mostrar y ocultar'],
+    tokens: '--color-control, --color-border',
+    notes:
+      'Compatible con gestores de contraseñas; requiere etiqueta accesible.',
+  },
+  {
+    name: 'text-area',
+    exportName: 'TextArea',
+    description: 'Área de texto con filas, resize y crecimiento controlado.',
+    demo: '#formularios',
+    demoLabel: 'Ver formularios',
+    props: ['rows', 'resize', 'maxRows', 'error'],
+    tokens: '--color-control, --color-border',
+  },
+  {
+    name: 'checkbox',
+    exportName: 'Checkbox',
+    description: 'Casilla nativa con estado de error y foco visible.',
+    demo: '#formularios',
+    demoLabel: 'Ver formularios',
+    props: ['checked', 'defaultChecked', 'disabled', 'error'],
+    tokens: '--color-primary, --color-border',
+  },
+  {
+    name: 'field',
+    exportName: 'Field',
+    description:
+      'Composición de etiqueta, ayuda, error y control con IDs estables.',
+    demo: '#formularios',
+    demoLabel: 'Ver formularios',
+    props: ['label', 'hint', 'error', 'required', 'children'],
+    tokens: '--color-danger, --color-muted-foreground',
+    notes: 'Conserva htmlFor, aria-describedby y aria-invalid del consumidor.',
+  },
+  {
+    name: 'badge',
+    exportName: 'Badge',
+    description: 'Etiqueta compacta para estados y categorías.',
+    demo: '#composicion',
+    demoLabel: 'Ver composición',
+    props: ['variant', 'children'],
+    variants: 'variant: neutral, success, warning, danger, primary',
+    tokens: '--color-*-soft, --color-*',
+    notes: 'No comunica estado solo con color; acompáñalo con texto.',
+  },
+  {
+    name: 'skeleton',
+    exportName: 'Skeleton',
+    description: 'Bloque de carga con variantes de texto, bloque y círculo.',
+    demo: '#composicion',
+    demoLabel: 'Ver estados',
+    props: ['variant'],
+    tokens: '--color-surface-strong',
+    notes: 'Es decorativo y queda oculto a tecnologías de asistencia.',
+  },
+  {
+    name: 'spinner',
+    exportName: 'Spinner',
+    description: 'Indicador de carga con tamaño y etiqueta accesible.',
+    demo: '#composicion',
+    demoLabel: 'Ver estados',
+    props: ['size', 'label'],
+    tokens: '--color-primary',
+    notes: 'Expone role="status" y respeta prefers-reduced-motion.',
+  },
+  {
+    name: 'card',
+    exportName: 'Card',
+    description:
+      'Superficie con encabezado, contenido y pie; nunca se convierte en botón.',
+    demo: '#composicion',
+    demoLabel: 'Ver composición',
+    props: ['header', 'footer', 'controlSurface', 'clickable'],
+    tokens: '--color-surface, --border-radius-lg',
+    notes: 'La acción debe ser un enlace o botón real.',
+  },
+  {
+    name: 'tooltip',
+    exportName: 'Tooltip',
+    description:
+      'Descripción contextual flotante para un disparador existente.',
+    demo: '#interacciones',
+    demoLabel: 'Ver interacciones',
+    props: ['content', 'placement', 'delay', 'disabled', 'portalContainer'],
+    tokens: '--color-foreground, --z-index-dropdown',
+    notes: 'Se asocia con aria-describedby; no sustituye el nombre del botón.',
+  },
+  {
+    name: 'dialog',
+    exportName: 'Dialog',
+    description:
+      'Diálogo nativo con foco contenido, capas, cierre configurable y scroll bloqueado.',
+    demo: '#interacciones',
+    demoLabel: 'Ver diálogo',
+    props: [
+      'open',
+      'onClose',
+      'title',
+      'description',
+      'footer',
+      'dismissible',
+      'initialFocusRef',
+    ],
+    tokens: '--color-overlay, --z-index-modal',
+    notes: 'Escape cierra primero la capa superior y después el diálogo.',
+  },
+  {
+    name: 'accordion',
+    exportName: 'Accordion',
+    description:
+      'Secciones expandibles con botón en el encabezado y relaciones ARIA.',
+    demo: '#interacciones',
+    demoLabel: 'Ver acordeón',
+    props: [
+      'AccordionItem',
+      'AccordionTrigger',
+      'AccordionContent',
+      'modo simple o múltiple',
+    ],
+    tokens: '--transition-base, --color-border',
+    notes: 'Anima grid y padding; respeta prefers-reduced-motion.',
+  },
+  {
+    name: 'select',
+    exportName: 'Select',
+    description:
+      'Select propio con búsqueda local o remota y posicionamiento compartido.',
+    demo: '#interacciones',
+    demoLabel: 'Ver interacciones',
+    props: [
+      'options',
+      'value',
+      'onChange',
+      'searchMode',
+      'searchBy',
+      'listPosition',
+      'selectedLabel',
+      'isLoading',
+      'isError',
+      'onRetry',
+    ],
+    variants:
+      'searchMode: none, local, remote · listPosition: auto, above, below',
+    tokens: '--color-surface, --z-index-dropdown',
+    notes: 'No captura las teclas de edición del campo de búsqueda.',
+  },
+  {
+    name: 'paginator',
+    exportName: 'Paginator',
+    description:
+      'Navegación reutilizable para paginación numérica o por cursor.',
+    demo: '#datos',
+    demoLabel: 'Ver datos',
+    props: [
+      'hasPrevious',
+      'hasNext',
+      'onPrevious',
+      'onNext',
+      'pageIndex',
+      'pageCount',
+      'rowCount',
+      'isPending',
+      'showNavigation',
+    ],
+    tokens: '--color-surface, --color-border',
+    notes: 'Sin totales inventados cuando el modo cursor no los conoce.',
+  },
+  {
+    name: 'data-table',
+    exportName: 'DataTable',
+    description:
+      'Tabla genérica con modos cliente, servidor y cursor, orden, filtros y estados.',
+    demo: '#datos',
+    demoLabel: 'Ver datos',
+    props: [
+      'columns',
+      'data',
+      'mode',
+      'loading',
+      'emptyMessage',
+      'errorMessage',
+      'onRetry',
+      'pagination',
+      'cursor',
+    ],
+    variants: 'mode: client, server, cursor',
+    tokens: '--color-surface, --color-border',
+    notes: 'Usa tabla semántica, aria-sort y scroll horizontal contenido.',
+  },
+]
+
+const layerTitles: Record<string, string> = {
+  atoms: 'Átomos',
+  molecules: 'Moléculas',
+  organisms: 'Organismos',
+}
+
+function importPathFor(declaration: Declaration): string {
+  const indexFile = declaration.files.find((file) =>
+    file.endsWith('/index.tsx'),
+  )
+  if (!indexFile) {
+    return ''
+  }
+  return `@/${indexFile.slice('src/'.length).replace(/\/index\.tsx$/, '')}`
+}
+
+function dependenciesFor(name: string): {
+  local: string[]
+  npm: Map<string, string>
+} {
+  const local = new Set<string>()
+  const npm = new Map<string, string>()
+
+  const visit = (current: string) => {
+    const declaration = declarationByName.get(current)
+    if (!declaration) {
+      return
+    }
+    for (const required of declaration.requires ?? []) {
+      if (!local.has(required)) {
+        local.add(required)
+        visit(required)
+      }
+    }
+    for (const [dependency, version] of Object.entries(
+      declaration.dependencies ?? {},
+    )) {
+      npm.set(dependency, version)
+    }
+  }
+
+  visit(name)
+  return { local: [...local].sort(), npm }
+}
+
+const layerOrder = ['atoms', 'molecules', 'organisms']
+
+export const componentEntries: ComponentEntry[] = docs.map((doc) => {
+  const declaration = declarationByName.get(doc.name)
+  const dependencies = dependenciesFor(doc.name)
+  return {
+    ...doc,
+    layer: declaration?.layer ?? 'atoms',
+    importPath: declaration ? importPathFor(declaration) : '',
+    command: `npx ${cliPackage.name}@${cliPackage.version} add ${doc.name}`,
+    localDependencies: dependencies.local,
+    npmDependencies: [...dependencies.npm.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, version]) => ({ name, version })),
+  }
+})
+
+export const componentGroups = layerOrder
+  .filter((layer) => componentEntries.some((entry) => entry.layer === layer))
+  .map((layer) => ({
+    layer,
+    title: layerTitles[layer] ?? layer,
+    items: componentEntries.filter((entry) => entry.layer === layer),
+  }))
+
+export const themeEntries: ThemeEntry[] = [
+  {
+    name: 'theme-clinical',
+    title: 'Tema clínico',
+    description:
+      'Ajusta color, radio y tipografía para productos de salud y servicios.',
+    command: `npx ${cliPackage.name}@${cliPackage.version} add theme-clinical`,
+    importPath: '@/app/themes/clinical.css',
+  },
+  {
+    name: 'theme-editorial',
+    title: 'Tema editorial',
+    description:
+      'Una marca cálida y de alto contraste para publicaciones y contenido.',
+    command: `npx ${cliPackage.name}@${cliPackage.version} add theme-editorial`,
+    importPath: '@/app/themes/editorial.css',
+  },
+]
+
+export const sharedUtilities = [
+  'control-surface · superficie compartida por Box, FlexBox y Card',
+  'floating-panel · posicionamiento de Select y Tooltip',
+  'overlay-layer · capas y portales por marca',
+]

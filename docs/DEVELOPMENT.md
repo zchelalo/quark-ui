@@ -74,6 +74,44 @@ es inequívoca, el CLI se detiene sin escribir y muestra el cambio manual. Los
 imports de tokens invertidos o duplicados también requieren corrección manual.
 `--dry-run` permite revisar el plan. `add` nunca edita la configuración.
 
+## Catálogo en GitHub Pages
+
+El workflow `.github/workflows/pages.yml` construye el sitio con
+`pnpm install --frozen-lockfile` y `pnpm build`, y publica `dist/` al hacer
+push a `main` o al lanzarlo manualmente. El build de producción usa la base
+`/quark-ui/`. El repositorio debe tener **Settings → Pages → Source →
+GitHub Actions**.
+
+El índice `#componentes` reúne una ficha por componente con comando, import,
+props, dependencias y enlace a la demo. Los comandos y las dependencias salen
+del registro de `registry/items`; el control **Densidad** solo cambia el
+espaciado del catálogo, no los componentes de ejemplo.
+
+## Accesibilidad
+
+Las pruebas automáticas usan `@axe-core/playwright` con las reglas WCAG A/AA:
+
+```bash
+pnpm exec playwright test e2e/catalog-a11y.spec.ts
+```
+
+Cubren la portada, el formulario con errores, una ficha abierta con densidad
+compacta y el diálogo con un Select abierto en 360, 768 y 1440 px.
+`pnpm test:e2e` incluye estos escaneos junto con las pruebas de teclado, foco,
+movimiento reducido y desbordamiento.
+
+Revisión manual:
+
+| Comprobación | Estado |
+|---|---|
+| Navegación completa sin ratón, incluido el índice y sus `details` | Verificada en Playwright |
+| Foco visible y enlace de salto al contenido | Verificada en Playwright |
+| Movimiento reducido | Verificada en Playwright |
+| Zoom real del navegador al 200 % | Pendiente de revisión manual; el layout se prueba a 360, 768 y 1440 px |
+| Lector de pantalla (NVDA, VoiceOver) | Pendiente de revisión manual |
+
+Axe no sustituye esas dos comprobaciones ni certifica WCAG por sí solo.
+
 ## Publicación
 
 El paquete público es solo `packages/cli`. La raíz permanece privada. Antes de
@@ -84,14 +122,6 @@ publicar:
 3. Publicar el archivo exacto con `--access public` y la etiqueta `latest`.
 4. Confirmar que `npm view @chelalo/quark-ui@latest version` devuelve la versión
    publicada.
-
-## Catálogo en GitHub Pages
-
-El workflow `.github/workflows/pages.yml` construye el sitio con
-`pnpm install --frozen-lockfile` y `pnpm build`, y publica `dist/` al hacer
-push a `main` o al lanzarlo manualmente. El build de producción usa la base
-`/quark-ui/`. El repositorio debe tener **Settings → Pages → Source →
-GitHub Actions**.
 
 ## Licencia
 

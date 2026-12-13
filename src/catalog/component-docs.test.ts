@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import {
+  componentEntries,
+  componentGroups,
+  sharedUtilities,
+  themeEntries,
+} from './component-docs'
+
+const declarations = Object.values(
+  import.meta.glob('../../registry/items/*.json', {
+    eager: true,
+    import: 'default',
+  }) as Record<string, { name: string }>,
+)
+
+describe('catálogo de componentes', () => {
+  it('documenta todas las piezas públicas del registro', () => {
+    const documented = new Set([
+      ...componentEntries.map((entry) => entry.name),
+      ...themeEntries.map((entry) => entry.name),
+      ...sharedUtilities.map((utility) => utility.split(' · ')[0]),
+    ])
+
+    const missing = declarations
+      .map((declaration) => declaration.name)
+      .filter((name) => !documented.has(name))
+
+    expect(missing).toEqual([])
+  })
+
+  it('agrupa los componentes por capa y deriva sus comandos', () => {
+    expect(componentEntries).toHaveLength(24)
+    expect(componentGroups.map((group) => group.layer)).toEqual([
+      'atoms',
+      'molecules',
+      'organisms',
+    ])
+
+    for (const entry of componentEntries) {
+      expect(entry.command).toMatch(
+        /^npx @chelalo\/quark-ui@\d+\.\d+\.\d+ add /,
+      )
+      expect(entry.importPath).toBeTruthy()
+      expect(entry.props.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('incluye las dependencias transitivas declaradas', () => {
+    const card = componentEntries.find((entry) => entry.name === 'card')
+    expect(card?.localDependencies).toEqual(
+      expect.arrayContaining(['flex-box', 'control-surface']),
+    )
+
+    const dataTable = componentEntries.find(
+      (entry) => entry.name === 'data-table',
+    )
+    expect(
+      dataTable?.npmDependencies.map((dependency) => dependency.name),
+    ).toContain('@tanstack/react-table')
+    expect(dataTable?.localDependencies).toEqual(
+      expect.arrayContaining(['paginator', 'select', 'skeleton']),
+    )
+  })
+})
