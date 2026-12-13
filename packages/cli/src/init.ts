@@ -7,18 +7,22 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { findTsconfigs, hasAlias, hasViteAlias } from './app-config.js'
-import { readTextFile, resolveWithin, toPosixPath } from './fs-utils.js'
-import { configExists, readConfig, withOperationLock } from './project.js'
+import { findTsconfigs, hasAlias } from './app-config.js'
 import {
-  type FileChange,
-  planTokenImports,
-  planTsconfigAlias,
-  planViteAlias,
-  TS_ALIAS_SNIPPET,
-  viteAliasSnippet,
-} from './setup.js'
+  assertNoSymlinkEscape,
+  readTextFile,
+  resolveWithin,
+  toPosixPath,
+} from './fs-utils.js'
+import { configExists, readConfig, withOperationLock } from './project.js'
+import { type FileChange, planTokenImports } from './setup.js'
+import { planTsconfigAlias, TS_ALIAS_SNIPPET } from './tsconfig-setup.js'
 import { CONFIG_FILENAME, SCHEMA_VERSION, type UiLocalConfig } from './types.js'
+import {
+  inspectViteAlias,
+  planViteAlias,
+  viteAliasSnippet,
+} from './vite-config.js'
 
 export type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun'
 
@@ -42,7 +46,7 @@ interface PackageJsonShape {
 
 interface TokenPlan {
   changes: FileChange[]
-  imports: string[]
+  needsSupplemental: boolean
   created: string[]
   unchanged: string[]
   warnings: string[]
@@ -140,7 +144,7 @@ export function initProject(
     }
   } else {
     result.errors.push(...checkAliasManually(appDir))
-    if (!hasViteAlias(appDir)) {
+    if (inspectViteAlias(appDir, srcDir).status !== 'ok') {
       result.warnings.push(
         `No se detectó el alias @/ en la configuración de Vite. Añade:\n${viteAliasSnippet(srcDir)}`,
       )
@@ -158,7 +162,7 @@ export function initProject(
   result.warnings.push(...tokens.warnings)
 
   if (configure) {
-    const imports = planTokenImports(appDir, tokens.imports)
+    const imports = planTokenImports(appDir, srcDir, tokens.needsSupplemental)
     changes.push(...imports.changes)
     result.errors.push(...imports.errors)
     result.warnings.push(...imports.warnings)
@@ -238,7 +242,7 @@ function planTokens(
 ): TokenPlan {
   const plan: TokenPlan = {
     changes: [],
-    imports: [],
+    needsSupplemental: false,
     created: [],
     unchanged: [],
     warnings: [],
@@ -247,8 +251,6 @@ function planTokens(
   const tokensFile = `${srcDir}/app/tokens.css`
   const tokensPath = join(appDir, tokensFile)
   const tokensDir = dirname(tokensPath)
-  const toSpecifier = (path: string) =>
-    `@/${toPosixPath(relative(srcDir, path))}`
 
   if (!existsSync(tokensPath)) {
     plan.changes.push({
@@ -258,64 +260,58 @@ function planTokens(
       label: 'tokens base',
     })
     plan.created.push(tokensFile)
-    plan.imports.push(toSpecifier(tokensFile))
     if (!configure) {
       plan.warnings.push(
         `Importa el tema una sola vez en tu entrada:\n  import '@/app/tokens.css'`,
       )
     }
+    return plan
+  }
+  const existingTokens = readTextFile(tokensPath) ?? ''
+  const declarations = collectDeclarations(baseTokens)
+  const existingNames = new Set(
+    collectDeclarations(existingTokens).map(([name]) => name),
+  )
+  const missing = declarations.filter(([name]) => !existingNames.has(name))
+
+  if (missing.length === 0) {
+    plan.unchanged.push(tokensFile)
   } else {
-    const existingTokens = readTextFile(tokensPath) ?? ''
-    const declarations = collectDeclarations(baseTokens)
-    const existingNames = new Set(
-      collectDeclarations(existingTokens).map(([name]) => name),
-    )
-    const missing = declarations.filter(([name]) => !existingNames.has(name))
+    const supplementalPath = join(tokensDir, 'tokens.quark-ui.css')
+    const supplementalRelative = toPosixPath(relative(appDir, supplementalPath))
+    const snippet = buildSupplementalTokens(missing)
+    const previous = readTextFile(supplementalPath)
 
-    if (missing.length === 0) {
-      plan.unchanged.push(tokensFile)
+    if (previous === null) {
+      plan.changes.push({
+        path: supplementalRelative,
+        content: snippet,
+        previous: null,
+        label: 'tokens suplementarios',
+      })
+      plan.created.push(supplementalRelative)
+    } else if (previous === snippet) {
+      plan.unchanged.push(supplementalRelative)
     } else {
-      const supplementalPath = join(tokensDir, 'tokens.quark-ui.css')
-      const supplementalRelative = toPosixPath(
-        relative(appDir, supplementalPath),
+      plan.warnings.push(
+        `${supplementalRelative} ya existe con contenido distinto; no se sobrescribió.`,
       )
-      const snippet = buildSupplementalTokens(missing)
-      const previous = readTextFile(supplementalPath)
-
-      if (previous === null) {
-        plan.changes.push({
-          path: supplementalRelative,
-          content: snippet,
-          previous: null,
-          label: 'tokens suplementarios',
-        })
-        plan.created.push(supplementalRelative)
-      } else if (previous === snippet) {
-        plan.unchanged.push(supplementalRelative)
-      } else {
-        plan.warnings.push(
-          `${supplementalRelative} ya existe con contenido distinto; no se sobrescribió.`,
-        )
-      }
-
-      plan.imports.push(toSpecifier(supplementalRelative))
-
-      if (!configure) {
-        plan.warnings.push(
-          `Faltan ${missing.length} variables base en ${tokensFile}. ` +
-            `Importa '${supplementalRelative}' después de tus tokens.`,
-        )
-      }
     }
 
-    if (configure) {
-      plan.imports.unshift(toSpecifier(tokensFile))
-    } else {
-      plan.warnings.push(...checkTokenImports(appDir, srcDir, tokensDir))
+    plan.needsSupplemental = true
+
+    if (!configure) {
+      plan.warnings.push(
+        `Faltan ${missing.length} variables base en ${tokensFile}. ` +
+          `Importa '${supplementalRelative}' después de tus tokens.`,
+      )
     }
   }
 
-  plan.imports = [...new Set(plan.imports)]
+  if (!configure) {
+    plan.warnings.push(...checkTokenImports(appDir, srcDir, tokensDir))
+  }
+
   return plan
 }
 
@@ -363,6 +359,7 @@ function applyChanges(appDir: string, changes: FileChange[]): void {
   try {
     for (const change of changes) {
       const target = resolveWithin(appDir, change.path)
+      assertNoSymlinkEscape(appDir, target)
       const current = readTextFile(target)
 
       if (change.previous === null) {

@@ -48,7 +48,7 @@ function writeApp(): string {
   )
   writeFileSync(
     join(appDir, 'vite.config.ts'),
-    "resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } }\n",
+    "export default { resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } } }\n",
   )
   writeFileSync(join(appDir, 'src/main.tsx'), "import '@/app/tokens.css'\n")
   return appDir

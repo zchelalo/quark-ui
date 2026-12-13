@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1
+
+- `init --configure` analiza la configuración de Vite con el AST de TypeScript
+  en lugar de expresiones regulares; ignora comentarios, conserva otros alias y
+  se detiene sin escribir ante configuraciones dinámicas.
+- Los imports de tokens se detectan como imports estáticos y se añaden en orden
+  base → suplementario; los imports invertidos o duplicados se reportan para
+  corregirlos a mano.
+- `doctor` reconoce las variables de `tokens.quark-ui.css` cuando se carga
+  después de los tokens base y explica el motivo si no se carga.
+- `init` comprueba enlaces simbólicos antes de escribir, igual que `add`.
+- `typescript` pasa a ser dependencia del CLI para el análisis de Vite.
+
 ## 0.2.0
 
 - `init --configure` prepara el alias `@/` en TypeScript y Vite y añade el

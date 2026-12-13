@@ -95,35 +95,6 @@ export function hasAlias(tsconfigPath: string): boolean {
   return raw !== null && hasAliasText(raw)
 }
 
-export function hasViteAliasText(raw: string): boolean {
-  const aliasIndex = raw.search(/['"]@['"]\s*:/)
-  if (aliasIndex === -1) {
-    return false
-  }
-
-  return raw.slice(aliasIndex, aliasIndex + 400).includes('src')
-}
-
-export function hasViteAlias(appDir: string): boolean {
-  const candidates = [
-    'vite.config.ts',
-    'vite.config.mts',
-    'vite.config.js',
-    'vite.config.mjs',
-  ]
-
-  for (const candidate of candidates) {
-    const raw = readTextFile(join(appDir, candidate))
-    if (raw === null) {
-      continue
-    }
-
-    return hasViteAliasText(raw)
-  }
-
-  return false
-}
-
 export function stripJsonComments(text: string): string {
   let result = ''
   let inString = false

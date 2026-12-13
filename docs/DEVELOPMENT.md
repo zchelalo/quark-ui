@@ -42,7 +42,7 @@ consumidores temporales con npm y con un monorepo pnpm.
 ```bash
 pnpm build
 npm pack ./packages/cli --pack-destination /tmp
-TARBALL=/tmp/chelalo-quark-ui-0.2.0.tgz
+TARBALL=/tmp/chelalo-quark-ui-0.2.1.tgz
 npm exec --package="$TARBALL" -- quark-ui init --configure
 npm exec --package="$TARBALL" -- quark-ui add card button
 ```
@@ -50,7 +50,7 @@ npm exec --package="$TARBALL" -- quark-ui add card button
 Tras publicar, el mismo ejecutable se usa con:
 
 ```bash
-npx @chelalo/quark-ui@0.2.0 init --configure
+npx @chelalo/quark-ui@0.2.1 init --configure
 ```
 
 ## Configuración automática
@@ -59,13 +59,17 @@ npx @chelalo/quark-ui@0.2.0 init --configure
 
 - Añade `@/*` → `./src/*` al tsconfig que compila `src` mediante
   `jsonc-parser`, conservando comentarios.
-- Añade `@` al objeto `resolve.alias` de Vite y el import de `node:url` si
-  falta.
-- Inserta el import de los tokens en la entrada declarada por `index.html`.
+- Añade `@` al objeto `resolve.alias` de Vite leyendo el archivo con el AST de
+  TypeScript y añade el import de `node:url` si falta. Los comentarios y los
+  alias ajenos se conservan.
+- Inserta los imports de tokens en la entrada declarada por `index.html`, en
+  orden base → suplementario.
 
-Si un alias apunta a otro destino, la configuración de Vite es dinámica o la
-entrada no es inequívoca, el CLI se detiene sin escribir y muestra el cambio
-manual. `--dry-run` permite revisar el plan. `add` nunca edita la configuración.
+Si un alias apunta a otro destino, `resolve` o `alias` no son objetos literales,
+la configuración es dinámica o la entrada no es inequívoca, el CLI se detiene
+sin escribir y muestra el cambio manual. Los imports de tokens invertidos o
+duplicados también requieren corrección manual. `--dry-run` permite revisar el
+plan. `add` nunca edita la configuración.
 
 ## Publicación
 

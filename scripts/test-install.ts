@@ -95,6 +95,14 @@ export default defineConfig({
   )
 
   writeFileSync(
+    join(destination, 'src/app/tokens.css'),
+    `:root {
+  --color-background: #ffffff;
+}
+`,
+  )
+
+  writeFileSync(
     join(destination, 'src/App.tsx'),
     `import { Button } from '@/components/atoms/button'
 
@@ -570,10 +578,18 @@ async function main(): Promise<void> {
     'init --configure no añadió el alias a Vite.',
   )
   assert(
-    readFileSync(join(configureDir, 'src/main.tsx'), 'utf8').startsWith(
-      "import '@/app/tokens.css'\n",
+    existsSync(join(configureDir, 'src/app/tokens.quark-ui.css')),
+    'init --configure no generó los tokens suplementarios.',
+  )
+  const configureEntry = readFileSync(
+    join(configureDir, 'src/main.tsx'),
+    'utf8',
+  )
+  assert(
+    configureEntry.startsWith(
+      "import '@/app/tokens.css'\nimport '@/app/tokens.quark-ui.css'\n",
     ),
-    'init --configure no importó los tokens en la entrada.',
+    'init --configure no importó los tokens en el orden correcto.',
   )
 
   const configureAgain = run(cli, [

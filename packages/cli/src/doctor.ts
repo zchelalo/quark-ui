@@ -1,11 +1,13 @@
 import { existsSync, statSync } from 'node:fs'
-import { join } from 'node:path'
-import { findTsconfigs, hasAlias, hasViteAlias } from './app-config.js'
+import { dirname, join } from 'node:path'
+import { findTsconfigs, hasAlias } from './app-config.js'
 import { missingDependencies } from './dependencies.js'
 import { readTextFile, resolveWithin, sha256 } from './fs-utils.js'
 import { collectDeclarations } from './init.js'
 import { readConfig, readLock } from './project.js'
+import { inspectTokenImports } from './setup.js'
 import type { Registry, UiLocalConfig, UiLocalLock } from './types.js'
+import { inspectViteAlias } from './vite-config.js'
 
 export type DoctorLevel = 'ok' | 'warning' | 'error'
 
@@ -68,26 +70,75 @@ export function runDoctor(appDir: string, registry: Registry): DoctorResult {
     add('error', 'El alias @/ no está configurado en TypeScript.')
   }
 
-  if (hasViteAlias(appDir)) {
+  const viteAlias = inspectViteAlias(appDir, srcDir)
+  if (viteAlias.status === 'ok') {
     add('ok', 'Alias @/ configurado en Vite.')
-  } else {
+  } else if (viteAlias.status === 'missing') {
     add('warning', 'No se detectó el alias @/ en la configuración de Vite.')
+  } else if (viteAlias.status === 'no-config') {
+    add('warning', 'No se encontró vite.config.ts.')
+  } else {
+    add(
+      'warning',
+      viteAlias.message ?? 'No se pudo verificar el alias @/ en Vite.',
+    )
   }
 
   const tokensFile = config?.tokensFile ?? `${srcDir}/app/tokens.css`
+  const supplementalFile = `${dirname(tokensFile)}/tokens.quark-ui.css`
   const tokensContent = readTextFile(join(appDir, tokensFile))
   const baseTokens = registry.base.tokens?.content
   if (tokensContent === null) {
     add('error', `Falta ${tokensFile}.`)
   } else if (baseTokens) {
+    const importState = inspectTokenImports(appDir, srcDir)
+    const supplementalContent = readTextFile(join(appDir, supplementalFile))
     const available = new Set(
       collectDeclarations(tokensContent).map(([name]) => name),
     )
+
+    if (importState.status === 'ok' && supplementalContent !== null) {
+      for (const [name] of collectDeclarations(supplementalContent)) {
+        available.add(name)
+      }
+      add('ok', `${supplementalFile} se carga después de los tokens base.`)
+    } else if (supplementalContent !== null) {
+      const reason =
+        importState.status === 'base-only'
+          ? `${supplementalFile} existe pero no se importa después de ${tokensFile}.`
+          : importState.status === 'supplemental-only'
+            ? `${supplementalFile} se importa sin ${tokensFile}.`
+            : importState.status === 'reverse'
+              ? `Los imports de tokens están en orden inverso en la entrada.`
+              : importState.status === 'duplicate'
+                ? (importState.message ??
+                  'Los tokens se importan más de una vez en la entrada.')
+                : (importState.message ??
+                  `${supplementalFile} existe pero no se pudo verificar su carga.`)
+      add('warning', reason)
+    } else if (
+      importState.status === 'duplicate' ||
+      importState.status === 'reverse'
+    ) {
+      add(
+        'warning',
+        importState.message ??
+          `El orden de los imports de tokens no es válido en la entrada.`,
+      )
+    }
+
     const missing = collectDeclarations(baseTokens).filter(
       ([name]) => !available.has(name),
     )
     if (missing.length > 0) {
-      add('error', `Faltan ${missing.length} variables base en ${tokensFile}.`)
+      add(
+        'error',
+        `Faltan ${missing.length} variables base en ${tokensFile}.${
+          supplementalContent !== null && importState.status !== 'ok'
+            ? ` ${supplementalFile} no está cargado en el orden correcto.`
+            : ''
+        }`,
+      )
     } else {
       add('ok', `${tokensFile} contiene los tokens base.`)
     }

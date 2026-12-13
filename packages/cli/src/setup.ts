@@ -1,14 +1,6 @@
 import { existsSync } from 'node:fs'
-import { join, relative } from 'node:path'
-import { applyEdits, modify } from 'jsonc-parser'
-import {
-  findTsconfigs,
-  hasAlias,
-  hasAliasText,
-  hasViteAlias,
-  hasViteAliasText,
-  stripJsonComments,
-} from './app-config.js'
+import { dirname, join, relative, resolve } from 'node:path'
+import * as ts from 'typescript'
 import {
   assertSafeRelativePath,
   readTextFile,
@@ -29,318 +21,28 @@ export interface SetupPlan {
   unchanged: string[]
 }
 
-const TS_ALIAS_SNIPPET = `"compilerOptions": {
-  "baseUrl": ".",
-  "paths": { "@/*": ["./src/*"] }
-}`
+export type TokenImportStatus =
+  | 'ok'
+  | 'base-only'
+  | 'supplemental-only'
+  | 'none'
+  | 'reverse'
+  | 'duplicate'
+  | 'unknown-entry'
 
-export { TS_ALIAS_SNIPPET }
+export interface TokenImportInspection {
+  status: TokenImportStatus
+  entryPath?: string
+  message?: string
+}
 
-const VITE_CONFIGS = [
-  'vite.config.ts',
-  'vite.config.mts',
-  'vite.config.js',
-  'vite.config.mjs',
-]
+interface ImportNode {
+  start: number
+  end: number
+}
 
 function emptyPlan(): SetupPlan {
   return { changes: [], errors: [], warnings: [], unchanged: [] }
-}
-
-function parseJsonc(raw: string): Record<string, unknown> | null {
-  try {
-    const parsed: unknown = JSON.parse(stripJsonComments(raw))
-    if (typeof parsed !== 'object' || parsed === null) {
-      return null
-    }
-    return parsed as Record<string, unknown>
-  } catch {
-    return null
-  }
-}
-
-function aliasTargets(raw: string): string[] | null {
-  const parsed = parseJsonc(raw)
-  const paths = parsed?.compilerOptions
-  if (typeof paths !== 'object' || paths === null) {
-    return null
-  }
-  const value = (paths as { paths?: unknown }).paths
-  if (typeof value !== 'object' || value === null) {
-    return null
-  }
-  const target = (value as Record<string, unknown>)['@/*']
-  if (target === undefined) {
-    return null
-  }
-  const list = Array.isArray(target) ? target : [target]
-  return list.filter((entry): entry is string => typeof entry === 'string')
-}
-
-function includeCoversSrc(parsed: Record<string, unknown>): boolean {
-  const references = parsed.references
-  const hasReferences = Array.isArray(references) && references.length > 0
-  const include = parsed.include
-
-  if (!Array.isArray(include)) {
-    return !hasReferences
-  }
-
-  return include.some((entry) => {
-    if (typeof entry !== 'string') {
-      return false
-    }
-    const normalized = entry.replaceAll('\\', '/').replace(/^\.\//, '')
-    return normalized === 'src' || normalized.startsWith('src/')
-  })
-}
-
-function selectTsconfig(
-  appDir: string,
-  configs: string[],
-): { path: string } | { error: string } {
-  const covering = configs.filter((file) => {
-    const raw = readTextFile(file)
-    const parsed = raw === null ? null : parseJsonc(raw)
-    return parsed !== null && includeCoversSrc(parsed)
-  })
-
-  if (covering.length === 1) {
-    const [file] = covering
-    if (file !== undefined) {
-      return { path: file }
-    }
-  }
-
-  if (covering.length > 1) {
-    const app = covering.find((file) => file.endsWith('tsconfig.app.json'))
-    if (app !== undefined) {
-      return { path: app }
-    }
-    return {
-      error: `Varios tsconfig.json compilan src (${covering
-        .map((file) => toPosixPath(relative(appDir, file)))
-        .join(', ')}). Configura el alias @/ manualmente.`,
-    }
-  }
-
-  const root = join(appDir, 'tsconfig.json')
-  if (!configs.includes(root)) {
-    return {
-      error: `No se encontró tsconfig.json. Añade el alias antes de continuar:\n${TS_ALIAS_SNIPPET}`,
-    }
-  }
-
-  const rootRaw = readTextFile(root)
-  const rootParsed = rootRaw === null ? null : parseJsonc(rootRaw)
-  const references = rootParsed?.references
-  if (Array.isArray(references) && references.length > 0) {
-    return {
-      error:
-        'El tsconfig.json raíz solo contiene referencias y ninguno de sus proyectos incluye src. Configura el alias @/ manualmente.',
-    }
-  }
-
-  return { path: root }
-}
-
-export function planTsconfigAlias(appDir: string, srcDir: string): SetupPlan {
-  const plan = emptyPlan()
-  const configs = findTsconfigs(appDir)
-
-  if (configs.length === 0) {
-    plan.errors.push(
-      `No se encontró tsconfig.json. Añade el alias antes de continuar:\n${TS_ALIAS_SNIPPET}`,
-    )
-    return plan
-  }
-
-  if (configs.some((file) => hasAlias(file))) {
-    const file = configs.find((candidate) => hasAlias(candidate))
-    if (file !== undefined) {
-      plan.unchanged.push(toPosixPath(relative(appDir, file)))
-    }
-    return plan
-  }
-
-  for (const file of configs) {
-    const raw = readTextFile(file)
-    if (raw === null) {
-      continue
-    }
-    const targets = aliasTargets(raw)
-    if (targets !== null && targets.length > 0) {
-      plan.errors.push(
-        `El alias @/ en ${toPosixPath(relative(appDir, file))} apunta a ${targets.join(
-          ', ',
-        )}. Ajusta el alias a ./${srcDir}/* manualmente.`,
-      )
-    }
-  }
-
-  if (plan.errors.length > 0) {
-    return plan
-  }
-
-  const selection = selectTsconfig(appDir, configs)
-  if ('error' in selection) {
-    plan.errors.push(selection.error)
-    return plan
-  }
-
-  const raw = readTextFile(selection.path)
-  if (raw === null) {
-    plan.errors.push(
-      `No se pudo leer ${toPosixPath(relative(appDir, selection.path))}.`,
-    )
-    return plan
-  }
-
-  let content: string
-  try {
-    const edits = modify(
-      raw,
-      ['compilerOptions', 'paths', '@/*'],
-      [`./${srcDir}/*`],
-      { formattingOptions: { insertSpaces: true, tabSize: 2 } },
-    )
-    content = applyEdits(raw, edits)
-  } catch {
-    plan.errors.push(
-      `No se pudo actualizar ${toPosixPath(relative(appDir, selection.path))} automáticamente. Añade el alias manualmente:\n${TS_ALIAS_SNIPPET}`,
-    )
-    return plan
-  }
-
-  if (!hasAliasText(content)) {
-    plan.errors.push(
-      `No se pudo verificar el alias en ${toPosixPath(relative(appDir, selection.path))}. Añádelo manualmente:\n${TS_ALIAS_SNIPPET}`,
-    )
-    return plan
-  }
-
-  plan.changes.push({
-    path: toPosixPath(relative(appDir, selection.path)),
-    content,
-    previous: raw,
-    label: 'alias @ en TypeScript',
-  })
-  return plan
-}
-
-export function planViteAlias(appDir: string, srcDir: string): SetupPlan {
-  const plan = emptyPlan()
-
-  if (hasViteAlias(appDir)) {
-    const file = VITE_CONFIGS.find((candidate) =>
-      existsSync(join(appDir, candidate)),
-    )
-    if (file !== undefined) {
-      plan.unchanged.push(file)
-    }
-    return plan
-  }
-
-  const file = VITE_CONFIGS.find((candidate) =>
-    existsSync(join(appDir, candidate)),
-  )
-  if (file === undefined) {
-    plan.errors.push(
-      `No se encontró vite.config.ts. Añade el alias a mano:\n${viteAliasSnippet(srcDir)}`,
-    )
-    return plan
-  }
-
-  const raw = readTextFile(join(appDir, file))
-  if (raw === null) {
-    plan.errors.push(`No se pudo leer ${file}.`)
-    return plan
-  }
-
-  if (/['"]@['"]\s*:/.test(raw)) {
-    plan.errors.push(
-      `La configuración de Vite ya define @ con otro destino. Ajusta el alias a ./${srcDir} manualmente en ${file}:\n${viteAliasSnippet(srcDir)}`,
-    )
-    return plan
-  }
-
-  const aliasEntry = `alias: { '@': fileURLToPath(new URL('./${srcDir}', import.meta.url)) },`
-  const resolveEntry = `resolve: {\n    ${aliasEntry}\n  },`
-  const aliasObjectMatch = /\balias\s*:\s*\{/.exec(raw)
-
-  if (/\balias\s*:/.test(raw) && aliasObjectMatch === null) {
-    plan.errors.push(
-      `La configuración de Vite define alias fuera de un objeto literal. Añade el alias @/ manualmente en ${file}:\n${viteAliasSnippet(srcDir)}`,
-    )
-    return plan
-  }
-
-  let insertion: { index: number; text: string } | null = null
-
-  if (aliasObjectMatch !== null) {
-    insertion = {
-      index: aliasObjectMatch.index + aliasObjectMatch[0].length,
-      text: `\n      '@': fileURLToPath(new URL('./${srcDir}', import.meta.url)),`,
-    }
-  } else {
-    const resolveMatch = /\bresolve\s*:\s*\{/.exec(raw)
-    if (resolveMatch !== null) {
-      insertion = {
-        index: resolveMatch.index + resolveMatch[0].length,
-        text: `\n    ${aliasEntry}`,
-      }
-    } else {
-      const objectMatch =
-        /\bdefineConfig\s*\(\s*\{/.exec(raw) ??
-        /\bexport\s+default\s*\{/.exec(raw)
-      if (objectMatch !== null) {
-        insertion = {
-          index: objectMatch.index + objectMatch[0].length,
-          text: `\n  ${resolveEntry}`,
-        }
-      }
-    }
-  }
-
-  if (insertion === null) {
-    plan.errors.push(
-      `No se pudo localizar el objeto de configuración en ${file}. Añade el alias @/ manualmente:\n${viteAliasSnippet(srcDir)}`,
-    )
-    return plan
-  }
-
-  let content = `${raw.slice(0, insertion.index)}${insertion.text}${raw.slice(
-    insertion.index,
-  )}`
-
-  const hasFileUrl = /\bfileURLToPath\b/.test(raw)
-  const importsNodeUrl = /from\s+['"]node:url['"]/.test(raw)
-
-  if (!hasFileUrl && importsNodeUrl) {
-    plan.errors.push(
-      `La configuración de Vite ya importa desde node:url sin fileURLToPath. Añade el alias @/ manualmente en ${file}:\n${viteAliasSnippet(srcDir)}`,
-    )
-    return plan
-  }
-
-  if (!hasFileUrl) {
-    content = `import { fileURLToPath, URL } from 'node:url'\n${content}`
-  }
-
-  if (!hasViteAliasText(content)) {
-    plan.errors.push(
-      `No se pudo verificar el alias en ${file}. Añádelo manualmente:\n${viteAliasSnippet(srcDir)}`,
-    )
-    return plan
-  }
-
-  plan.changes.push({
-    path: file,
-    content,
-    previous: raw,
-    label: 'alias @ en Vite',
-  })
-  return plan
 }
 
 export function findEntryFile(
@@ -402,62 +104,259 @@ export function findEntryFile(
   return { path: target }
 }
 
-function isImported(text: string, specifier: string): boolean {
-  const body = specifier.replace(/^@\//, '')
-  const escaped = body.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`['"](?:@/|\\.{1,2}/)?${escaped}['"]`).test(text)
+function scriptKind(path: string): ts.ScriptKind {
+  if (path.endsWith('.tsx')) {
+    return ts.ScriptKind.TSX
+  }
+  if (path.endsWith('.jsx')) {
+    return ts.ScriptKind.JSX
+  }
+  if (path.endsWith('.ts') || path.endsWith('.mts')) {
+    return ts.ScriptKind.TS
+  }
+  return ts.ScriptKind.JS
+}
+
+function parseEntry(path: string, raw: string): ts.SourceFile {
+  return ts.createSourceFile(
+    path,
+    raw,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind(path),
+  )
+}
+
+function entryImports(sourceFile: ts.SourceFile): {
+  specifier: string
+  node: ImportNode
+}[] {
+  const imports: { specifier: string; node: ImportNode }[] = []
+
+  for (const statement of sourceFile.statements) {
+    if (
+      ts.isImportDeclaration(statement) &&
+      ts.isStringLiteral(statement.moduleSpecifier)
+    ) {
+      imports.push({
+        specifier: statement.moduleSpecifier.text,
+        node: {
+          start: statement.getStart(sourceFile),
+          end: statement.getEnd(),
+        },
+      })
+    }
+  }
+
+  return imports
+}
+
+function resolveEntrySpecifier(
+  appDir: string,
+  entryPath: string,
+  srcDir: string,
+  specifier: string,
+): string | null {
+  if (specifier.startsWith('@/')) {
+    return toPosixPath(`${srcDir}/${specifier.slice(2)}`)
+  }
+  if (specifier.startsWith('.')) {
+    const target = resolve(dirname(entryPath), specifier)
+    return toPosixPath(relative(appDir, target))
+  }
+  return null
+}
+
+function tokenFiles(srcDir: string): {
+  base: string
+  supplemental: string
+} {
+  return {
+    base: toPosixPath(`${srcDir}/app/tokens.css`),
+    supplemental: toPosixPath(`${srcDir}/app/tokens.quark-ui.css`),
+  }
+}
+
+function tokenSpecifier(path: string, srcDir: string): string {
+  return `@/${toPosixPath(relative(srcDir, path))}`
+}
+
+function readEntry(
+  appDir: string,
+): { entryPath: string; raw: string } | { error: string } {
+  const entry = findEntryFile(appDir)
+  if ('error' in entry) {
+    return entry
+  }
+  const raw = readTextFile(entry.path)
+  if (raw === null) {
+    return {
+      error: `No se pudo leer ${toPosixPath(relative(appDir, entry.path))}.`,
+    }
+  }
+  return { entryPath: toPosixPath(relative(appDir, entry.path)), raw }
+}
+
+export function inspectTokenImports(
+  appDir: string,
+  srcDir: string,
+): TokenImportInspection {
+  const entry = readEntry(appDir)
+  if ('error' in entry) {
+    return { status: 'unknown-entry', message: entry.error }
+  }
+
+  const files = tokenFiles(srcDir)
+  const sourceFile = parseEntry(entry.entryPath, entry.raw)
+  const matches = entryImports(sourceFile)
+    .map((entryImport) => ({
+      target: resolveEntrySpecifier(
+        appDir,
+        join(appDir, entry.entryPath),
+        srcDir,
+        entryImport.specifier,
+      ),
+      node: entryImport.node,
+    }))
+    .filter(
+      (match) =>
+        match.target === files.base || match.target === files.supplemental,
+    )
+
+  const baseImports = matches.filter((match) => match.target === files.base)
+  const supplementalImports = matches.filter(
+    (match) => match.target === files.supplemental,
+  )
+
+  if (baseImports.length > 1 || supplementalImports.length > 1) {
+    return {
+      status: 'duplicate',
+      entryPath: entry.entryPath,
+      message: `Los tokens se importan más de una vez en ${entry.entryPath}. Deja un único import en el orden correcto.`,
+    }
+  }
+
+  const base = baseImports[0]
+  const supplemental = supplementalImports[0]
+
+  if (base && supplemental) {
+    return {
+      status: base.node.start < supplemental.node.start ? 'ok' : 'reverse',
+      entryPath: entry.entryPath,
+    }
+  }
+  if (base) {
+    return { status: 'base-only', entryPath: entry.entryPath }
+  }
+  if (supplemental) {
+    return { status: 'supplemental-only', entryPath: entry.entryPath }
+  }
+  return { status: 'none', entryPath: entry.entryPath }
 }
 
 export function planTokenImports(
   appDir: string,
-  specifiers: string[],
+  srcDir: string,
+  includeSupplemental: boolean,
 ): SetupPlan {
   const plan = emptyPlan()
-  const unique = [...new Set(specifiers)]
-  if (unique.length === 0) {
+  const entry = readEntry(appDir)
+  if ('error' in entry) {
+    const files = tokenFiles(srcDir)
+    const lines = [`import '${tokenSpecifier(files.base, srcDir)}'`]
+    if (includeSupplemental) {
+      lines.push(`import '${tokenSpecifier(files.supplemental, srcDir)}'`)
+    }
+    plan.errors.push(`${entry.error}\n  ${lines.join('\n  ')}`)
     return plan
   }
 
-  const entry = findEntryFile(appDir)
-  if ('error' in entry) {
+  const inspection = inspectTokenImports(appDir, srcDir)
+  if (inspection.status === 'unknown-entry') {
+    plan.errors.push(inspection.message ?? 'No se pudo analizar la entrada.')
+    return plan
+  }
+  if (inspection.status === 'duplicate' || inspection.status === 'reverse') {
     plan.errors.push(
-      `${entry.error}\n  ${unique.map((specifier) => `import '${specifier}'`).join('\n  ')}`,
+      inspection.message ??
+        (inspection.status === 'reverse'
+          ? `Los imports de tokens están en orden inverso en ${entry.entryPath}.`
+          : `Los tokens se importan más de una vez en ${entry.entryPath}.`),
     )
     return plan
   }
-
-  const entryPath = toPosixPath(relative(appDir, entry.path))
-  const raw = readTextFile(entry.path)
-  if (raw === null) {
-    plan.errors.push(`No se pudo leer ${entryPath}.`)
+  if (inspection.status === 'ok') {
+    plan.unchanged.push(entry.entryPath)
     return plan
   }
 
-  const missing = unique.filter((specifier) => !isImported(raw, specifier))
-  if (missing.length === 0) {
-    plan.unchanged.push(entryPath)
-    return plan
-  }
+  const files = tokenFiles(srcDir)
+  const baseSpecifier = tokenSpecifier(files.base, srcDir)
+  const supplementalSpecifier = tokenSpecifier(files.supplemental, srcDir)
+  const sourceFile = parseEntry(entry.entryPath, entry.raw)
+  const imports = entryImports(sourceFile)
+  const located = imports
+    .map((entryImport) => ({
+      target: resolveEntrySpecifier(
+        appDir,
+        join(appDir, entry.entryPath),
+        srcDir,
+        entryImport.specifier,
+      ),
+      node: entryImport.node,
+    }))
+    .filter(
+      (match) =>
+        match.target === files.base || match.target === files.supplemental,
+    )
 
-  const directive = /^(?:'use (?:client|server)'|"use (?:client|server)")\s*\n/
-  const match = directive.exec(raw)
-  const index = match === null ? 0 : match[0].length
-  const block = missing.map((specifier) => `import '${specifier}'\n`).join('')
-  const content = `${raw.slice(0, index)}${block}${raw.slice(index)}`
+  let content = entry.raw
+
+  if (inspection.status === 'base-only') {
+    if (!includeSupplemental) {
+      plan.unchanged.push(entry.entryPath)
+      return plan
+    }
+    const base = located.find((match) => match.target === files.base)
+    if (base === undefined) {
+      plan.errors.push(
+        `No se pudo localizar el import base en ${entry.entryPath}.`,
+      )
+      return plan
+    }
+    const lineEnd = entry.raw.indexOf('\n', base.node.end)
+    const index = lineEnd === -1 ? entry.raw.length : lineEnd
+    content = `${entry.raw.slice(0, index)}\nimport '${supplementalSpecifier}'${entry.raw.slice(index)}`
+  } else if (inspection.status === 'supplemental-only') {
+    const supplemental = located.find(
+      (match) => match.target === files.supplemental,
+    )
+    if (supplemental === undefined) {
+      plan.errors.push(
+        `No se pudo localizar el import suplementario en ${entry.entryPath}.`,
+      )
+      return plan
+    }
+    content = `${entry.raw.slice(0, supplemental.node.start)}import '${baseSpecifier}'\n${entry.raw.slice(supplemental.node.start)}`
+  } else {
+    const directive =
+      /^(?:'use (?:client|server)'|"use (?:client|server)")\s*\n/
+    const match = directive.exec(entry.raw)
+    const index = match === null ? 0 : match[0].length
+    const block = [
+      baseSpecifier,
+      ...(includeSupplemental ? [supplementalSpecifier] : []),
+    ]
+      .map((specifier) => `import '${specifier}'\n`)
+      .join('')
+    content = `${entry.raw.slice(0, index)}${block}${entry.raw.slice(index)}`
+  }
 
   plan.changes.push({
-    path: entryPath,
+    path: entry.entryPath,
     content,
-    previous: raw,
+    previous: entry.raw,
     label: 'import de tokens',
   })
   return plan
-}
-
-export function viteAliasSnippet(srcDir: string): string {
-  return `import { fileURLToPath, URL } from 'node:url'
-
-resolve: {
-  alias: { '@': fileURLToPath(new URL('./${srcDir}', import.meta.url)) }
-}`
 }

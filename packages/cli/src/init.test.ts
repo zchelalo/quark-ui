@@ -234,11 +234,13 @@ function makeBareApp(
     viteConfig?: string
     entry?: string
     indexHtml?: string | null
+    tokens?: string
+    supplemental?: string
   } = {},
 ): string {
   const appDir = mkdtempSync(join(tmpdir(), 'quark-ui-configure-'))
   createdDirs.push(appDir)
-  mkdirSync(join(appDir, 'src'), { recursive: true })
+  mkdirSync(join(appDir, 'src/app'), { recursive: true })
   writeFileSync(
     join(appDir, 'package.json'),
     `${JSON.stringify(
@@ -287,6 +289,15 @@ export default defineConfig({
 export const entry = createRoot
 `,
   )
+  if (options.tokens !== undefined) {
+    writeFileSync(join(appDir, 'src/app/tokens.css'), options.tokens)
+  }
+  if (options.supplemental !== undefined) {
+    writeFileSync(
+      join(appDir, 'src/app/tokens.quark-ui.css'),
+      options.supplemental,
+    )
+  }
   return appDir
 }
 
@@ -455,6 +466,112 @@ export default defineConfig({
     expect(output).toContain('crear       src/app/tokens.css')
     expect(output).toContain('Dry run: no se escribió ningún archivo.')
     expect(err).toEqual([])
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+
+  it('ignores aliases that only appear in comments', () => {
+    const appDir = makeBareApp({
+      viteConfig: `// const previous = { '@': '/tmp' }
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [],
+})
+`,
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors).toEqual([])
+    const vite = readFileSync(join(appDir, 'vite.config.ts'), 'utf8')
+    expect(vite).toContain("// const previous = { '@': '/tmp' }")
+    expect(vite).toContain("'@': fileURLToPath")
+  })
+
+  it('refuses dynamic Vite configs without writing', () => {
+    const appDir = makeBareApp({
+      viteConfig: `import { defineConfig } from 'vite'
+
+export default defineConfig(({ mode }) => ({
+  base: mode,
+}))
+`,
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('manualmente')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+
+  it('reports a Vite alias that points elsewhere', () => {
+    const appDir = makeBareApp({
+      viteConfig:
+        "export default { resolve: { alias: { '@': '/src/lib' } } }\n",
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('apunta a otro destino')
+    expect(existsSync(join(appDir, 'src/app/tokens.css'))).toBe(false)
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+
+  it('inserts the supplemental import after the base import', () => {
+    const appDir = makeBareApp({
+      tokens: ':root {\n  --color-background: #ffffff;\n}\n',
+      entry: "import '@/app/tokens.css'\n\nexport const entry = true\n",
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors).toEqual([])
+    expect(result.created).toContain('src/app/tokens.quark-ui.css')
+    const entry = readFileSync(join(appDir, 'src/main.tsx'), 'utf8')
+    const baseIndex = entry.indexOf("import '@/app/tokens.css'")
+    const supplementalIndex = entry.indexOf(
+      "import '@/app/tokens.quark-ui.css'",
+    )
+    expect(baseIndex).toBeGreaterThanOrEqual(0)
+    expect(supplementalIndex).toBeGreaterThan(baseIndex)
+  })
+
+  it('rejects reversed token imports without writing', () => {
+    const appDir = makeBareApp({
+      tokens: ':root {\n  --color-background: #ffffff;\n}\n',
+      supplemental:
+        ':root {\n  --spacing-4: 1rem;\n  --transition-base: 200ms ease;\n}\n',
+      entry: `import '@/app/tokens.quark-ui.css'
+import '@/app/tokens.css'
+
+export const entry = true
+`,
+    })
+    const originalEntry = readFileSync(join(appDir, 'src/main.tsx'), 'utf8')
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('orden inverso')
+    expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+    expect(readFileSync(join(appDir, 'src/main.tsx'), 'utf8')).toBe(
+      originalEntry,
+    )
+  })
+
+  it('rejects duplicated token imports without writing', () => {
+    const appDir = makeBareApp({
+      tokens: BASE_TOKENS,
+      entry: `import '@/app/tokens.css'
+import '@/app/tokens.css'
+
+export const entry = true
+`,
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { configure: true })
+
+    expect(result.errors.join('\n')).toContain('más de una vez')
     expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
   })
 })
