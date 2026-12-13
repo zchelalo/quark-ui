@@ -7,6 +7,7 @@ import { collectDeclarations } from './init.js'
 import { readConfig, readLock } from './project.js'
 import { inspectTokenImports } from './setup.js'
 import type { Registry, UiLocalConfig, UiLocalLock } from './types.js'
+import { diagnoseTypography } from './typography.js'
 import { inspectViteAlias } from './vite-config.js'
 
 export type DoctorLevel = 'ok' | 'warning' | 'error'
@@ -141,6 +142,33 @@ export function runDoctor(appDir: string, registry: Registry): DoctorResult {
       )
     } else {
       add('ok', `${tokensFile} contiene los tokens base.`)
+    }
+  }
+
+  const typographyFile = `${dirname(tokensFile)}/typography.css`
+  const typographyContent = readTextFile(join(appDir, typographyFile))
+  const typographyBase = registry.items.text?.files.find(
+    (file) => file.path === 'src/app/typography.css',
+  )?.content
+
+  if (typographyContent !== null && typographyBase) {
+    const diagnosis = diagnoseTypography(typographyBase, typographyContent)
+    if (diagnosis.error) {
+      add('warning', `No se pudo revisar ${typographyFile}: ${diagnosis.error}`)
+    } else if (diagnosis.missing.length > 0) {
+      add(
+        'warning',
+        `Faltan ${diagnosis.missing.length} clases o propiedades tipográficas del catálogo en ${typographyFile}: ` +
+          `${diagnosis.missing.slice(0, 4).join(', ')}. Usa ` +
+          '`quark-ui diff text --export <carpeta>` para fusionarlas.',
+      )
+    } else if (diagnosis.customized.length > 0) {
+      add(
+        'ok',
+        `${typographyFile} está personalizado y conserva las clases del catálogo.`,
+      )
+    } else {
+      add('ok', `${typographyFile} coincide con la tipografía del catálogo.`)
     }
   }
 

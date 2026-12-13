@@ -236,6 +236,7 @@ function makeBareApp(
     indexHtml?: string | null
     tokens?: string
     supplemental?: string
+    typography?: string
   } = {},
 ): string {
   const appDir = mkdtempSync(join(tmpdir(), 'quark-ui-configure-'))
@@ -297,6 +298,9 @@ export const entry = createRoot
       join(appDir, 'src/app/tokens.quark-ui.css'),
       options.supplemental,
     )
+  }
+  if (options.typography !== undefined) {
+    writeFileSync(join(appDir, 'src/app/typography.css'), options.typography)
   }
   return appDir
 }
@@ -670,5 +674,60 @@ export const entry = true
 
     expect(result.errors.join('\n')).toContain('más de una vez')
     expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+})
+
+describe('initProject typography diagnostics', () => {
+  const canonical = `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+
+.fontSizeLg {
+  font-size: var(--font-size-lg);
+}
+`
+
+  it('warns about missing classes without rewriting the file', () => {
+    const existing = `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+`
+    const appDir = makeBareApp({
+      typography: existing,
+      tsconfig: {
+        compilerOptions: { baseUrl: '.', paths: { '@/*': ['./src/*'] } },
+      },
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { typography: canonical })
+
+    expect(result.errors).toEqual([])
+    expect(result.warnings.join('\n')).toContain('typography.css')
+    expect(result.warnings.join('\n')).toContain('.fontSizeLg')
+    expect(readFileSync(join(appDir, 'src/app/typography.css'), 'utf8')).toBe(
+      existing,
+    )
+  })
+
+  it('accepts customized values that keep the canonical classes', () => {
+    const existing = `.fontSizeSm {
+  font-size: 14px;
+}
+
+.fontSizeLg {
+  font-size: 22px;
+}
+`
+    const appDir = makeBareApp({
+      typography: existing,
+      tsconfig: {
+        compilerOptions: { baseUrl: '.', paths: { '@/*': ['./src/*'] } },
+      },
+    })
+
+    const result = initProject(appDir, BASE_TOKENS, { typography: canonical })
+
+    expect(result.errors).toEqual([])
+    expect(result.warnings.join('\n')).not.toContain('no incluye')
   })
 })

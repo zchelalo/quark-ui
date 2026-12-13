@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -19,11 +25,20 @@ const SUPPLEMENTAL = `:root {
 }
 `
 
+const TYPOGRAPHY = `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+
+.fontSizeLg {
+  font-size: var(--font-size-lg);
+}
+`
+
 const created: string[] = []
 
 function makeApp(
   entry: string,
-  options: { entry?: boolean; viteConfig?: string } = {},
+  options: { entry?: boolean; viteConfig?: string; typography?: string } = {},
 ): string {
   const appDir = mkdtempSync(join(tmpdir(), 'quark-ui-doctor-'))
   created.push(appDir)
@@ -60,6 +75,9 @@ function makeApp(
   )
   writeFileSync(join(appDir, 'src/app/tokens.quark-ui.css'), SUPPLEMENTAL)
   writeFileSync(join(appDir, 'src/main.tsx'), entry)
+  if (options.typography !== undefined) {
+    writeFileSync(join(appDir, 'src/app/typography.css'), options.typography)
+  }
   if (options.entry !== false) {
     writeFileSync(
       join(appDir, 'index.html'),
@@ -74,7 +92,21 @@ function registry(): Registry {
     schemaVersion: 1,
     name: 'quark-ui',
     version: '0.2.1',
-    items: {},
+    items: {
+      text: {
+        name: 'text',
+        layer: 'atoms',
+        requires: [],
+        dependencies: {},
+        files: [
+          {
+            path: 'src/app/typography.css',
+            content: TYPOGRAPHY,
+            hash: sha256(TYPOGRAPHY),
+          },
+        ],
+      },
+    },
     base: {
       tokens: {
         path: 'src/app/tokens.css',
@@ -154,6 +186,40 @@ import '@/app/tokens.css'
           warning.includes('index.html'),
       ),
     ).toBe(true)
+  })
+
+  it('warns about missing typography classes without changing the file', () => {
+    const typography = '.fontSizeSm {\n  font-size: var(--font-size-sm);\n}\n'
+    const appDir = makeApp("import '@/app/tokens.css'\n", { typography })
+
+    const result = runDoctor(appDir, registry())
+
+    expect(result.warnings.join('\n')).toContain('typography.css')
+    expect(result.warnings.join('\n')).toContain('.fontSizeLg')
+    expect(readFileSync(join(appDir, 'src/app/typography.css'), 'utf8')).toBe(
+      typography,
+    )
+  })
+
+  it('accepts customized typography values', () => {
+    const typography = `.fontSizeSm {
+  font-size: 13px;
+}
+
+.fontSizeLg {
+  font-size: 21px;
+}
+`
+    const appDir = makeApp("import '@/app/tokens.css'\n", { typography })
+
+    const result = runDoctor(appDir, registry())
+
+    expect(result.warnings.join('\n')).not.toContain('Faltan')
+    expect(result.checks).toContainEqual({
+      level: 'ok',
+      message:
+        'src/app/typography.css está personalizado y conserva las clases del catálogo.',
+    })
   })
 
   it('does not claim the alias is configured when a spread hides it', () => {

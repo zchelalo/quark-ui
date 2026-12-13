@@ -18,6 +18,7 @@ import { configExists, readConfig, withOperationLock } from './project.js'
 import { type FileChange, planTokenImports } from './setup.js'
 import { planTsconfigAlias, TS_ALIAS_SNIPPET } from './tsconfig-setup.js'
 import { CONFIG_FILENAME, SCHEMA_VERSION, type UiLocalConfig } from './types.js'
+import { diagnoseTypography } from './typography.js'
 import {
   inspectViteAlias,
   planViteAlias,
@@ -29,6 +30,7 @@ export type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun'
 export interface InitOptions {
   configure?: boolean
   dryRun?: boolean
+  typography?: string
 }
 
 export interface InitResult {
@@ -160,6 +162,7 @@ export function initProject(
   result.created.push(...tokens.created)
   result.unchanged.push(...tokens.unchanged)
   result.warnings.push(...tokens.warnings)
+  result.warnings.push(...checkTypography(appDir, srcDir, options.typography))
 
   if (configure) {
     const imports = planTokenImports(appDir, srcDir, tokens.needsSupplemental)
@@ -313,6 +316,40 @@ function planTokens(
   }
 
   return plan
+}
+
+function checkTypography(
+  appDir: string,
+  srcDir: string,
+  canonical: string | undefined,
+): string[] {
+  if (!canonical) {
+    return []
+  }
+
+  const file = `${srcDir}/app/typography.css`
+  const existing = readTextFile(join(appDir, file))
+  if (existing === null) {
+    return []
+  }
+
+  const diagnosis = diagnoseTypography(canonical, existing)
+  if (diagnosis.error) {
+    return [`No se pudo revisar ${file}: ${diagnosis.error}`]
+  }
+  if (diagnosis.missing.length === 0) {
+    return []
+  }
+
+  const sample = diagnosis.missing.slice(0, 4).join(', ')
+  const remaining = diagnosis.missing.length - 4
+  const suffix = remaining > 0 ? ` y ${remaining} más` : ''
+
+  return [
+    `La tipografía existente en ${file} no incluye ${diagnosis.missing.length} ` +
+      `clases o propiedades del catálogo (${sample}${suffix}). ` +
+      'Usa `quark-ui diff text --export <carpeta>` para fusionarlas sin sobrescribir tus valores.',
+  ]
 }
 
 function checkTokenImports(
