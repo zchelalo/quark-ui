@@ -114,10 +114,11 @@ Revisión manual:
 | Comprobación | Estado |
 |---|---|
 | Navegación completa sin ratón, incluido el índice y sus `details` | Verificada en Playwright |
-| Enlaces directos a una ficha y recarga | Verificada en el build de producción local |
+| Enlaces directos a una ficha y recarga | Verificada en Playwright contra el build local y Pages |
+| Axe en la URL pública | Sin violaciones en portada y ficha abierta |
 | Foco visible y enlace de salto al contenido | Verificada en Playwright |
 | Movimiento reducido | Verificada en Playwright |
-| Zoom real del navegador al 200 % | Pendiente de revisión manual; el layout se prueba a 360, 768 y 1440 px |
+| Zoom real del navegador al 200 % | Pendiente de revisión manual; el layout se prueba entre 320 y 1440 px |
 | Lector de pantalla (NVDA, VoiceOver) | Pendiente de revisión manual |
 
 Axe no sustituye esas dos comprobaciones ni certifica WCAG por sí solo.
