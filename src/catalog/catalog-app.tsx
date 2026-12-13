@@ -29,6 +29,7 @@ import { Select } from '@/components/molecules/select'
 import type { SelectOption } from '@/components/molecules/select/types'
 import { Tooltip } from '@/components/molecules/tooltip'
 import { DataTable } from '@/components/organisms/data-table'
+import cliPackage from '../../packages/cli/package.json'
 
 type ThemePreference = 'light' | 'dark' | 'system'
 type BrandPreference = 'base' | 'clinical' | 'editorial'
@@ -880,18 +881,18 @@ export function CatalogApp() {
                 wrap="wrap"
               >
                 <span className={styles.panelTitle}>Primeros pasos</span>
-                <code className={styles.inlineCode}>v0.1.1-rc.3</code>
+                <code className={styles.inlineCode}>v{cliPackage.version}</code>
               </FlexBox>
             }
           >
             <div className={styles.fill}>
               <p className={styles.panelHint}>
-                Empaqueta el CLI y ejecútalo desde la raíz de una app Vite.
+                Instala el CLI desde npm y ejecútalo en la raíz de una app Vite.
               </p>
               <pre className={styles.commands}>
-                <code>{`npm exec --package=quark-ui-0.1.1-rc.3.tgz -- quark-ui init
-npm exec --package=quark-ui-0.1.1-rc.3.tgz -- quark-ui add card button
-npm exec --package=quark-ui-0.1.1-rc.3.tgz -- quark-ui add data-table`}</code>
+                <code>{`npx ${cliPackage.name}@${cliPackage.version} init
+npx ${cliPackage.name}@${cliPackage.version} add card button
+npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               </pre>
               <p className={styles.panelHint}>
                 Los archivos se escriben en{' '}

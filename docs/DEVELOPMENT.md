@@ -42,7 +42,7 @@ consumidores temporales con npm y con un monorepo pnpm.
 ```bash
 pnpm build
 npm pack ./packages/cli --pack-destination /tmp
-TARBALL=/tmp/chelalo-quark-ui-0.1.1-rc.3.tgz
+TARBALL=/tmp/chelalo-quark-ui-0.1.1.tgz
 npm exec --package="$TARBALL" -- quark-ui init
 npm exec --package="$TARBALL" -- quark-ui add card button
 ```
@@ -50,7 +50,7 @@ npm exec --package="$TARBALL" -- quark-ui add card button
 Tras publicar, el mismo ejecutable se usa con:
 
 ```bash
-npx @chelalo/quark-ui@0.1.1-rc.3 init
+npx @chelalo/quark-ui@0.1.1 init
 ```
 
 ## Publicación
@@ -58,11 +58,19 @@ npx @chelalo/quark-ui@0.1.1-rc.3 init
 El paquete público es solo `packages/cli`. La raíz permanece privada. Antes de
 publicar:
 
-1. Confirmar la licencia y el titular del copyright.
-2. Ejecutar todas las validaciones y `pnpm test:install`.
-3. Revisar el contenido del `.tgz` y su SHA-256.
-4. Publicar el archivo exacto con `--access public` y una etiqueta de
-   prepublicación cuando corresponda.
+1. Ejecutar todas las validaciones y `pnpm test:install`.
+2. Revisar el contenido del `.tgz`, su manifiesto y su SHA-256.
+3. Publicar el archivo exacto con `--access public` y la etiqueta `latest`.
+4. Confirmar que `npm view @chelalo/quark-ui@latest version` devuelve la versión
+   publicada.
+
+## Catálogo en GitHub Pages
+
+El workflow `.github/workflows/pages.yml` construye el sitio con
+`pnpm install --frozen-lockfile` y `pnpm build`, y publica `dist/` al hacer
+push a `main` o al lanzarlo manualmente. El build de producción usa la base
+`/quark-ui/`. El repositorio debe tener **Settings → Pages → Source →
+GitHub Actions**.
 
 ## Licencia
 

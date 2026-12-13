@@ -2,7 +2,7 @@
 
 Componentes React que se instalan como código fuente dentro de tu aplicación.
 
-Candidata local `0.1.1-rc.3`, licencia MIT. No publicada todavía.
+Licencia MIT. Requiere Node 20.19 o superior.
 
 La entrega incluye estructura, tipografía, formularios, acciones, feedback,
 temas e interacciones. El CLI copia solo los archivos solicitados, conserva tus
@@ -14,24 +14,19 @@ npm que necesitan `Select` y `Tooltip`.
 Desde la raíz de una app Vite con React, TypeScript y alias `@/`:
 
 ```bash
-TARBALL=/ruta/al/chelalo-quark-ui-0.1.1-rc.3.tgz
-npm exec --package="$TARBALL" -- quark-ui init
-npm exec --package="$TARBALL" -- quark-ui add card button --dry-run
-npm exec --package="$TARBALL" -- quark-ui add card button
-npm exec --package="$TARBALL" -- quark-ui add field input-text input-password
-npm exec --package="$TARBALL" -- quark-ui add select tooltip dialog accordion
-npm exec --package="$TARBALL" -- quark-ui add data-table
-npm exec --package="$TARBALL" -- quark-ui list
-npm exec --package="$TARBALL" -- quark-ui diff button
-npm exec --package="$TARBALL" -- quark-ui doctor
+npx @chelalo/quark-ui@0.1.1 init
+npx @chelalo/quark-ui@0.1.1 add card button --dry-run
+npx @chelalo/quark-ui@0.1.1 add card button
+npx @chelalo/quark-ui@0.1.1 add field input-text input-password
+npx @chelalo/quark-ui@0.1.1 add select tooltip dialog accordion
+npx @chelalo/quark-ui@0.1.1 add data-table
+npx @chelalo/quark-ui@0.1.1 list
+npx @chelalo/quark-ui@0.1.1 diff button
+npx @chelalo/quark-ui@0.1.1 doctor
 ```
 
-La candidata no está publicada: estos comandos usan el tarball local. Después
-de la publicación autorizada:
-
-```bash
-npx @chelalo/quark-ui@0.1.1-rc.3 init
-```
+Los archivos se copian dentro de tu proyecto; el paquete no se importa en
+tiempo de ejecución.
 
 El resultado vive en tu `src/components` y se importa desde tu propio alias:
 

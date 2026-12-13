@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Primera versión estable publicada en npm con la etiqueta `latest`.
+- Instrucciones de uso basadas en `npx @chelalo/quark-ui@0.1.1`.
+- El catálogo se publica en GitHub Pages.
+
 ## 0.1.1-rc.3
 
 - Paquete renombrado a `@chelalo/quark-ui`; el ejecutable sigue siendo

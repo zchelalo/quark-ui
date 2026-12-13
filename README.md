@@ -4,11 +4,11 @@ Componentes React que se instalan como código fuente dentro de tu aplicación.
 El repositorio mantiene una sola implementación en `src/`; el sitio de ejemplos y
 el registro del CLI se generan desde esos mismos archivos.
 
-Estado: **fases 0 a 5 completadas**. Candidata local publicable **@chelalo/quark-ui 0.1.1-rc.3** preparada.
+Estado: **@chelalo/quark-ui 0.1.1 publicada en npm**. El catálogo está en
+<https://zchelalo.github.io/quark-ui/>; la raíz del repositorio sigue privada.
 Incluye estructura, tipografía, formularios, feedback, dos temas de marca,
 interacciones, tablas con paginación local, remota y por cursor, y un CLI con
-instalación, actualización, diagnóstico y exportación de propuestas. La
-publicación de la fase 6 queda pendiente de aprobación.
+instalación, actualización, diagnóstico y exportación de propuestas.
 
 ## Requisitos
 
@@ -22,7 +22,8 @@ pnpm install
 pnpm dev
 ```
 
-El catálogo abre en `http://localhost:5173`. Permite cambiar tema
+El catálogo abre en `http://localhost:5173`; la versión publicada está en
+<https://zchelalo.github.io/quark-ui/>. Permite cambiar tema
 (claro/oscuro/sistema) y marca (base/clínica/editorial), probar las variantes de
 Button, el hover optativo, formularios con errores, contraseña y React Hook
 Form, Select simple/local/remoto, diálogo con capas, Tooltip, Accordion, Card,
@@ -49,24 +50,16 @@ solo `text` y monorepo pnpm. La salida incluye las rutas, una captura y
 ## Usar el CLI en una app
 
 ```bash
-TARBALL=/ruta/al/chelalo-quark-ui-0.1.1-rc.3.tgz
-npm exec --package="$TARBALL" -- quark-ui init
-npm exec --package="$TARBALL" -- quark-ui add card button --dry-run
-npm exec --package="$TARBALL" -- quark-ui add card button
-npm exec --package="$TARBALL" -- quark-ui list
-npm exec --package="$TARBALL" -- quark-ui diff button
-npm exec --package="$TARBALL" -- quark-ui doctor
-```
-
-La candidata aún no está publicada: los comandos de arriba ejecutan el `.tgz`
-local. Cuando se publique, el uso será:
-
-```bash
-npx @chelalo/quark-ui@0.1.1-rc.3 init
+npx @chelalo/quark-ui@0.1.1 init
+npx @chelalo/quark-ui@0.1.1 add card button --dry-run
+npx @chelalo/quark-ui@0.1.1 add card button
+npx @chelalo/quark-ui@0.1.1 list
+npx @chelalo/quark-ui@0.1.1 diff button
+npx @chelalo/quark-ui@0.1.1 doctor
 ```
 
 El paquete se distribuye con licencia MIT. La raíz del repositorio sigue
-privada.
+privada; solo se publica el CLI y su registro.
 
 La app debe tener React 19, Vite, TypeScript y el alias `@/*` → `./src/*`. El
 resultado se importa desde la propia app:
@@ -110,7 +103,7 @@ import '@/app/themes/editorial.css'
 ```
 
 Esta entrega no publica ni consulta una API. React Hook Form solo se usa en el
-sitio de ejemplos. No incluye todavía `list`, `diff`, `update` ni `doctor`.
+sitio de ejemplos.
 
 ## Componentes
 
