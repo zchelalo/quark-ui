@@ -34,7 +34,7 @@ export function DataTableBody<TData>({
   initialLoading: boolean
   rowIndexOffset: number
   table: Table<TData>
-  virtualizer?: Virtualizer<HTMLDivElement, HTMLTableRowElement>
+  virtualizer?: Virtualizer<HTMLElement, HTMLTableRowElement>
 }) {
   const rows = table.getRowModel().rows
   const virtualItems = virtualizer?.getVirtualItems() ?? []

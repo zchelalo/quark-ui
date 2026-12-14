@@ -1,4 +1,23 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+
+const documentedComponents = readdirSync(join(process.cwd(), 'registry/items'))
+  .filter((entry) => entry.endsWith('.json'))
+  .map(
+    (entry) =>
+      (
+        JSON.parse(
+          readFileSync(join(process.cwd(), 'registry/items', entry), 'utf8'),
+        ) as { name: string }
+      ).name,
+  )
+  .filter(
+    (name) =>
+      !name.startsWith('theme-') &&
+      !['control-surface', 'floating-panel', 'overlay-layer'].includes(name),
+  )
+  .sort()
 
 test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => {
   await page.goto('/#ejemplos')
@@ -917,7 +936,7 @@ test('data table selecciona filas por id y conserva la selección', async ({
   await expect(demo.getByText(/fila seleccionada/)).toHaveCount(0)
 })
 
-test('data table virtualiza páginas grandes y permite mostrar todas las filas', async ({
+test('data table virtualiza 1000 filas, llega por teclado y conserva el estado', async ({
   page,
 }) => {
   await page.goto('/#ejemplo-data-table')
@@ -925,16 +944,19 @@ test('data table virtualiza páginas grandes y permite mostrar todas las filas',
   await demo.getByRole('button', { name: 'Virtualizado', exact: true }).click()
   const table = demo.getByRole('table', { name: 'Personas (virtual)' })
   await expect(table).toBeVisible()
-  await expect(demo.getByText('Página 1 de 10')).toBeVisible()
+  await demo.getByRole('combobox', { name: 'Filas por página' }).click()
+  await page.getByRole('option', { name: '1000', exact: true }).click()
+  await expect(demo.getByText('Página 1 de 1')).toBeVisible()
   await expect(demo.getByText('1000 registros')).toBeVisible()
 
-  const scroller = table.locator('..')
+  const scroller = demo.getByRole('region', {
+    name: 'Personas (virtual): área desplazable',
+  })
   await expect(scroller).toHaveAttribute('tabindex', '0')
-  await expect(scroller).toHaveAttribute('role', 'region')
   const dataRows = table.locator('tbody tr[data-row-id]')
   const mountedCount = await dataRows.count()
   expect(mountedCount).toBeGreaterThan(0)
-  expect(mountedCount).toBeLessThan(100)
+  expect(mountedCount).toBeLessThan(1000)
 
   await table.getByRole('button', { name: 'Nombre' }).click()
   await expect(
@@ -942,26 +964,23 @@ test('data table virtualiza páginas grandes y permite mostrar todas las filas',
   ).toHaveAttribute('aria-sort', 'ascending')
 
   await scroller.focus()
-  await page.keyboard.press('PageDown')
-  await expect
-    .poll(() => scroller.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0)
-  await scroller.evaluate((element) => {
-    element.scrollTop = element.scrollHeight
-  })
-  await expect(table.getByRole('row', { name: /Persona 0100/ })).toBeVisible()
+  await page.keyboard.press('End')
+  await expect(table.getByRole('row', { name: /Persona 1000/ })).toBeVisible()
+  const bottomMountedCount = await dataRows.count()
+  expect(bottomMountedCount).toBeLessThan(1000)
+  await page.keyboard.press('Home')
+  await expect(table.getByRole('row', { name: /Persona 0001/ })).toBeVisible()
 
   await demo.getByRole('button', { name: 'Mostrar todas las filas' }).click()
-  await expect(table.locator('tbody tr[data-row-id]')).toHaveCount(100)
-  await expect(demo.getByText('Página 1 de 10')).toBeVisible()
+  await expect(dataRows).toHaveCount(1000)
+  await expect(demo.getByText('Página 1 de 1')).toBeVisible()
   await expect(demo.getByText('1000 registros')).toBeVisible()
   await expect(
     table.getByRole('columnheader', { name: 'Nombre' }),
   ).toHaveAttribute('aria-sort', 'ascending')
 
   await demo.getByRole('button', { name: 'Volver a la vista virtual' }).click()
-  const restoredCount = await table.locator('tbody tr[data-row-id]').count()
-  expect(restoredCount).toBeLessThan(100)
+  expect(await dataRows.count()).toBeLessThan(1000)
   await expect(
     demo.getByRole('button', { name: 'Mostrar todas las filas' }),
   ).toBeVisible()
@@ -1169,7 +1188,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
       }),
     )
   const present = cards.filter((card) => card !== null)
-  expect(present).toHaveLength(41)
+  expect(present).toHaveLength(documentedComponents.length)
   for (const card of present) {
     expect(card?.badgeBelowHint, card?.title).toBe(false)
     expect(card?.overlapsHint, card?.title).toBe(false)
@@ -1273,16 +1292,14 @@ test('la galería cubre todos los componentes con ejemplos directos', async ({
       return [...result]
     })
 
-  expect(names).toHaveLength(41)
+  expect([...names].sort()).toEqual(documentedComponents)
   await page.goto('/#ejemplos')
-  const missing = await page.evaluate(
-    (componentNames) =>
-      componentNames.filter(
-        (name) => document.getElementById(`ejemplo-${name}`) === null,
-      ),
-    names,
+  const galleryExamples = await page.evaluate(() =>
+    [...document.querySelectorAll('main [id^="ejemplo-"]')]
+      .map((element) => element.id.slice('ejemplo-'.length))
+      .sort(),
   )
-  expect(missing).toEqual([])
+  expect(galleryExamples).toEqual(documentedComponents)
 
   await page.goto('/#ejemplo-status-indicator')
   await expect(page.locator('#ejemplo-status-indicator h3')).toBeFocused()

@@ -14,9 +14,9 @@ export function useDataTableVirtualizer({
   estimateRowHeight: number
   getItemKey: (index: number) => string | number
   rowCount: number
-  scrollRef: RefObject<HTMLDivElement | null>
+  scrollRef: RefObject<HTMLElement | null>
 }) {
-  return useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
+  return useVirtualizer<HTMLElement, HTMLTableRowElement>({
     count: enabled ? rowCount : 0,
     enabled,
     estimateSize: () => estimateRowHeight,

@@ -21,11 +21,12 @@ describe('catálogo de componentes', () => {
       ...sharedUtilities.map((utility) => utility.split(' · ')[0]),
     ])
 
-    const missing = declarations
+    const declaredNames = declarations
       .map((declaration) => declaration.name)
-      .filter((name) => !documented.has(name))
+      .sort()
+    const documentedNames = [...documented].sort()
 
-    expect(missing).toEqual([])
+    expect(documentedNames).toEqual(declaredNames)
   })
 
   it('agrupa los componentes por capa y deriva sus comandos', () => {

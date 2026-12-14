@@ -182,9 +182,9 @@ function AuthLayoutExample() {
           </p>
         </div>
         <div className={layoutStyles.field}>
-          <Label htmlFor="ejemplo-auth-email">Email de ejemplo</Label>
+          <Label htmlFor="demo-auth-email">Email de ejemplo</Label>
           <InputText
-            id="ejemplo-auth-email"
+            id="demo-auth-email"
             name="email"
             placeholder="tu@correo.com"
             type="email"

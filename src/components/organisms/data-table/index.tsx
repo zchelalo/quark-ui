@@ -10,7 +10,13 @@ import {
   useReactTable,
   type VisibilityState,
 } from '@tanstack/react-table'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { Button } from '@/components/atoms/button'
 import { Paginator } from '@/components/molecules/paginator'
 import { Select } from '@/components/molecules/select'
@@ -154,7 +160,7 @@ export function DataTable<TData>({
   const [internalRowSelection, setInternalRowSelection] =
     useState<RowSelectionState>(() => rowSelection?.defaultValue ?? {})
   const [showAllVirtualizedRows, setShowAllVirtualizedRows] = useState(false)
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLElement>(null)
 
   if (rowSelection && !getRowId) {
     throw new Error(
@@ -425,6 +431,24 @@ export function DataTable<TData>({
   const selectedCount = Object.values(selectionState).filter(Boolean).length
   const clearSelection = () => updateRowSelection({})
 
+  const handleScrollKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const scroller = scrollRef.current
+    if (
+      !virtualizerActive ||
+      scroller === null ||
+      event.target !== event.currentTarget
+    ) {
+      return
+    }
+    if (event.key === 'End') {
+      event.preventDefault()
+      scroller.scrollTop = scroller.scrollHeight
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      scroller.scrollTop = 0
+    }
+  }
+
   const rowCountLabels =
     rowsLabel ??
     (mode === 'cursor'
@@ -489,19 +513,17 @@ export function DataTable<TData>({
         }
       />
 
-      <div
+      <section
         aria-busy={loading || undefined}
-        {...(virtualizerActive
-          ? {
-              'aria-label': `${tableLabel}: área desplazable`,
-              role: 'region',
-            }
-          : {})}
+        aria-label={
+          virtualizerActive ? `${tableLabel}: área desplazable` : undefined
+        }
         className={cx(
           styles.scroller,
           loading && rows.length > 0 && styles.isRefreshing,
           virtualizerActive && styles.isVirtualized,
         )}
+        onKeyDown={handleScrollKeyDown}
         ref={scrollRef}
         style={
           virtualizerActive && virtualization
@@ -529,7 +551,7 @@ export function DataTable<TData>({
             virtualizer={virtualizerActive ? rowVirtualizer : undefined}
           />
         </table>
-      </div>
+      </section>
 
       <div className={styles.footer}>
         <div className={styles.footerMeta}>

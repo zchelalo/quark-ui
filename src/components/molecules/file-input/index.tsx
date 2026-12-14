@@ -95,6 +95,10 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
       if (input === null || typeof DataTransfer === 'undefined') {
         return
       }
+      if (files.length === 0) {
+        input.value = ''
+        return
+      }
       const transfer = new DataTransfer()
       for (const file of files) {
         transfer.items.add(file)
