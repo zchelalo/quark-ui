@@ -23,6 +23,7 @@ import {
 } from '@/components/molecules/accordion'
 import { ActionMenu } from '@/components/molecules/action-menu'
 import { Badge } from '@/components/molecules/badge'
+import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
 import { Card } from '@/components/molecules/card'
 import { Dialog } from '@/components/molecules/dialog'
 import { Field } from '@/components/molecules/field'
@@ -880,6 +881,7 @@ export function CatalogApp() {
             <a href="#acciones">Button</a>
             <a href="#formularios">Formularios</a>
             <a href="#interacciones">Interacciones</a>
+            <a href="#navegacion">Navegación</a>
             <a href="#composicion">Card</a>
             <a href="#datos">Datos</a>
             <a href="#personalizacion">Tokens</a>
@@ -1596,6 +1598,46 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               }
             >
               <ActionMenuExample />
+            </Card>
+          </div>
+        </section>
+
+        <section className={styles.section} id="navegacion">
+          <div className={styles.sectionHeading}>
+            <p className={styles.eyebrow}>Moléculas · Navigation</p>
+            <h2 className={styles.sectionTitle}>Breadcrumbs</h2>
+            <p className={styles.sectionLede}>
+              La ruta usa enlaces reales, separadores decorativos y{' '}
+              <code className={styles.inlineCode}>aria-current</code> en la
+              página actual.
+            </p>
+          </div>
+
+          <div className={styles.demoGrid}>
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>Ruta de navegación</h3>
+                    <p className={styles.cardHint}>Enlaces y página actual</p>
+                  </div>
+                  <Badge variant="secondary">Breadcrumbs</Badge>
+                </FlexBox>
+              }
+            >
+              <Breadcrumbs
+                items={[
+                  { href: '#inicio', label: 'Inicio' },
+                  { href: '#componentes', label: 'Componentes' },
+                  { href: '#navegacion', label: 'Navegación' },
+                  { label: 'Breadcrumbs' },
+                ]}
+              />
             </Card>
           </div>
         </section>

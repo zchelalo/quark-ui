@@ -337,6 +337,26 @@ test('action menu recorre acciones y cierra al seleccionar', async ({
   await expect(trigger).toBeFocused()
 })
 
+test('breadcrumbs enlaza la ruta y marca la página actual', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const nav = page.getByRole('navigation', { name: 'Migas de pan' })
+  await expect(nav).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute(
+    'href',
+    '#inicio',
+  )
+  await expect(nav.getByText('Breadcrumbs')).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+
+  await nav.getByRole('link', { name: 'Componentes' }).click()
+  await expect(page).toHaveURL(/#componentes$/)
+})
+
 test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await page.goto('/')
 

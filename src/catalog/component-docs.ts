@@ -315,6 +315,19 @@ const docs: ComponentDoc[] = [
       'El disparador declara aria-haspopup="menu"; cada acción es un menuitem real.',
   },
   {
+    name: 'breadcrumbs',
+    exportName: 'Breadcrumbs',
+    description:
+      'Ruta de navegación con enlaces, separadores decorativos y página actual.',
+    demo: '#navegacion',
+    demoLabel: 'Ver la ruta',
+    props: ['items', 'label', 'className'],
+    variants: 'enlaces intermedios · página actual enlazada o texto',
+    tokens: '--color-link, --color-muted-foreground, --color-focus',
+    notes:
+      'El último elemento recibe aria-current="page"; los separadores quedan ocultos a tecnologías de asistencia.',
+  },
+  {
     name: 'dialog',
     exportName: 'Dialog',
     description:
