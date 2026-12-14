@@ -13,6 +13,8 @@ import { AutocompleteInput } from '@/components/molecules/autocomplete-input'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { DatePicker } from '@/components/molecules/date-picker'
+import { DateRangePicker } from '@/components/molecules/date-range-picker'
+import type { DateRange } from '@/components/molecules/date-range-picker/types'
 import { Field } from '@/components/molecules/field'
 import { MultiSelect } from '@/components/molecules/multi-select'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
@@ -122,6 +124,27 @@ function DatePickerExample() {
     </div>
   )
 }
+function DateRangePickerExample() {
+  const [range, setRange] = useState<DateRange>({ start: null, end: null })
+
+  return (
+    <div className={styles.fill}>
+      <DateRangePicker
+        label="Estancia de ejemplo"
+        onChange={setRange}
+        placeholder="Elige un rango"
+      />
+      <p aria-live="polite" className={styles.demoStatus}>
+        {range.start && range.end
+          ? `Rango elegido: ${range.start.toLocaleDateString('es-ES')} – ${range.end.toLocaleDateString('es-ES')}.`
+          : range.start
+            ? 'Elige la fecha de fin.'
+            : 'Sin rango elegido.'}
+      </p>
+    </div>
+  )
+}
+
 function AutocompleteExample() {
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -265,6 +288,19 @@ export function FormExamplesSection() {
           }
         >
           <AutocompleteExample />
+        </Card>
+
+        <Card
+          id="ejemplo-date-range-picker"
+          header={
+            <ExampleCardHeader
+              hint="Inicio, fin, límites y encabezado"
+              meta={<Badge variant="warning">Rango</Badge>}
+              title="DateRangePicker"
+            />
+          }
+        >
+          <DateRangePickerExample />
         </Card>
 
         <Card

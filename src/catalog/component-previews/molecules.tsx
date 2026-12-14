@@ -18,6 +18,7 @@ import { Badge } from '@/components/molecules/badge'
 import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
 import { Card } from '@/components/molecules/card'
 import { DatePicker } from '@/components/molecules/date-picker'
+import { DateRangePicker } from '@/components/molecules/date-range-picker'
 import { Dialog } from '@/components/molecules/dialog'
 import { EmptyState } from '@/components/molecules/empty-state'
 import { Field } from '@/components/molecules/field'
@@ -302,6 +303,12 @@ function DatePickerPreview() {
   return <DatePicker label="Fecha de ejemplo" placeholder="Elige una fecha" />
 }
 
+function DateRangePickerPreview() {
+  return (
+    <DateRangePicker label="Rango de ejemplo" placeholder="Elige un rango" />
+  )
+}
+
 function TooltipPreview() {
   return (
     <Tooltip content="Descripción contextual del disparador.">
@@ -444,6 +451,7 @@ export const moleculePreviews = {
   breadcrumbs: BreadcrumbsPreview,
   card: CardPreview,
   'date-picker': DatePickerPreview,
+  'date-range-picker': DateRangePickerPreview,
   dialog: DialogPreview,
   'empty-state': EmptyStatePreview,
   field: FieldPreview,

@@ -621,6 +621,30 @@ const docs: ComponentDoc[] = [
       'Navegar por meses no cambia la fecha elegida; el calendario usa el Select compartido para mes y año.',
   },
   {
+    name: 'date-range-picker',
+    exportName: 'DateRangePicker',
+    description:
+      'Selector de rango de fechas con inicio, fin, límites y calendario compartido.',
+    demo: '#ejemplo-date-range-picker',
+    demoLabel: 'Abrir DateRangePicker',
+    props: [
+      'label',
+      'value',
+      'defaultValue',
+      'onChange',
+      'min',
+      'max',
+      'dropdowns',
+      'locale',
+      'name',
+    ],
+    variants: 'both · month · year · none',
+    tokens:
+      '--color-primary, --color-primary-soft, --color-surface, --z-index-dropdown',
+    notes:
+      'El primer clic inicia el rango y el segundo lo completa; si eliges una fecha anterior se invierten los extremos. name genera campos ocultos -start y -end.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:

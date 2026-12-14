@@ -414,6 +414,27 @@ test('date picker compacto alinea la cabecera con los días', async ({
   expect(dayBox?.width ?? 0).toBeGreaterThanOrEqual(24)
 })
 
+test('date range picker selecciona inicio y fin', async ({ page }) => {
+  await page.goto('/#ejemplo-date-range-picker')
+  const trigger = page.getByRole('button', {
+    name: /^Estancia de ejemplo:/,
+  })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Estancia de ejemplo' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('table')).toBeVisible()
+
+  const days = dialog.locator('tbody button:not([disabled])')
+  await days.first().click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Elige la fecha de fin.')).toBeVisible()
+  await days.last().click()
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAccessibleName(/–/)
+  await expect(page.getByText(/^Rango elegido:/)).toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/#ejemplos')
 
@@ -893,7 +914,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
       }),
     )
   const present = cards.filter((card) => card !== null)
-  expect(present).toHaveLength(38)
+  expect(present).toHaveLength(39)
   for (const card of present) {
     expect(card?.badgeBelowHint, card?.title).toBe(false)
     expect(card?.overlapsHint, card?.title).toBe(false)
@@ -918,6 +939,11 @@ test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
     'Aún no disponible en npm.',
   )
   await expect(page.locator('#componente-date-picker pre')).toHaveCount(0)
+
+  await page.goto('/#componente-date-range-picker')
+  await expect(page.locator('#componente-date-range-picker')).toContainText(
+    'Aún no disponible en npm.',
+  )
 
   await page.goto('/#componente-status-indicator')
   await expect(page.locator('#componente-status-indicator')).toContainText(
@@ -974,7 +1000,7 @@ test('la galería cubre todos los componentes con ejemplos directos', async ({
       return [...result]
     })
 
-  expect(names).toHaveLength(38)
+  expect(names).toHaveLength(39)
   await page.goto('/#ejemplos')
   const missing = await page.evaluate(
     (componentNames) =>
