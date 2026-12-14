@@ -13,8 +13,12 @@ import { AutocompleteInput } from '@/components/molecules/autocomplete-input'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { DatePicker } from '@/components/molecules/date-picker'
+import { DateRangePicker } from '@/components/molecules/date-range-picker'
+import type { DateRange } from '@/components/molecules/date-range-picker/types'
 import { Field } from '@/components/molecules/field'
+import { FileInput } from '@/components/molecules/file-input'
 import { MultiSelect } from '@/components/molecules/multi-select'
+import { OtpInput } from '@/components/molecules/otp-input'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
 import { Switch } from '@/components/molecules/switch'
 
@@ -122,6 +126,78 @@ function DatePickerExample() {
     </div>
   )
 }
+function FileInputExample() {
+  const [files, setFiles] = useState<File[]>([])
+
+  return (
+    <div className={styles.fill}>
+      <FileInput
+        accept=".pdf,.png,.jpg"
+        description="PDF, PNG o JPG. Puedes seleccionar varios."
+        label="Archivos del proyecto"
+        multiple
+        onChange={setFiles}
+      />
+      <p aria-live="polite" className={styles.demoStatus}>
+        {files.length > 0
+          ? `${files.length} archivo${files.length === 1 ? '' : 's'} seleccionado${files.length === 1 ? '' : 's'}.`
+          : 'Sin archivos seleccionados.'}
+      </p>
+    </div>
+  )
+}
+
+function OtpInputExample() {
+  const [code, setCode] = useState('')
+  const [complete, setComplete] = useState(false)
+
+  return (
+    <div className={styles.fill}>
+      <OtpInput
+        description="Escribe los 6 dígitos enviados a tu correo."
+        label="Código de verificación"
+        length={6}
+        onChange={(value) => {
+          setCode(value)
+          setComplete(false)
+        }}
+        onComplete={(value) => {
+          setCode(value)
+          setComplete(true)
+        }}
+      />
+      <p aria-live="polite" className={styles.demoStatus}>
+        {complete
+          ? `Código completo: ${code}.`
+          : code
+            ? `Código parcial: ${code}.`
+            : 'Sin código ingresado.'}
+      </p>
+    </div>
+  )
+}
+
+function DateRangePickerExample() {
+  const [range, setRange] = useState<DateRange>({ start: null, end: null })
+
+  return (
+    <div className={styles.fill}>
+      <DateRangePicker
+        label="Estancia de ejemplo"
+        onChange={setRange}
+        placeholder="Elige un rango"
+      />
+      <p aria-live="polite" className={styles.demoStatus}>
+        {range.start && range.end
+          ? `Rango elegido: ${range.start.toLocaleDateString('es-ES')} – ${range.end.toLocaleDateString('es-ES')}.`
+          : range.start
+            ? 'Elige la fecha de fin.'
+            : 'Sin rango elegido.'}
+      </p>
+    </div>
+  )
+}
+
 function AutocompleteExample() {
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -268,6 +344,19 @@ export function FormExamplesSection() {
         </Card>
 
         <Card
+          id="ejemplo-date-range-picker"
+          header={
+            <ExampleCardHeader
+              hint="Inicio, fin, límites y encabezado"
+              meta={<Badge variant="warning">Rango</Badge>}
+              title="DateRangePicker"
+            />
+          }
+        >
+          <DateRangePickerExample />
+        </Card>
+
+        <Card
           id="ejemplo-date-picker"
           header={
             <ExampleCardHeader
@@ -278,6 +367,32 @@ export function FormExamplesSection() {
           }
         >
           <DatePickerExample />
+        </Card>
+
+        <Card
+          id="ejemplo-file-input"
+          header={
+            <ExampleCardHeader
+              hint="Selección de archivos con lista y limpieza"
+              meta={<Badge variant="secondary">Archivos</Badge>}
+              title="FileInput"
+            />
+          }
+        >
+          <FileInputExample />
+        </Card>
+
+        <Card
+          id="ejemplo-otp-input"
+          header={
+            <ExampleCardHeader
+              hint="Código de un solo uso con autoavance"
+              meta={<Badge variant="secondary">Código</Badge>}
+              title="OtpInput"
+            />
+          }
+        >
+          <OtpInputExample />
         </Card>
 
         <ComponentExampleCard

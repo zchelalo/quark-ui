@@ -18,10 +18,13 @@ import { Badge } from '@/components/molecules/badge'
 import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
 import { Card } from '@/components/molecules/card'
 import { DatePicker } from '@/components/molecules/date-picker'
+import { DateRangePicker } from '@/components/molecules/date-range-picker'
 import { Dialog } from '@/components/molecules/dialog'
 import { EmptyState } from '@/components/molecules/empty-state'
 import { Field } from '@/components/molecules/field'
+import { FileInput } from '@/components/molecules/file-input'
 import { MultiSelect } from '@/components/molecules/multi-select'
+import { OtpInput } from '@/components/molecules/otp-input'
 import { Popover } from '@/components/molecules/popover'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
 import { Select } from '@/components/molecules/select'
@@ -302,6 +305,25 @@ function DatePickerPreview() {
   return <DatePicker label="Fecha de ejemplo" placeholder="Elige una fecha" />
 }
 
+function FileInputPreview() {
+  return (
+    <FileInput
+      description="PDF o imagen de ejemplo."
+      label="Documento de ejemplo"
+    />
+  )
+}
+
+function OtpInputPreview() {
+  return <OtpInput label="Código de ejemplo" description="Ingresa 6 dígitos." />
+}
+
+function DateRangePickerPreview() {
+  return (
+    <DateRangePicker label="Rango de ejemplo" placeholder="Elige un rango" />
+  )
+}
+
 function TooltipPreview() {
   return (
     <Tooltip content="Descripción contextual del disparador.">
@@ -444,10 +466,13 @@ export const moleculePreviews = {
   breadcrumbs: BreadcrumbsPreview,
   card: CardPreview,
   'date-picker': DatePickerPreview,
+  'date-range-picker': DateRangePickerPreview,
   dialog: DialogPreview,
   'empty-state': EmptyStatePreview,
+  'file-input': FileInputPreview,
   field: FieldPreview,
   'multi-select': MultiSelectPreview,
+  'otp-input': OtpInputPreview,
   popover: PopoverPreview,
   'radio-group': RadioGroupPreview,
   select: SelectPreview,

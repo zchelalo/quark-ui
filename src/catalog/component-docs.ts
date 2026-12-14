@@ -621,6 +621,82 @@ const docs: ComponentDoc[] = [
       'Navegar por meses no cambia la fecha elegida; el calendario usa el Select compartido para mes y año.',
   },
   {
+    name: 'date-range-picker',
+    exportName: 'DateRangePicker',
+    description:
+      'Selector de rango de fechas con inicio, fin, límites y calendario compartido.',
+    demo: '#ejemplo-date-range-picker',
+    demoLabel: 'Abrir DateRangePicker',
+    props: [
+      'label',
+      'value',
+      'defaultValue',
+      'onChange',
+      'min',
+      'max',
+      'dropdowns',
+      'locale',
+      'name',
+    ],
+    variants: 'both · month · year · none',
+    tokens:
+      '--color-primary, --color-primary-soft, --color-surface, --z-index-dropdown',
+    notes:
+      'El primer clic inicia el rango y el segundo lo completa; si eliges una fecha anterior se invierten los extremos. name genera campos ocultos -start y -end.',
+  },
+  {
+    name: 'otp-input',
+    exportName: 'OtpInput',
+    description:
+      'Código de un solo uso con celdas, autoavance, pegado y soporte de teclado.',
+    demo: '#ejemplo-otp-input',
+    demoLabel: 'Probar OtpInput',
+    props: [
+      'label',
+      'length',
+      'value',
+      'defaultValue',
+      'onChange',
+      'onComplete',
+      'mode',
+      'controlSize',
+      'description',
+      'error',
+      'disabled',
+      'name',
+    ],
+    variants: 'mode: numeric, text · controlSize: sm, md, lg',
+    tokens:
+      '--color-control-on-surface, --color-border-strong, --color-control-height-*',
+    notes:
+      'Cada celda anuncia su posición; pegar un código lo distribuye en orden y name envía el valor en un campo oculto.',
+  },
+  {
+    name: 'file-input',
+    exportName: 'FileInput',
+    description:
+      'Selector de archivos nativo con lista, tamaño, limpieza y validación visual.',
+    demo: '#ejemplo-file-input',
+    demoLabel: 'Probar FileInput',
+    props: [
+      'label',
+      'accept',
+      'multiple',
+      'value',
+      'defaultValue',
+      'onChange',
+      'description',
+      'error',
+      'required',
+      'disabled',
+      'name',
+    ],
+    variants: 'single file · multiple files',
+    tokens: '--color-control-on-surface, --color-border-strong, --color-danger',
+    notes:
+      'Envuelve un input file real; la lista permite quitar archivos y name conserva el archivo o los archivos para el envío.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:

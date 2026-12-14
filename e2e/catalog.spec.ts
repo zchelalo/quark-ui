@@ -414,6 +414,59 @@ test('date picker compacto alinea la cabecera con los días', async ({
   expect(dayBox?.width ?? 0).toBeGreaterThanOrEqual(24)
 })
 
+test('date range picker selecciona inicio y fin', async ({ page }) => {
+  await page.goto('/#ejemplo-date-range-picker')
+  const trigger = page.getByRole('button', {
+    name: /^Estancia de ejemplo:/,
+  })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Estancia de ejemplo' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('table')).toBeVisible()
+
+  const days = dialog.locator('tbody button:not([disabled])')
+  await days.first().click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Elige la fecha de fin.')).toBeVisible()
+  await days.last().click()
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAccessibleName(/–/)
+  await expect(page.getByText(/^Rango elegido:/)).toBeVisible()
+})
+
+test('file input lista, agrega y quita archivos', async ({ page }) => {
+  await page.goto('/#ejemplo-file-input')
+  const input = page.locator('#ejemplo-file-input input[type="file"]')
+  await input.setInputFiles([
+    {
+      buffer: Buffer.from('%PDF-1.4'),
+      mimeType: 'application/pdf',
+      name: 'contrato.pdf',
+    },
+    { buffer: Buffer.from('png'), mimeType: 'image/png', name: 'captura.png' },
+  ])
+  await expect(page.getByText('contrato.pdf')).toBeVisible()
+  await expect(page.getByText('captura.png')).toBeVisible()
+  await expect(page.getByText('2 archivos seleccionados.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Quitar contrato.pdf' }).click()
+  await expect(page.getByText('contrato.pdf')).not.toBeVisible()
+  await expect(page.getByText('captura.png')).toBeVisible()
+  await expect(page.getByText('1 archivo seleccionado.')).toBeVisible()
+})
+
+test('otp input avanza y completa el código', async ({ page }) => {
+  await page.goto('/#ejemplo-otp-input')
+  const first = page.getByRole('textbox', { name: 'Dígito 1 de 6' })
+  await first.click()
+  await page.keyboard.type('123456')
+  await expect(
+    page.getByRole('textbox', { name: 'Dígito 6 de 6' }),
+  ).toHaveValue('6')
+  await expect(page.getByText('Código completo: 123456.')).toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/#ejemplos')
 
@@ -893,7 +946,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
       }),
     )
   const present = cards.filter((card) => card !== null)
-  expect(present).toHaveLength(38)
+  expect(present).toHaveLength(41)
   for (const card of present) {
     expect(card?.badgeBelowHint, card?.title).toBe(false)
     expect(card?.overlapsHint, card?.title).toBe(false)
@@ -918,6 +971,21 @@ test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
     'Aún no disponible en npm.',
   )
   await expect(page.locator('#componente-date-picker pre')).toHaveCount(0)
+
+  await page.goto('/#componente-date-range-picker')
+  await expect(page.locator('#componente-date-range-picker')).toContainText(
+    'Aún no disponible en npm.',
+  )
+
+  await page.goto('/#componente-otp-input')
+  await expect(page.locator('#componente-otp-input')).toContainText(
+    'Aún no disponible en npm.',
+  )
+
+  await page.goto('/#componente-file-input')
+  await expect(page.locator('#componente-file-input')).toContainText(
+    'Aún no disponible en npm.',
+  )
 
   await page.goto('/#componente-status-indicator')
   await expect(page.locator('#componente-status-indicator')).toContainText(
@@ -974,7 +1042,7 @@ test('la galería cubre todos los componentes con ejemplos directos', async ({
       return [...result]
     })
 
-  expect(names).toHaveLength(38)
+  expect(names).toHaveLength(41)
   await page.goto('/#ejemplos')
   const missing = await page.evaluate(
     (componentNames) =>

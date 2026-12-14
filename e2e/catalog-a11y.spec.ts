@@ -167,6 +167,15 @@ test('el date picker abierto no tiene violaciones', async ({ page }) => {
   await scan(page, 'date picker abierto')
 })
 
+test('el date range picker abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/#ejemplos')
+  await page.getByRole('button', { name: /^Estancia de ejemplo:/ }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Estancia de ejemplo' }),
+  ).toBeVisible()
+  await scan(page, 'date range picker abierto')
+})
+
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {

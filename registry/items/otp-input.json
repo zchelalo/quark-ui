@@ -1,0 +1,12 @@
+{
+  "name": "otp-input",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/otp-input/index.tsx",
+    "src/components/molecules/otp-input/otp-input.module.css",
+    "src/lib/cx.ts",
+    "src/types/control.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}
