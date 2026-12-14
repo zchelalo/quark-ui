@@ -435,6 +435,17 @@ test('date range picker selecciona inicio y fin', async ({ page }) => {
   await expect(page.getByText(/^Rango elegido:/)).toBeVisible()
 })
 
+test('otp input avanza y completa el código', async ({ page }) => {
+  await page.goto('/#ejemplo-otp-input')
+  const first = page.getByRole('textbox', { name: 'Dígito 1 de 6' })
+  await first.click()
+  await page.keyboard.type('123456')
+  await expect(
+    page.getByRole('textbox', { name: 'Dígito 6 de 6' }),
+  ).toHaveValue('6')
+  await expect(page.getByText('Código completo: 123456.')).toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/#ejemplos')
 
@@ -914,7 +925,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
       }),
     )
   const present = cards.filter((card) => card !== null)
-  expect(present).toHaveLength(39)
+  expect(present).toHaveLength(40)
   for (const card of present) {
     expect(card?.badgeBelowHint, card?.title).toBe(false)
     expect(card?.overlapsHint, card?.title).toBe(false)
@@ -942,6 +953,11 @@ test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
 
   await page.goto('/#componente-date-range-picker')
   await expect(page.locator('#componente-date-range-picker')).toContainText(
+    'Aún no disponible en npm.',
+  )
+
+  await page.goto('/#componente-otp-input')
+  await expect(page.locator('#componente-otp-input')).toContainText(
     'Aún no disponible en npm.',
   )
 
@@ -1000,7 +1016,7 @@ test('la galería cubre todos los componentes con ejemplos directos', async ({
       return [...result]
     })
 
-  expect(names).toHaveLength(39)
+  expect(names).toHaveLength(40)
   await page.goto('/#ejemplos')
   const missing = await page.evaluate(
     (componentNames) =>

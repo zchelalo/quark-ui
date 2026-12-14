@@ -17,6 +17,7 @@ import { DateRangePicker } from '@/components/molecules/date-range-picker'
 import type { DateRange } from '@/components/molecules/date-range-picker/types'
 import { Field } from '@/components/molecules/field'
 import { MultiSelect } from '@/components/molecules/multi-select'
+import { OtpInput } from '@/components/molecules/otp-input'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
 import { Switch } from '@/components/molecules/switch'
 
@@ -124,6 +125,36 @@ function DatePickerExample() {
     </div>
   )
 }
+function OtpInputExample() {
+  const [code, setCode] = useState('')
+  const [complete, setComplete] = useState(false)
+
+  return (
+    <div className={styles.fill}>
+      <OtpInput
+        description="Escribe los 6 dígitos enviados a tu correo."
+        label="Código de verificación"
+        length={6}
+        onChange={(value) => {
+          setCode(value)
+          setComplete(false)
+        }}
+        onComplete={(value) => {
+          setCode(value)
+          setComplete(true)
+        }}
+      />
+      <p aria-live="polite" className={styles.demoStatus}>
+        {complete
+          ? `Código completo: ${code}.`
+          : code
+            ? `Código parcial: ${code}.`
+            : 'Sin código ingresado.'}
+      </p>
+    </div>
+  )
+}
+
 function DateRangePickerExample() {
   const [range, setRange] = useState<DateRange>({ start: null, end: null })
 
@@ -314,6 +345,19 @@ export function FormExamplesSection() {
           }
         >
           <DatePickerExample />
+        </Card>
+
+        <Card
+          id="ejemplo-otp-input"
+          header={
+            <ExampleCardHeader
+              hint="Código de un solo uso con autoavance"
+              meta={<Badge variant="secondary">Código</Badge>}
+              title="OtpInput"
+            />
+          }
+        >
+          <OtpInputExample />
         </Card>
 
         <ComponentExampleCard

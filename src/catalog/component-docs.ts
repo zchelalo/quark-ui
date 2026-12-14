@@ -645,6 +645,33 @@ const docs: ComponentDoc[] = [
       'El primer clic inicia el rango y el segundo lo completa; si eliges una fecha anterior se invierten los extremos. name genera campos ocultos -start y -end.',
   },
   {
+    name: 'otp-input',
+    exportName: 'OtpInput',
+    description:
+      'Código de un solo uso con celdas, autoavance, pegado y soporte de teclado.',
+    demo: '#ejemplo-otp-input',
+    demoLabel: 'Probar OtpInput',
+    props: [
+      'label',
+      'length',
+      'value',
+      'defaultValue',
+      'onChange',
+      'onComplete',
+      'mode',
+      'controlSize',
+      'description',
+      'error',
+      'disabled',
+      'name',
+    ],
+    variants: 'mode: numeric, text · controlSize: sm, md, lg',
+    tokens:
+      '--color-control-on-surface, --color-border-strong, --color-control-height-*',
+    notes:
+      'Cada celda anuncia su posición; pegar un código lo distribuye en orden y name envía el valor en un campo oculto.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:

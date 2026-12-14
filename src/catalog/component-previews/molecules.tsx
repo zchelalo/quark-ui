@@ -23,6 +23,7 @@ import { Dialog } from '@/components/molecules/dialog'
 import { EmptyState } from '@/components/molecules/empty-state'
 import { Field } from '@/components/molecules/field'
 import { MultiSelect } from '@/components/molecules/multi-select'
+import { OtpInput } from '@/components/molecules/otp-input'
 import { Popover } from '@/components/molecules/popover'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
 import { Select } from '@/components/molecules/select'
@@ -303,6 +304,10 @@ function DatePickerPreview() {
   return <DatePicker label="Fecha de ejemplo" placeholder="Elige una fecha" />
 }
 
+function OtpInputPreview() {
+  return <OtpInput label="Código de ejemplo" description="Ingresa 6 dígitos." />
+}
+
 function DateRangePickerPreview() {
   return (
     <DateRangePicker label="Rango de ejemplo" placeholder="Elige un rango" />
@@ -456,6 +461,7 @@ export const moleculePreviews = {
   'empty-state': EmptyStatePreview,
   field: FieldPreview,
   'multi-select': MultiSelectPreview,
+  'otp-input': OtpInputPreview,
   popover: PopoverPreview,
   'radio-group': RadioGroupPreview,
   select: SelectPreview,
