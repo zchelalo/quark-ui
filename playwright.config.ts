@@ -10,7 +10,7 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'pnpm dev --port 5183 --strictPort',
+    command: 'pnpm dev --host 127.0.0.1 --port 5183 --strictPort',
     url: 'http://127.0.0.1:5183',
     reuseExistingServer: true,
     timeout: 60_000,

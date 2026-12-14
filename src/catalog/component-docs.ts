@@ -21,6 +21,7 @@ interface ComponentDoc {
   variants?: string
   tokens?: string
   notes?: string
+  installNote?: string
 }
 
 export interface ComponentEntry extends ComponentDoc {
@@ -621,6 +622,82 @@ const docs: ComponentDoc[] = [
       'Navegar por meses no cambia la fecha elegida; el calendario usa el Select compartido para mes y año.',
   },
   {
+    name: 'date-range-picker',
+    exportName: 'DateRangePicker',
+    description:
+      'Selector de rango de fechas con inicio, fin, límites y calendario compartido.',
+    demo: '#ejemplo-date-range-picker',
+    demoLabel: 'Abrir DateRangePicker',
+    props: [
+      'label',
+      'value',
+      'defaultValue',
+      'onChange',
+      'min',
+      'max',
+      'dropdowns',
+      'locale',
+      'name',
+    ],
+    variants: 'both · month · year · none',
+    tokens:
+      '--color-primary, --color-primary-soft, --color-surface, --z-index-dropdown',
+    notes:
+      'El primer clic inicia el rango y el segundo lo completa; si eliges una fecha anterior se invierten los extremos. name genera campos ocultos -start y -end.',
+  },
+  {
+    name: 'otp-input',
+    exportName: 'OtpInput',
+    description:
+      'Código de un solo uso con celdas, autoavance, pegado y soporte de teclado.',
+    demo: '#ejemplo-otp-input',
+    demoLabel: 'Probar OtpInput',
+    props: [
+      'label',
+      'length',
+      'value',
+      'defaultValue',
+      'onChange',
+      'onComplete',
+      'mode',
+      'controlSize',
+      'description',
+      'error',
+      'disabled',
+      'name',
+    ],
+    variants: 'mode: numeric, text · controlSize: sm, md, lg',
+    tokens:
+      '--color-control-on-surface, --color-border-strong, --color-control-height-*',
+    notes:
+      'Cada celda anuncia su posición; pegar un código lo distribuye en orden y name envía el valor en un campo oculto.',
+  },
+  {
+    name: 'file-input',
+    exportName: 'FileInput',
+    description:
+      'Selector de archivos nativo con lista, tamaño, limpieza y validación visual.',
+    demo: '#ejemplo-file-input',
+    demoLabel: 'Probar FileInput',
+    props: [
+      'label',
+      'accept',
+      'multiple',
+      'value',
+      'defaultValue',
+      'onChange',
+      'description',
+      'error',
+      'required',
+      'disabled',
+      'name',
+    ],
+    variants: 'single file · multiple files',
+    tokens: '--color-control-on-surface, --color-border-strong, --color-danger',
+    notes:
+      'Envuelve un input file real; la lista permite quitar archivos y name conserva el archivo o los archivos para el envío.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:
@@ -645,7 +722,7 @@ const docs: ComponentDoc[] = [
     name: 'data-table',
     exportName: 'DataTable',
     description:
-      'Tabla genérica con modos cliente, servidor y cursor, orden, filtros y estados.',
+      'Tabla genérica con modos cliente, servidor y cursor, orden, filtros, selección por ID y estados.',
     demo: '#datos',
     demoLabel: 'Ver datos',
     props: [
@@ -658,10 +735,81 @@ const docs: ComponentDoc[] = [
       'onRetry',
       'pagination',
       'cursor',
+      'toolbar',
+      'columnVisibility',
+      'rowSelection',
+      'virtualization',
+      'globalFilter',
+      'onGlobalFilterChange',
+      'sorting',
     ],
     variants: 'mode: client, server, cursor',
     tokens: '--color-surface, --color-border',
-    notes: 'Usa tabla semántica, aria-sort y scroll horizontal contenido.',
+    notes:
+      'Usa tabla semántica, aria-sort y scroll horizontal contenido. La toolbar admite búsqueda y acciones; la visibilidad de columnas solo afecta la presentación y la selección persiste por ID entre páginas. La virtualización opcional se activa en páginas de cliente grandes sin selección y ofrece Mostrar todas las filas como alternativa accesible.',
+    installNote:
+      'El comando publicado instala la tabla base de 0.2.2; toolbar, visibilidad de columnas, selección de filas y virtualización se incluirán en la próxima publicación.',
+  },
+  {
+    name: 'sidebar',
+    exportName: 'Sidebar',
+    description:
+      'Navegación lateral adaptable con un único árbol de enlaces y panel desplegable en pantallas estrechas.',
+    demo: '#ejemplo-sidebar',
+    demoLabel: 'Probar Sidebar',
+    props: [
+      'navigation',
+      'navigationLabel',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'openLabel',
+      'closeLabel',
+    ],
+    variants: 'escritorio lateral · móvil en flujo',
+    tokens: '--color-surface, --color-border, --color-focus',
+    notes:
+      'Usa un único nav con etiqueta accesible. En 960 px o menos el botón de menú controla un panel en el flujo; Escape lo cierra y devuelve el foco.',
+  },
+  {
+    name: 'dashboard-layout',
+    exportName: 'DashboardLayout',
+    description:
+      'Plantilla de panel que compone Sidebar y un área de contenido responsive.',
+    demo: '#ejemplo-dashboard-layout',
+    demoLabel: 'Probar DashboardLayout',
+    props: [
+      'sidebar',
+      'children',
+      'as',
+      'fullHeight',
+      'className',
+      'contentClassName',
+    ],
+    variants: 'panel con Sidebar y contenido principal',
+    tokens: '--color-background, --color-surface, --color-border',
+    notes:
+      'Usa minmax(0, 1fr) para que una tabla ancha haga scroll dentro de su contenedor. as="div" permite incrustarlo sin anidar main.',
+  },
+  {
+    name: 'auth-layout',
+    exportName: 'AuthLayout',
+    description:
+      'Plantilla de acceso con slots de introducción y contenido, adaptable a una o dos columnas.',
+    demo: '#ejemplo-auth-layout',
+    demoLabel: 'Probar AuthLayout',
+    props: [
+      'intro',
+      'children',
+      'as',
+      'fullHeight',
+      'className',
+      'contentClassName',
+    ],
+    variants: 'con intro a dos columnas · sin intro en una columna',
+    tokens: '--color-background, --color-surface, --color-border',
+    notes:
+      'No incluye formulario ni lógica de sesión. En 960 px o menos apila la introducción sobre el contenido sin ocultar nada.',
   },
 ]
 
@@ -669,6 +817,7 @@ const layerTitles: Record<string, string> = {
   atoms: 'Átomos',
   molecules: 'Moléculas',
   organisms: 'Organismos',
+  templates: 'Plantillas',
 }
 
 function importPathFor(declaration: Declaration): string {
@@ -710,7 +859,7 @@ function dependenciesFor(name: string): {
   return { local: [...local].sort(), npm }
 }
 
-const layerOrder = ['atoms', 'molecules', 'organisms']
+const layerOrder = ['atoms', 'molecules', 'organisms', 'templates']
 
 export const componentEntries: ComponentEntry[] = docs.map((doc) => {
   const declaration = declarationByName.get(doc.name)

@@ -51,6 +51,22 @@
   transform: translate(-50%, -60%) rotate(45deg);
 }
 
+.input:indeterminate + .control {
+  background-color: var(--color-primary-action);
+  border-color: var(--color-primary-action);
+}
+
+.input:indeterminate + .control::after {
+  background-color: var(--color-primary-action-foreground);
+  block-size: 2px;
+  content: "";
+  inline-size: 0.55rem;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
 .input:focus-visible + .control {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;

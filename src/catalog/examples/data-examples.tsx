@@ -1,11 +1,14 @@
-import type { ColumnDef, OnChangeFn, SortingState } from '@tanstack/react-table'
+import type {
+  ColumnDef,
+  OnChangeFn,
+  RowSelectionState,
+  SortingState,
+} from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import styles from '@/catalog/catalog.module.css'
 import { ComponentExampleCard } from '@/catalog/examples/component-example-card'
 import { ExampleCardHeader } from '@/catalog/examples/example-card-header'
 import { Button } from '@/components/atoms/button'
-import { FlexBox } from '@/components/atoms/flex-box'
-import { InputText } from '@/components/atoms/input-text'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { DataTable } from '@/components/organisms/data-table'
@@ -41,6 +44,13 @@ const cursorPeople: PersonRow[] = Array.from({ length: 15 }, (_, index) => ({
   city: cities[index % cities.length] ?? 'Bogotá',
 }))
 
+const virtualPeople: PersonRow[] = Array.from({ length: 1000 }, (_, index) => ({
+  id: `virtual-${index + 1}`,
+  name: `Persona ${String(index + 1).padStart(4, '0')}`,
+  role: roles[index % roles.length] ?? 'Producto',
+  city: cities[index % cities.length] ?? 'Bogotá',
+}))
+
 const personColumns: ColumnDef<PersonRow, unknown>[] = [
   { accessorKey: 'name', header: 'Nombre' },
   { accessorKey: 'role', header: 'Rol' },
@@ -59,7 +69,7 @@ function normalizeSearch(value: string): string {
 
 function ClientTableExample() {
   const [rows, setRows] = useState(clientPeople)
-  const [filter, setFilter] = useState('')
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const columns = useMemo<ColumnDef<PersonRow, unknown>[]>(
     () => [
       ...personColumns,
@@ -70,11 +80,19 @@ function ClientTableExample() {
         cell: ({ row }) => (
           <Button
             appearance="outlined"
-            onClick={() =>
+            onClick={() => {
               setRows((current) =>
                 current.filter((person) => person.id !== row.original.id),
               )
-            }
+              setRowSelection((current) => {
+                if (!(row.id in current)) {
+                  return current
+                }
+                const next = { ...current }
+                delete next[row.id]
+                return next
+              })
+            }}
             size="sm"
             variant="danger"
           >
@@ -88,19 +106,30 @@ function ClientTableExample() {
 
   return (
     <div className={styles.tableDemo}>
-      <InputText
-        aria-label="Filtrar personas"
-        onChange={(event) => setFilter(event.target.value)}
-        placeholder="Filtrar por nombre, rol o ciudad…"
-        value={filter}
-      />
       <DataTable
+        columnVisibility={{
+          columns: [
+            { id: 'name', label: 'Nombre' },
+            { id: 'role', label: 'Rol' },
+            { id: 'city', label: 'Ciudad' },
+          ],
+        }}
         columns={columns}
         data={rows}
         emptyMessage="No quedan personas."
         getRowId={(row) => row.id}
-        globalFilter={filter}
+        rowSelection={{
+          getRowLabel: (row) => row.name,
+          onChange: setRowSelection,
+          value: rowSelection,
+        }}
         tableLabel="Personas (cliente)"
+        toolbar={{
+          search: {
+            label: 'Filtrar personas',
+            placeholder: 'Filtrar por nombre, rol o ciudad…',
+          },
+        }}
       />
     </div>
   )
@@ -145,32 +174,18 @@ function ServerTableExample() {
 
   return (
     <div className={styles.tableDemo}>
-      <FlexBox alignItems="center" gap={2} wrap="wrap">
-        <InputText
-          aria-label="Buscar en servidor"
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setPageIndex(0)
-          }}
-          placeholder="Buscar en el conjunto remoto…"
-          value={query}
-        />
-        <Button
-          appearance="outlined"
-          onClick={() => setHasError(true)}
-          size="sm"
-          variant="danger"
-        >
-          Simular error
-        </Button>
-      </FlexBox>
       <DataTable
         columns={personColumns}
         data={pageRows}
         errorMessage={
           hasError ? 'No se pudo cargar esta página del servidor.' : undefined
         }
+        globalFilter={query}
         mode="server"
+        onGlobalFilterChange={(value) => {
+          setQuery(value)
+          setPageIndex(0)
+        }}
         onRetry={() => setHasError(false)}
         onSortingChange={handleSortingChange}
         pageCount={pageCount}
@@ -186,6 +201,22 @@ function ServerTableExample() {
         rowCount={sortedRows.length}
         sorting={sorting}
         tableLabel="Personas (servidor)"
+        toolbar={{
+          actions: (
+            <Button
+              appearance="outlined"
+              onClick={() => setHasError(true)}
+              size="sm"
+              variant="danger"
+            >
+              Simular error
+            </Button>
+          ),
+          search: {
+            label: 'Buscar en servidor',
+            placeholder: 'Buscar en el conjunto remoto…',
+          },
+        }}
       />
     </div>
   )
@@ -215,12 +246,26 @@ function CursorTableExample() {
   )
 }
 
-type DataMode = 'client' | 'server' | 'cursor'
+function VirtualTableExample() {
+  return (
+    <DataTable
+      columns={personColumns}
+      data={virtualPeople}
+      getRowId={(row) => row.id}
+      pageSizeOptions={[100, 1000]}
+      tableLabel="Personas (virtual)"
+      virtualization={{ estimateRowHeight: 48, maxHeight: 320 }}
+    />
+  )
+}
+
+type DataMode = 'client' | 'server' | 'cursor' | 'virtual'
 
 const dataModes: { label: string; value: DataMode }[] = [
   { label: 'Cliente', value: 'client' },
   { label: 'Servidor', value: 'server' },
   { label: 'Cursor', value: 'cursor' },
+  { label: 'Virtualizado', value: 'virtual' },
 ]
 
 function DataExamples() {
@@ -246,8 +291,10 @@ function DataExamples() {
         <ClientTableExample />
       ) : mode === 'server' ? (
         <ServerTableExample />
-      ) : (
+      ) : mode === 'cursor' ? (
         <CursorTableExample />
+      ) : (
+        <VirtualTableExample />
       )}
     </div>
   )

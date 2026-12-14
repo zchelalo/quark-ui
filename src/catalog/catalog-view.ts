@@ -16,6 +16,7 @@ const demoAnchors = new Set([
   'navegacion',
   'composicion',
   'datos',
+  'layouts',
 ])
 
 function decodeHash(hash: string): string | null {

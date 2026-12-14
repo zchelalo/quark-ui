@@ -1,4 +1,23 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+
+const documentedComponents = readdirSync(join(process.cwd(), 'registry/items'))
+  .filter((entry) => entry.endsWith('.json'))
+  .map(
+    (entry) =>
+      (
+        JSON.parse(
+          readFileSync(join(process.cwd(), 'registry/items', entry), 'utf8'),
+        ) as { name: string }
+      ).name,
+  )
+  .filter(
+    (name) =>
+      !name.startsWith('theme-') &&
+      !['control-surface', 'floating-panel', 'overlay-layer'].includes(name),
+  )
+  .sort()
 
 test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => {
   await page.goto('/#ejemplos')
@@ -414,6 +433,59 @@ test('date picker compacto alinea la cabecera con los días', async ({
   expect(dayBox?.width ?? 0).toBeGreaterThanOrEqual(24)
 })
 
+test('date range picker selecciona inicio y fin', async ({ page }) => {
+  await page.goto('/#ejemplo-date-range-picker')
+  const trigger = page.getByRole('button', {
+    name: /^Estancia de ejemplo:/,
+  })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Estancia de ejemplo' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('table')).toBeVisible()
+
+  const days = dialog.locator('tbody button:not([disabled])')
+  await days.first().click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Elige la fecha de fin.')).toBeVisible()
+  await days.last().click()
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAccessibleName(/–/)
+  await expect(page.getByText(/^Rango elegido:/)).toBeVisible()
+})
+
+test('file input lista, agrega y quita archivos', async ({ page }) => {
+  await page.goto('/#ejemplo-file-input')
+  const input = page.locator('#ejemplo-file-input input[type="file"]')
+  await input.setInputFiles([
+    {
+      buffer: Buffer.from('%PDF-1.4'),
+      mimeType: 'application/pdf',
+      name: 'contrato.pdf',
+    },
+    { buffer: Buffer.from('png'), mimeType: 'image/png', name: 'captura.png' },
+  ])
+  await expect(page.getByText('contrato.pdf')).toBeVisible()
+  await expect(page.getByText('captura.png')).toBeVisible()
+  await expect(page.getByText('2 archivos seleccionados.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Quitar contrato.pdf' }).click()
+  await expect(page.getByText('contrato.pdf')).not.toBeVisible()
+  await expect(page.getByText('captura.png')).toBeVisible()
+  await expect(page.getByText('1 archivo seleccionado.')).toBeVisible()
+})
+
+test('otp input avanza y completa el código', async ({ page }) => {
+  await page.goto('/#ejemplo-otp-input')
+  const first = page.getByRole('textbox', { name: 'Dígito 1 de 6' })
+  await first.click()
+  await page.keyboard.type('123456')
+  await expect(
+    page.getByRole('textbox', { name: 'Dígito 6 de 6' }),
+  ).toHaveValue('6')
+  await expect(page.getByText('Código completo: 123456.')).toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/#ejemplos')
 
@@ -729,11 +801,30 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await expect(page.getByText('Página 3 de 3')).toHaveCount(0)
   expect(await table.getByRole('row').count()).toBe(11)
 
-  await page
-    .getByRole('textbox', { name: 'Filtrar personas' })
-    .fill('Persona 20')
+  const filter = page.getByRole('searchbox', { name: 'Filtrar personas' })
+  await filter.fill('Persona 20')
   expect(await table.getByRole('row').count()).toBe(2)
-  await page.getByRole('textbox', { name: 'Filtrar personas' }).fill('')
+  await filter.fill('')
+
+  const columnsButton = page.getByRole('button', { name: 'Columnas' })
+  await columnsButton.click()
+  const columnsDialog = page.getByRole('dialog', {
+    name: 'Columnas visibles',
+  })
+  await columnsDialog.getByRole('checkbox', { name: 'Ciudad' }).uncheck()
+  await expect(table.getByRole('columnheader', { name: 'Ciudad' })).toHaveCount(
+    0,
+  )
+  const firstRow = table.locator('tbody tr').first()
+  await expect(firstRow).not.toContainText('Bogotá')
+  await expect(firstRow.locator('td')).toHaveCount(4)
+  await columnsDialog.getByRole('button', { name: 'Mostrar todas' }).click()
+  await expect(
+    table.getByRole('columnheader', { name: 'Ciudad' }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(columnsDialog).toHaveCount(0)
+  await expect(columnsButton).toBeFocused()
 
   await page.getByRole('button', { name: 'Servidor', exact: true }).click()
   const serverTable = page.getByRole('table', { name: 'Personas (servidor)' })
@@ -741,6 +832,16 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   expect(await serverTable.getByRole('row').count()).toBe(11)
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByText('Página 2 de 5')).toBeVisible()
+  const serverSearch = page.getByRole('searchbox', {
+    name: 'Buscar en servidor',
+  })
+  await serverSearch.fill('Registro 45')
+  await expect(
+    page.locator('#ejemplo-data-table').getByText('Página 1 de 1'),
+  ).toBeVisible()
+  expect(await serverTable.getByRole('row').count()).toBe(2)
+  await serverSearch.fill('')
+  await expect(page.getByText('Página 1 de 5')).toBeVisible()
 
   await page.getByRole('button', { name: 'Simular error' }).click()
   await expect(
@@ -796,6 +897,200 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
     })
   expect(dialogScrollbars).toEqual({ gutter: 'stable', width: 'thin' })
   await page.keyboard.press('Escape')
+})
+
+test('data table selecciona filas por id y conserva la selección', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  const demo = page.locator('#ejemplo-data-table')
+  const table = demo.getByRole('table', { name: 'Personas (cliente)' })
+  const headerCheckbox = table.getByRole('checkbox', {
+    name: 'Seleccionar todas las filas elegibles de esta página',
+  })
+  await expect(headerCheckbox).toBeVisible()
+
+  await table.getByRole('checkbox', { name: 'Seleccionar Persona 01' }).check()
+  await expect(demo.getByText('1 fila seleccionada')).toBeVisible()
+  await expect(headerCheckbox).not.toBeChecked()
+  expect(
+    await headerCheckbox.evaluate(
+      (element) => (element as HTMLInputElement).indeterminate,
+    ),
+  ).toBe(true)
+
+  await headerCheckbox.check()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+  await demo.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+
+  await table.getByRole('checkbox', { name: 'Seleccionar Persona 11' }).check()
+  await expect(demo.getByText('11 filas seleccionadas')).toBeVisible()
+  await table
+    .getByRole('row', { name: /Persona 11/ })
+    .getByRole('button', { name: 'Eliminar' })
+    .click()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+
+  await demo.getByRole('button', { name: 'Limpiar selección' }).click()
+  await expect(demo.getByText(/fila seleccionada/)).toHaveCount(0)
+})
+
+test('data table virtualiza 1000 filas, llega por teclado y conserva el estado', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  const demo = page.locator('#ejemplo-data-table')
+  await demo.getByRole('button', { name: 'Virtualizado', exact: true }).click()
+  const table = demo.getByRole('table', { name: 'Personas (virtual)' })
+  await expect(table).toBeVisible()
+  await demo.getByRole('combobox', { name: 'Filas por página' }).click()
+  await page.getByRole('option', { name: '1000', exact: true }).click()
+  await expect(demo.getByText('Página 1 de 1')).toBeVisible()
+  await expect(demo.getByText('1000 registros')).toBeVisible()
+
+  const scroller = demo.getByRole('region', {
+    name: 'Personas (virtual): área desplazable',
+  })
+  await expect(scroller).toHaveAttribute('tabindex', '0')
+  const dataRows = table.locator('tbody tr[data-row-id]')
+  const mountedCount = await dataRows.count()
+  expect(mountedCount).toBeGreaterThan(0)
+  expect(mountedCount).toBeLessThan(1000)
+
+  await table.getByRole('button', { name: 'Nombre' }).click()
+  await expect(
+    table.getByRole('columnheader', { name: 'Nombre' }),
+  ).toHaveAttribute('aria-sort', 'ascending')
+
+  await scroller.focus()
+  await page.keyboard.press('End')
+  await expect(table.getByRole('row', { name: /Persona 1000/ })).toBeVisible()
+  const bottomMountedCount = await dataRows.count()
+  expect(bottomMountedCount).toBeLessThan(1000)
+  await page.keyboard.press('Home')
+  await expect(table.getByRole('row', { name: /Persona 0001/ })).toBeVisible()
+
+  await demo.getByRole('button', { name: 'Mostrar todas las filas' }).click()
+  await expect(dataRows).toHaveCount(1000)
+  await expect(demo.getByText('Página 1 de 1')).toBeVisible()
+  await expect(demo.getByText('1000 registros')).toBeVisible()
+  await expect(
+    table.getByRole('columnheader', { name: 'Nombre' }),
+  ).toHaveAttribute('aria-sort', 'ascending')
+
+  await demo.getByRole('button', { name: 'Volver a la vista virtual' }).click()
+  expect(await dataRows.count()).toBeLessThan(1000)
+  await expect(
+    demo.getByRole('button', { name: 'Mostrar todas las filas' }),
+  ).toBeVisible()
+})
+
+test('sidebar adapta su navegación al ancho y cierra con Escape', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-sidebar')
+  const card = page.locator('#ejemplo-sidebar')
+  const toggle = card.getByRole('button', { name: 'Menú' })
+  const nav = card.getByRole('navigation', {
+    name: 'Secciones de la barra de ejemplo',
+  })
+  const width = page.viewportSize()?.width ?? 1440
+
+  if (width <= 960) {
+    await expect(toggle).toBeVisible()
+    await expect(nav).not.toBeVisible()
+    await toggle.click()
+    await expect(nav).toBeVisible()
+    await nav.getByRole('link', { name: 'Equipo' }).click()
+    await expect(card.getByText('Sección activa: Equipo.')).toBeVisible()
+    await expect(nav).not.toBeVisible()
+
+    await toggle.click()
+    await expect(nav).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(nav).not.toBeVisible()
+    await expect(toggle).toBeFocused()
+  } else {
+    await expect(toggle).toBeHidden()
+    await expect(nav).toBeVisible()
+    await nav.getByRole('link', { name: 'Equipo' }).click()
+    await expect(card.getByText('Sección activa: Equipo.')).toBeVisible()
+  }
+
+  await page.setViewportSize({ height: 800, width: 960 })
+  await expect(toggle).toBeVisible()
+  await expect(nav).not.toBeVisible()
+  await page.setViewportSize({ height: 800, width: 961 })
+  await expect(toggle).toBeHidden()
+  await expect(nav).toBeVisible()
+})
+
+test('dashboard layout contiene el scroll de la tabla sin anidar main', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-dashboard-layout')
+  const card = page.locator('#ejemplo-dashboard-layout')
+  await expect(card.locator('main')).toHaveCount(0)
+  const table = card.getByRole('table', { name: 'Personas del panel' })
+  await expect(table).toBeVisible()
+
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(1)
+
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 480) {
+    const scrollable = await table.evaluate((element) => {
+      const scroller = element.parentElement
+      return scroller ? scroller.scrollWidth > scroller.clientWidth : false
+    })
+    expect(scrollable).toBe(true)
+  }
+
+  if (width <= 960) {
+    await card.getByRole('button', { name: 'Menú' }).click()
+    await expect(
+      card.getByRole('navigation', {
+        name: 'Secciones del panel de ejemplo',
+      }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(card.getByRole('button', { name: 'Menú' })).toBeFocused()
+  }
+})
+
+test('auth layout apila introducción y contenido y envía su demo', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-auth-layout')
+  const card = page.locator('#ejemplo-auth-layout')
+  await expect(card.locator('main')).toHaveCount(0)
+
+  const introHeading = card.getByRole('heading', {
+    name: 'Un espacio claro para tu equipo',
+  })
+  const formHeading = card.getByRole('heading', { name: 'Inicia sesión' })
+  await expect(introHeading).toBeVisible()
+  await expect(formHeading).toBeVisible()
+  const introBox = await introHeading.boundingBox()
+  const formBox = await formHeading.boundingBox()
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 960) {
+    expect(formBox?.y ?? 0).toBeGreaterThan(introBox?.y ?? 0)
+  } else {
+    expect(formBox?.x ?? 0).toBeGreaterThan(introBox?.x ?? 0)
+  }
+
+  await card
+    .getByRole('textbox', { name: 'Email de ejemplo' })
+    .fill('demo@example.com')
+  await card.getByRole('button', { name: 'Entrar de ejemplo' }).click()
+  await expect(card.getByText('Formulario de ejemplo enviado.')).toBeVisible()
 })
 
 test('el explorador de componentes muestra ficha, instalación y ejemplo', async ({
@@ -893,7 +1188,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
       }),
     )
   const present = cards.filter((card) => card !== null)
-  expect(present).toHaveLength(38)
+  expect(present).toHaveLength(documentedComponents.length)
   for (const card of present) {
     expect(card?.badgeBelowHint, card?.title).toBe(false)
     expect(card?.overlapsHint, card?.title).toBe(false)
@@ -913,11 +1208,34 @@ test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
     'npx @chelalo/quark-ui@0.2.2 add button',
   )
 
+  await page.goto('/#componente-data-table')
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'npx @chelalo/quark-ui@0.2.2 add data-table',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'instala la tabla base de 0.2.2',
+  )
+
   await page.goto('/#componente-date-picker')
   await expect(page.locator('#componente-date-picker')).toContainText(
     'Aún no disponible en npm.',
   )
   await expect(page.locator('#componente-date-picker pre')).toHaveCount(0)
+
+  await page.goto('/#componente-date-range-picker')
+  await expect(page.locator('#componente-date-range-picker')).toContainText(
+    'Aún no disponible en npm.',
+  )
+
+  await page.goto('/#componente-otp-input')
+  await expect(page.locator('#componente-otp-input')).toContainText(
+    'Aún no disponible en npm.',
+  )
+
+  await page.goto('/#componente-file-input')
+  await expect(page.locator('#componente-file-input')).toContainText(
+    'Aún no disponible en npm.',
+  )
 
   await page.goto('/#componente-status-indicator')
   await expect(page.locator('#componente-status-indicator')).toContainText(
@@ -974,16 +1292,14 @@ test('la galería cubre todos los componentes con ejemplos directos', async ({
       return [...result]
     })
 
-  expect(names).toHaveLength(38)
+  expect([...names].sort()).toEqual(documentedComponents)
   await page.goto('/#ejemplos')
-  const missing = await page.evaluate(
-    (componentNames) =>
-      componentNames.filter(
-        (name) => document.getElementById(`ejemplo-${name}`) === null,
-      ),
-    names,
+  const galleryExamples = await page.evaluate(() =>
+    [...document.querySelectorAll('main [id^="ejemplo-"]')]
+      .map((element) => element.id.slice('ejemplo-'.length))
+      .sort(),
   )
-  expect(missing).toEqual([])
+  expect(galleryExamples).toEqual(documentedComponents)
 
   await page.goto('/#ejemplo-status-indicator')
   await expect(page.locator('#ejemplo-status-indicator h3')).toBeFocused()

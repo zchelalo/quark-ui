@@ -41,6 +41,10 @@ body {
   inline-size: 100%;
 }
 
+.fullSpan {
+  grid-column: 1 / -1;
+}
+
 .stack {
   inline-size: 100%;
 }
@@ -96,4 +100,22 @@ body {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   margin: 0;
+}
+
+.navLink {
+  border-radius: var(--border-radius-sm);
+  color: var(--color-foreground);
+  display: block;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-2) var(--spacing-3);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  background-color: var(--color-surface-strong);
+}
+
+.navLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }

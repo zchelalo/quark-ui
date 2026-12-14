@@ -18,7 +18,10 @@ import {
   sha256,
   snapshot,
 } from './install-utils.js'
-import { runInstallMatrix } from './test-install-items.js'
+import {
+  assertRegistryMatchesDeclarations,
+  runInstallMatrix,
+} from './test-install-items.js'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const workRoot = resolve('/tmp/opencode')
@@ -30,12 +33,20 @@ const run = createRunner(stagingDir, steps)
 
 const argv = process.argv.slice(2)
 let selectedItem: string | undefined
+let providedTarball: string | undefined
 for (let index = 0; index < argv.length; index += 1) {
   const argument = argv[index]
   if (argument === '--item') {
     const value = argv[index + 1]
     assert(value, '--item necesita el nombre de un elemento.')
     selectedItem = value
+    index += 1
+    continue
+  }
+  if (argument === '--tarball') {
+    const value = argv[index + 1]
+    assert(value, '--tarball necesita la ruta de un archivo .tgz.')
+    providedTarball = resolve(value)
     index += 1
     continue
   }
@@ -90,6 +101,44 @@ export function App() {
   )
 }
 
+function writeMinimalDataTableApp(directory: string): void {
+  writeFileSync(
+    join(directory, 'src/App.tsx'),
+    `import type { ColumnDef } from '@tanstack/react-table'
+import { DataTable } from '@/components/organisms/data-table'
+
+interface Row {
+  id: string
+  name: string
+  role: string
+}
+
+const columns: ColumnDef<Row, unknown>[] = [
+  { accessorKey: 'name', header: 'Nombre' },
+  { accessorKey: 'role', header: 'Rol' },
+]
+
+const rows: Row[] = [
+  { id: 'ada', name: 'Ada Lovelace', role: 'Diseño' },
+  { id: 'grace', name: 'Grace Hopper', role: 'Frontend' },
+]
+
+export function App() {
+  return (
+    <main>
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        tableLabel="Equipo"
+      />
+    </main>
+  )
+}
+`,
+  )
+}
+
 async function waitForServer(url: string): Promise<void> {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     try {
@@ -106,20 +155,27 @@ async function waitForServer(url: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const tarballDir = join(stagingDir, 'tarball')
-  mkdirSync(tarballDir)
-  run('npm', [
-    'pack',
-    join(rootDir, 'packages/cli'),
-    '--pack-destination',
-    tarballDir,
-  ])
+  let tarball: string
+  if (providedTarball) {
+    tarball = providedTarball
+    assert(existsSync(tarball), `No existe el tarball indicado: ${tarball}`)
+    assert(tarball.endsWith('.tgz'), '--tarball debe apuntar a un .tgz.')
+  } else {
+    const tarballDir = join(stagingDir, 'tarball')
+    mkdirSync(tarballDir)
+    run('npm', [
+      'pack',
+      join(rootDir, 'packages/cli'),
+      '--pack-destination',
+      tarballDir,
+    ])
 
-  const tarballName = readdirSync(tarballDir).find((entry) =>
-    entry.endsWith('.tgz'),
-  )
-  assert(tarballName, 'npm pack no produjo un tarball.')
-  const tarball = join(tarballDir, tarballName)
+    const tarballName = readdirSync(tarballDir).find((entry) =>
+      entry.endsWith('.tgz'),
+    )
+    assert(tarballName, 'npm pack no produjo un tarball.')
+    tarball = join(tarballDir, tarballName)
+  }
 
   const archive = run('tar', ['-tzf', tarball])
   const entries = archive.output.split('\n')
@@ -137,6 +193,8 @@ async function main(): Promise<void> {
     ),
     'El tarball incluye archivos internos.',
   )
+
+  assertRegistryMatchesDeclarations(tarball, join(rootDir, 'registry/items'))
 
   const toolsDir = join(stagingDir, 'tools')
   mkdirSync(toolsDir)
@@ -226,6 +284,12 @@ async function main(): Promise<void> {
     'accordion',
     'paginator',
     'data-table',
+    'date-range-picker',
+    'otp-input',
+    'file-input',
+    'sidebar',
+    'dashboard-layout',
+    'auth-layout',
     'theme-clinical',
     'theme-editorial',
   ]
@@ -258,6 +322,10 @@ async function main(): Promise<void> {
     dryRun.output.includes('@tanstack/react-table'),
     '--dry-run no muestra la dependencia de la tabla.',
   )
+  assert(
+    dryRun.output.includes('@tanstack/react-virtual'),
+    '--dry-run no muestra la dependencia de la virtualización.',
+  )
   const dryRunAfter = snapshot(appDir)
   assert(
     JSON.stringify(dryRunBefore) === JSON.stringify(dryRunAfter),
@@ -288,6 +356,13 @@ async function main(): Promise<void> {
     'src/app/typography.css',
     'src/app/themes/clinical.css',
     'src/app/themes/editorial.css',
+    'src/components/molecules/date-range-picker/index.tsx',
+    'src/components/molecules/otp-input/index.tsx',
+    'src/components/molecules/file-input/index.tsx',
+    'src/components/organisms/sidebar/index.tsx',
+    'src/components/templates/dashboard-layout/index.tsx',
+    'src/components/templates/auth-layout/index.tsx',
+    'src/components/organisms/data-table/data-table-toolbar.tsx',
   ]) {
     assert(existsSync(join(appDir, file)), `Falta ${file}.`)
   }
@@ -335,7 +410,8 @@ async function main(): Promise<void> {
   }
   assert(
     appDependencies['@floating-ui/dom'] !== undefined &&
-      appDependencies['@tanstack/react-table'] !== undefined,
+      appDependencies['@tanstack/react-table'] !== undefined &&
+      appDependencies['@tanstack/react-virtual'] !== undefined,
     'El CLI no registró las dependencias en package.json.',
   )
   assert(
@@ -349,7 +425,8 @@ async function main(): Promise<void> {
   )
   assert(
     existsSync(join(appDir, 'node_modules/@floating-ui/dom')) &&
-      existsSync(join(appDir, 'node_modules/@tanstack/react-table')),
+      existsSync(join(appDir, 'node_modules/@tanstack/react-table')) &&
+      existsSync(join(appDir, 'node_modules/@tanstack/react-virtual')),
     'Faltan dependencias instaladas automáticamente.',
   )
 
@@ -388,7 +465,16 @@ async function main(): Promise<void> {
 
   const preview = spawn(
     'npm',
-    ['run', 'preview', '--', '--port', '5199', '--strictPort'],
+    [
+      'run',
+      'preview',
+      '--',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      '5199',
+      '--strictPort',
+    ],
     { cwd: appDir, stdio: 'ignore', detached: true },
   )
 
@@ -424,7 +510,10 @@ async function main(): Promise<void> {
         'El tema oscuro no cambió el fondo.',
       )
 
-      const externalTable = page.getByRole('table', { name: 'Equipo' })
+      const externalTable = page.getByRole('table', {
+        exact: true,
+        name: 'Equipo',
+      })
       assert(
         (await externalTable.getByRole('row').count()) === 3,
         'La tabla externa no renderizó sus filas.',
@@ -459,10 +548,161 @@ async function main(): Promise<void> {
         .filter({ hasText: 'Guardado para Ada Lovelace.' })
         .waitFor()
 
+      const dateRangeTrigger = page.getByRole('button', {
+        name: /^Estancia:/,
+      })
+      await dateRangeTrigger.click()
+      const dateDialog = page.getByRole('dialog', { name: 'Estancia' })
+      await dateDialog.waitFor()
+      await page.waitForTimeout(150)
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Enter')
+      await page.waitForTimeout(100)
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Enter')
+      await dateDialog.waitFor({ state: 'detached' })
+      const rangeLabel =
+        (await dateRangeTrigger.getAttribute('aria-label')) ?? ''
+      assert(
+        rangeLabel.includes('–'),
+        'DateRangePicker no completó el rango por teclado.',
+      )
+
+      const firstOtp = page.getByRole('textbox', { name: 'Dígito 1 de 6' })
+      await firstOtp.click()
+      await page.keyboard.type('123456')
+      const lastOtp = page.getByRole('textbox', { name: 'Dígito 6 de 6' })
+      assert(
+        (await firstOtp.inputValue()) === '1' &&
+          (await lastOtp.inputValue()) === '6',
+        'OtpInput no distribuyó el código escrito.',
+      )
+      await page.keyboard.press('Backspace')
+      assert(
+        (await lastOtp.inputValue()) === '',
+        'OtpInput no permitió corregir el último dígito.',
+      )
+      await page.keyboard.type('9')
+      assert(
+        (await lastOtp.inputValue()) === '9',
+        'OtpInput no aceptó el último dígito corregido.',
+      )
+
+      const documents = page.locator('input[type="file"][name="documents"]')
+      await documents.setInputFiles({
+        buffer: Buffer.from('%PDF-1.4'),
+        mimeType: 'application/pdf',
+        name: 'contrato.pdf',
+      })
+      await page.getByText('contrato.pdf').waitFor()
+      await page.getByRole('button', { name: 'Enviar documentos' }).click()
+      await page.getByText('Archivos en FormData: 1.').waitFor()
+      await page.getByRole('button', { name: 'Quitar contrato.pdf' }).click()
+      await page.getByRole('button', { name: 'Enviar documentos' }).click()
+      await page.getByText('Archivos en FormData: 0.').waitFor()
+
+      const teamTable = page.getByRole('table', { exact: true, name: 'Equipo' })
+      const teamFilter = page.getByRole('searchbox', {
+        name: 'Filtrar equipo',
+      })
+      await teamFilter.fill('Ada')
+      assert(
+        (await teamTable.getByRole('row').count()) === 2,
+        'La toolbar de DataTable no filtró el equipo.',
+      )
+      await teamFilter.fill('')
+      assert(
+        (await teamTable.getByRole('row').count()) === 3,
+        'La toolbar de DataTable no restauró las filas.',
+      )
+      await page.getByRole('button', { name: 'Columnas' }).click()
+      const columnsDialog = page.getByRole('dialog', {
+        name: 'Columnas visibles',
+      })
+      await columnsDialog.waitFor()
+      await columnsDialog.getByRole('checkbox', { name: 'Rol' }).uncheck()
+      assert(
+        (await teamTable.getByRole('columnheader', { name: 'Rol' }).count()) ===
+          0,
+        'DataTable no ocultó la columna Rol.',
+      )
+      await columnsDialog.getByRole('button', { name: 'Mostrar todas' }).click()
+      assert(
+        (await teamTable.getByRole('columnheader', { name: 'Rol' }).count()) ===
+          1,
+        'DataTable no restauró la columna Rol.',
+      )
+      await page.keyboard.press('Escape')
+      const adaCheckbox = teamTable.getByRole('checkbox', {
+        name: 'Seleccionar Ada Lovelace',
+      })
+      await adaCheckbox.check()
+      assert(await adaCheckbox.isChecked(), 'DataTable no seleccionó la fila.')
+      await page.getByRole('button', { name: 'Limpiar selección' }).click()
+      assert(
+        !(await adaCheckbox.isChecked()),
+        'DataTable no limpió la selección.',
+      )
+
+      assert(
+        (await page
+          .getByRole('table', { name: 'Equipo servidor' })
+          .getByRole('row')
+          .count()) === 3,
+        'DataTable en modo servidor no renderizó sus filas.',
+      )
+      assert(
+        (await page
+          .getByRole('table', { name: 'Equipo cursor' })
+          .getByRole('row')
+          .count()) === 3,
+        'DataTable en modo cursor no renderizó sus filas.',
+      )
+
+      const sidebarDemo = page.getByTestId('sidebar-demo')
+      await sidebarDemo
+        .getByRole('navigation', { name: 'Navegación de ejemplo' })
+        .waitFor()
+      await page
+        .getByTestId('dashboard-demo')
+        .getByText('Contenido del panel')
+        .waitFor()
+      await page
+        .getByTestId('auth-demo')
+        .getByText('Contenido de acceso')
+        .waitFor()
+
       const screenshotPath = join(stagingDir, 'consumer-desktop.png')
       await page.screenshot({ path: screenshotPath, fullPage: true })
 
       await page.setViewportSize({ width: 360, height: 800 })
+      const sidebarNav = sidebarDemo.getByRole('navigation', {
+        name: 'Navegación de ejemplo',
+      })
+      const sidebarToggle = sidebarDemo.getByRole('button', { name: 'Menú' })
+      assert(
+        !(await sidebarNav.isVisible()),
+        'La navegación móvil debería iniciar cerrada.',
+      )
+      await sidebarToggle.click()
+      await sidebarNav.waitFor()
+      assert(
+        await sidebarNav.isVisible(),
+        'Sidebar no abrió la navegación en móvil.',
+      )
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(50)
+      assert(
+        !(await sidebarNav.isVisible()),
+        'Sidebar no cerró la navegación con Escape.',
+      )
+      assert(
+        await sidebarToggle.evaluate(
+          (element) => element === document.activeElement,
+        ),
+        'Sidebar no devolvió el foco al botón de menú.',
+      )
+
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -
@@ -471,7 +711,7 @@ async function main(): Promise<void> {
       assert(overflow <= 1, `Desbordamiento horizontal: ${overflow}px.`)
       steps.push({
         command: 'playwright consumer',
-        result: `tema ${lightTheme ?? 'light'} → dark, formulario OK, captura ${screenshotPath}`,
+        result: `tema ${lightTheme ?? 'light'} → dark, formulario, DateRangePicker, OtpInput, FileInput, DataTable (cliente/servidor/cursor), Sidebar y layouts OK, captura ${screenshotPath}`,
       })
     } finally {
       await browser.close()
@@ -485,6 +725,163 @@ async function main(): Promise<void> {
       }
     }
   }
+
+  const publishedToolsDir = join(stagingDir, 'tools-published')
+  mkdirSync(publishedToolsDir)
+  writeFileSync(
+    join(publishedToolsDir, 'package.json'),
+    `${JSON.stringify({ name: 'published-tools', private: true }, null, 2)}\n`,
+  )
+  run(
+    'npm',
+    [
+      'install',
+      '--no-audit',
+      '--no-fund',
+      '--loglevel=error',
+      '@chelalo/quark-ui@0.2.2',
+    ],
+    { cwd: publishedToolsDir },
+  )
+  const publishedCli = join(publishedToolsDir, 'node_modules/.bin/quark-ui')
+  assert(existsSync(publishedCli), 'No se instaló el CLI publicado 0.2.2.')
+  const publishedVersion = run(publishedCli, ['--version'])
+  assert(
+    publishedVersion.output.includes('@chelalo/quark-ui 0.2.2'),
+    `Versión publicada inesperada: ${publishedVersion.output}`,
+  )
+
+  const preparePublishedDataTable = (directory: string) => {
+    copyFixture(fixtureDir, directory)
+    run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {
+      cwd: directory,
+    })
+    writeMinimalDataTableApp(directory)
+    run(publishedCli, ['init', '--cwd', directory])
+    run(publishedCli, ['add', 'data-table', '--cwd', directory])
+  }
+
+  const updateIntactDir = join(stagingDir, 'update-intact')
+  preparePublishedDataTable(updateIntactDir)
+  const beforeUpdate = snapshot(updateIntactDir)
+  const updateIntact = run(cli, [
+    'update',
+    'data-table',
+    '--cwd',
+    updateIntactDir,
+  ])
+  assert(
+    updateIntact.output.includes('Resultado:'),
+    'update no mostró el resultado de la actualización.',
+  )
+  assert(
+    existsSync(
+      join(
+        updateIntactDir,
+        'src/components/organisms/data-table/data-table-toolbar.tsx',
+      ),
+    ),
+    'update no añadió los archivos nuevos de DataTable.',
+  )
+  const updatedPackage = JSON.parse(
+    readFileSync(join(updateIntactDir, 'package.json'), 'utf8'),
+  ) as { dependencies?: Record<string, string> }
+  assert(
+    updatedPackage.dependencies?.['@tanstack/react-virtual'] !== undefined,
+    'update no añadió @tanstack/react-virtual.',
+  )
+  assert(
+    JSON.stringify(beforeUpdate) !== JSON.stringify(snapshot(updateIntactDir)),
+    'update no actualizó ningún archivo.',
+  )
+  const updatedDiff = run(cli, ['diff', 'data-table', '--cwd', updateIntactDir])
+  assert(
+    updatedDiff.output.includes('sin cambios'),
+    'diff no reconoce DataTable actualizada.',
+  )
+  const updatedDoctor = run(cli, ['doctor', '--cwd', updateIntactDir])
+  assert(
+    updatedDoctor.status === 0 && updatedDoctor.output.includes('0 errores'),
+    `doctor falló tras actualizar DataTable:\n${updatedDoctor.output}`,
+  )
+  const afterUpdate = snapshot(updateIntactDir)
+  const updateAgain = run(cli, [
+    'update',
+    'data-table',
+    '--cwd',
+    updateIntactDir,
+  ])
+  assert(
+    updateAgain.output.includes('0 creados, 0 actualizados') &&
+      JSON.stringify(afterUpdate) === JSON.stringify(snapshot(updateIntactDir)),
+    'La segunda actualización de DataTable no fue idempotente.',
+  )
+  run('npm', ['run', 'build'], { cwd: updateIntactDir })
+  assert(
+    existsSync(join(updateIntactDir, 'dist/index.html')),
+    'La app actualizada desde 0.2.2 no compiló.',
+  )
+
+  const updateCustomDir = join(stagingDir, 'update-customized')
+  preparePublishedDataTable(updateCustomDir)
+  const customizedTablePath = join(
+    updateCustomDir,
+    'src/components/organisms/data-table/data-table.module.css',
+  )
+  writeFileSync(
+    customizedTablePath,
+    `${readFileSync(customizedTablePath, 'utf8')}\n/* Ajuste local del consumidor. */\n`,
+  )
+  const customizedTableBefore = snapshot(updateCustomDir)
+  const updateCustom = run(
+    cli,
+    ['update', 'data-table', '--cwd', updateCustomDir],
+    {
+      allowFailure: true,
+    },
+  )
+  assert(
+    updateCustom.status === 2 &&
+      updateCustom.output.includes('modificado localmente'),
+    `update no bloqueó la copia personalizada:\n${updateCustom.output}`,
+  )
+  assert(
+    JSON.stringify(customizedTableBefore) ===
+      JSON.stringify(snapshot(updateCustomDir)),
+    'update modificó archivos pese al conflicto local.',
+  )
+  const proposalDir = join(stagingDir, 'update-proposal')
+  const proposal = run(cli, [
+    'diff',
+    'data-table',
+    '--export',
+    proposalDir,
+    '--cwd',
+    updateCustomDir,
+  ])
+  assert(
+    proposal.output.includes('Propuesta exportada:'),
+    'diff --export no generó la propuesta de actualización.',
+  )
+  assert(
+    existsSync(
+      join(
+        proposalDir,
+        'src/components/organisms/data-table/data-table-toolbar.tsx',
+      ),
+    ),
+    'La propuesta no incluye los archivos nuevos de DataTable.',
+  )
+  assert(
+    JSON.stringify(customizedTableBefore) ===
+      JSON.stringify(snapshot(updateCustomDir)),
+    'diff --export modificó la app personalizada.',
+  )
+  steps.push({
+    command: 'update DataTable desde npm 0.2.2',
+    result:
+      'consumidor intacto actualizado y compilado; consumidor personalizado protegido y propuesta exportada',
+  })
 
   const buttonPath = join(appDir, 'src/components/atoms/button/index.tsx')
   const buttonBefore = readFileSync(buttonPath, 'utf8')

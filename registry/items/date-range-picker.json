@@ -1,0 +1,14 @@
+{
+  "name": "date-range-picker",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/date-range-picker/index.tsx",
+    "src/components/molecules/date-range-picker/calendar.tsx",
+    "src/components/molecules/date-range-picker/types.ts",
+    "src/components/molecules/date-range-picker/date-range-picker.module.css",
+    "src/lib/date-utils.ts",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["select", "floating-panel", "overlay-layer"],
+  "dependencies": {}
+}

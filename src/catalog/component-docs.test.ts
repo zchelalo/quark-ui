@@ -21,11 +21,12 @@ describe('catálogo de componentes', () => {
       ...sharedUtilities.map((utility) => utility.split(' · ')[0]),
     ])
 
-    const missing = declarations
+    const declaredNames = declarations
       .map((declaration) => declaration.name)
-      .filter((name) => !documented.has(name))
+      .sort()
+    const documentedNames = [...documented].sort()
 
-    expect(missing).toEqual([])
+    expect(documentedNames).toEqual(declaredNames)
   })
 
   it('agrupa los componentes por capa y deriva sus comandos', () => {
@@ -36,6 +37,7 @@ describe('catálogo de componentes', () => {
       'atoms',
       'molecules',
       'organisms',
+      'templates',
     ])
 
     for (const entry of componentEntries) {
@@ -67,6 +69,22 @@ describe('catálogo de componentes', () => {
     expect(themeEntries.every((theme) => theme.published)).toBe(true)
   })
 
+  it('aclara que la tabla publicada no incluye las novedades del 1.3', () => {
+    const dataTable = componentEntries.find(
+      (entry) => entry.name === 'data-table',
+    )
+    expect(dataTable?.published).toBe(true)
+    expect(dataTable?.installNote).toContain('tabla base de 0.2.2')
+    expect(dataTable?.props).toEqual(
+      expect.arrayContaining([
+        'toolbar',
+        'columnVisibility',
+        'rowSelection',
+        'virtualization',
+      ]),
+    )
+  })
+
   it('enlaza cada ficha con su ejemplo directo en la galería', () => {
     for (const entry of componentEntries) {
       expect(entry.demo).toBe(`#ejemplo-${entry.name}`)
@@ -84,7 +102,12 @@ describe('catálogo de componentes', () => {
     )
     expect(
       dataTable?.npmDependencies.map((dependency) => dependency.name),
-    ).toContain('@tanstack/react-table')
+    ).toEqual(
+      expect.arrayContaining([
+        '@tanstack/react-table',
+        '@tanstack/react-virtual',
+      ]),
+    )
     expect(dataTable?.localDependencies).toEqual(
       expect.arrayContaining(['paginator', 'select', 'skeleton']),
     )

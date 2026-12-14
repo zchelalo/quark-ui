@@ -5,6 +5,7 @@ import { DataExamplesSection } from '@/catalog/examples/data-examples'
 import { FormExamplesSection } from '@/catalog/examples/form-examples'
 import { FundamentalsExamplesSection } from '@/catalog/examples/fundamentals-examples'
 import { InteractionExamplesSection } from '@/catalog/examples/interaction-examples'
+import { LayoutExamplesSection } from '@/catalog/examples/layout-examples'
 import { NavigationExamplesSection } from '@/catalog/examples/navigation-examples'
 import { Link } from '@/components/atoms/link'
 import { cx } from '@/lib/cx'
@@ -17,6 +18,7 @@ const exampleCategories = [
   { href: '#navegacion', label: 'Navegación' },
   { href: '#composicion', label: 'Composición' },
   { href: '#datos', label: 'Datos' },
+  { href: '#layouts', label: 'Layouts' },
 ]
 
 export function CatalogExamples() {
@@ -61,6 +63,7 @@ export function CatalogExamples() {
       <NavigationExamplesSection />
       <CompositionExamplesSection />
       <DataExamplesSection />
+      <LayoutExamplesSection />
     </>
   )
 }

@@ -56,8 +56,9 @@ import { DataTable } from '@/components/organisms/data-table'
 - Formularios: `InputText`, `InputPassword`, `TextArea`, `Checkbox`, `Field`,
   `Select`.
 - Composición y feedback: `Card`, `Badge`, `StatusIndicator`, `Separator`, `Skeleton`, `Spinner`,
-  `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`.
-- Datos: `DataTable` con modos cliente, servidor y cursor.
+  `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `DateRangePicker`, `OtpInput`, `FileInput`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`, `Sidebar`, `AuthLayout`, `DashboardLayout`.
+- Datos: `DataTable` con modos cliente, servidor y cursor, toolbar, visibilidad de columnas, selección por ID y virtualización opcional.
+- Layouts: `Sidebar`, `AuthLayout` y `DashboardLayout` con slots de navegación y contenido.
 
 `Field` asocia etiqueta, ayuda, error y control mediante IDs estables y conserva
 las relaciones aportadas por el consumidor. `InputPassword` alterna la
@@ -68,7 +69,7 @@ usa el elemento nativo y monta los paneles flotantes en su propio host.
 ## Dependencias npm
 
 `Select` y `Tooltip` necesitan `@floating-ui/dom` para el posicionamiento.
-`DataTable` necesita además `@tanstack/react-table` v8. El CLI instala solo las
+`DataTable` necesita además `@tanstack/react-table` v8 y `@tanstack/react-virtual` para la virtualización opcional. El CLI instala solo las
 dependencias que faltan usando el gestor detectado. En un monorepo busca el
 lockfile en la raíz, pero escribe en la aplicación indicada con `--cwd`.
 

@@ -1,0 +1,11 @@
+{
+  "name": "sidebar",
+  "layer": "organisms",
+  "files": [
+    "src/components/organisms/sidebar/index.tsx",
+    "src/components/organisms/sidebar/sidebar.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["button"],
+  "dependencies": {}
+}

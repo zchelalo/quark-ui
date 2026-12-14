@@ -27,6 +27,9 @@ sitio. `pnpm test:install` empaqueta `packages/cli` y prueba el tarball en
 consumidores temporales con npm y con un monorepo pnpm. También instala cada
 elemento del registro por separado, verifica archivos y dependencias, repite la
 instalación y compila; `pnpm test:install --item <nombre>` repite solo uno.
+`pnpm test:install --tarball <archivo.tgz>` reutiliza un tarball ya generado sin
+volver a empaquetarlo, y falla si el registro empaquetado no coincide con
+`registry/items`.
 
 ## Estructura
 
@@ -90,6 +93,16 @@ URL con `#componente-…`, el catálogo resuelve el ancla después del montaje, 
 el título visible bajo la cabecera y le da foco para que el siguiente `Tab`
 llegue a los controles de la ficha.
 
+## Integración continua
+
+`.github/workflows/ci.yml` ejecuta lint, typecheck, pruebas unitarias, build,
+Playwright/axe y la matriz aislada de instalación en cada pull request y en
+cada push a `main`. La matriz crea un consumidor limpio por ítem, verifica
+archivos, dependencias, segunda instalación y build. El consumidor principal
+también comprueba en navegador las piezas nuevas y la actualización de
+`DataTable` desde el paquete publicado `0.2.2`, incluida la protección de copias
+personalizadas.
+
 ## Accesibilidad
 
 Las pruebas automáticas usan `@axe-core/playwright` con las reglas WCAG A/AA:
@@ -123,10 +136,13 @@ El paquete público es solo `packages/cli`. La raíz permanece privada. Antes de
 publicar:
 
 1. Ejecutar todas las validaciones y `pnpm test:install`.
-2. Revisar el contenido del `.tgz`, su manifiesto y su SHA-256.
-3. Publicar el archivo exacto con `--access public` y la etiqueta `latest`.
+2. Generar el tarball final una vez, revisar su contenido, manifiesto y SHA-256.
+3. Publicar exactamente ese archivo con `--access public` y la etiqueta `latest`.
 4. Confirmar que `npm view @chelalo/quark-ui@latest version` devuelve la versión
-   publicada.
+   publicada; descargar el paquete con `npm pack @chelalo/quark-ui@<versión>`,
+   verificar su SHA-256 y ejecutar `pnpm test:install --tarball <descargado.tgz>`.
+5. Actualizar el inventario publicado del catálogo solo cuando la versión ya
+   esté disponible en npm y verificar el despliegue de Pages.
 
 ## Licencia
 
