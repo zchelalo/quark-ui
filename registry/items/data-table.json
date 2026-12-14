@@ -6,6 +6,7 @@
     "src/components/organisms/data-table/data-table-toolbar.tsx",
     "src/components/organisms/data-table/data-table-header.tsx",
     "src/components/organisms/data-table/data-table-body.tsx",
+    "src/components/organisms/data-table/data-table-selection.tsx",
     "src/components/organisms/data-table/data-table.module.css",
     "src/lib/cx.ts"
   ],

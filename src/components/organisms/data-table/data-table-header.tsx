@@ -1,5 +1,6 @@
 import { flexRender, type Table } from '@tanstack/react-table'
 import styles from '@/components/organisms/data-table/data-table.module.css'
+import { SELECTION_COLUMN_ID } from '@/components/organisms/data-table/data-table-selection'
 import { cx } from '@/lib/cx'
 
 function SortIcon({ direction }: { direction: false | 'asc' | 'desc' }) {
@@ -40,6 +41,11 @@ export function DataTableHeader<TData>({ table }: { table: Table<TData> }) {
                     : sorted === 'desc'
                       ? 'descending'
                       : undefined
+                }
+                className={
+                  header.column.id === SELECTION_COLUMN_ID
+                    ? styles.selectionCell
+                    : undefined
                 }
                 colSpan={header.colSpan > 0 ? header.colSpan : undefined}
                 key={header.id}

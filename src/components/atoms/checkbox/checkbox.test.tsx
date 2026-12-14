@@ -14,6 +14,14 @@ describe('form atoms', () => {
     expect(screen.getByRole('checkbox', { name: 'Acepto' })).toBeChecked()
   })
 
+  it('exposes the native indeterminate state', () => {
+    render(<Checkbox aria-label="Seleccionar página" indeterminate />)
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'Seleccionar página',
+    }) as HTMLInputElement
+    expect(checkbox.indeterminate).toBe(true)
+  })
+
   it('marks a textarea as invalid and forwards rows', () => {
     render(<TextArea aria-label="Descripción" error resize="none" rows={5} />)
 

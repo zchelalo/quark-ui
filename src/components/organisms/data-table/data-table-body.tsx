@@ -1,6 +1,7 @@
 import { flexRender, type Table } from '@tanstack/react-table'
 import { Skeleton } from '@/components/atoms/skeleton'
 import styles from '@/components/organisms/data-table/data-table.module.css'
+import { SELECTION_COLUMN_ID } from '@/components/organisms/data-table/data-table-selection'
 
 export function DataTableBody<TData>({
   columnCount,
@@ -30,7 +31,14 @@ export function DataTableBody<TData>({
         : rows.map((row) => (
             <tr key={row.id}>
               {row.getVisibleCells().map((cell) => (
-                <td key={cell.id}>
+                <td
+                  className={
+                    cell.column.id === SELECTION_COLUMN_ID
+                      ? styles.selectionCell
+                      : undefined
+                  }
+                  key={cell.id}
+                >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

@@ -646,7 +646,7 @@ const docs: ComponentDoc[] = [
     name: 'data-table',
     exportName: 'DataTable',
     description:
-      'Tabla genérica con modos cliente, servidor y cursor, orden, filtros y estados.',
+      'Tabla genérica con modos cliente, servidor y cursor, orden, filtros, selección por ID y estados.',
     demo: '#datos',
     demoLabel: 'Ver datos',
     props: [
@@ -661,6 +661,7 @@ const docs: ComponentDoc[] = [
       'cursor',
       'toolbar',
       'columnVisibility',
+      'rowSelection',
       'globalFilter',
       'onGlobalFilterChange',
       'sorting',
@@ -668,9 +669,9 @@ const docs: ComponentDoc[] = [
     variants: 'mode: client, server, cursor',
     tokens: '--color-surface, --color-border',
     notes:
-      'Usa tabla semántica, aria-sort y scroll horizontal contenido. La toolbar admite búsqueda y acciones; la visibilidad de columnas solo afecta la presentación.',
+      'Usa tabla semántica, aria-sort y scroll horizontal contenido. La toolbar admite búsqueda y acciones; la visibilidad de columnas solo afecta la presentación y la selección persiste por ID entre páginas.',
     installNote:
-      'El comando publicado instala la tabla base de 0.2.2; toolbar y visibilidad de columnas se incluirán en la próxima publicación.',
+      'El comando publicado instala la tabla base de 0.2.2; toolbar, visibilidad de columnas y selección de filas se incluirán en la próxima publicación.',
   },
 ]
 

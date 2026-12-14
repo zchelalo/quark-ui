@@ -5,6 +5,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   type OnChangeFn,
+  type RowSelectionState,
   type SortingState,
   useReactTable,
   type VisibilityState,
@@ -16,6 +17,10 @@ import { Select } from '@/components/molecules/select'
 import styles from '@/components/organisms/data-table/data-table.module.css'
 import { DataTableBody } from '@/components/organisms/data-table/data-table-body'
 import { DataTableHeader } from '@/components/organisms/data-table/data-table-header'
+import {
+  createSelectionColumn,
+  SELECTION_COLUMN_ID,
+} from '@/components/organisms/data-table/data-table-selection'
 import { DataTableToolbar } from '@/components/organisms/data-table/data-table-toolbar'
 import { cx } from '@/lib/cx'
 
@@ -58,6 +63,14 @@ export interface DataTableColumnVisibility {
   onChange?: OnChangeFn<VisibilityState>
 }
 
+export interface DataTableRowSelection<TData> {
+  value?: RowSelectionState
+  defaultValue?: RowSelectionState
+  onChange?: OnChangeFn<RowSelectionState>
+  canSelect?: (row: TData) => boolean
+  getRowLabel?: (row: TData) => string
+}
+
 export interface DataTableProps<TData> {
   columns: ColumnDef<TData, unknown>[]
   data: TData[]
@@ -79,6 +92,7 @@ export interface DataTableProps<TData> {
   onGlobalFilterChange?: (value: string) => void
   toolbar?: DataTableToolbarConfig
   columnVisibility?: DataTableColumnVisibility
+  rowSelection?: DataTableRowSelection<TData>
   pageSizeOptions?: number[]
   pageSizeLabel?: string
   loadingLabel?: string
@@ -109,6 +123,7 @@ export function DataTable<TData>({
   onGlobalFilterChange,
   toolbar,
   columnVisibility,
+  rowSelection,
   pageSizeOptions = [10, 25, 50],
   pageSizeLabel = 'Filas por página',
   loadingLabel = 'Actualizando…',
@@ -125,6 +140,14 @@ export function DataTable<TData>({
   const [internalGlobalFilter, setInternalGlobalFilter] = useState('')
   const [internalColumnVisibility, setInternalColumnVisibility] =
     useState<VisibilityState>(() => columnVisibility?.defaultValue ?? {})
+  const [internalRowSelection, setInternalRowSelection] =
+    useState<RowSelectionState>(() => rowSelection?.defaultValue ?? {})
+
+  if (rowSelection && !getRowId) {
+    throw new Error(
+      'DataTable requiere getRowId para activar la selección de filas.',
+    )
+  }
 
   const paginationState =
     mode === 'client' ? internalPagination : (pagination ?? internalPagination)
@@ -134,6 +157,33 @@ export function DataTable<TData>({
   const visibilityState = columnVisibility
     ? (columnVisibility.value ?? internalColumnVisibility)
     : {}
+  const selectionState = rowSelection
+    ? (rowSelection.value ?? internalRowSelection)
+    : {}
+  const selectionLocked =
+    loading || (mode === 'cursor' && (cursor?.isPending ?? false))
+
+  const updateRowSelection = (next: RowSelectionState) => {
+    if (!rowSelection) {
+      return
+    }
+    if (rowSelection.value === undefined) {
+      setInternalRowSelection(next)
+    }
+    rowSelection.onChange?.(next)
+  }
+
+  const tableColumns: ColumnDef<TData, unknown>[] = rowSelection
+    ? [
+        createSelectionColumn<TData>({
+          canSelect: (row) => rowSelection.canSelect?.(row) ?? true,
+          disabled: selectionLocked,
+          getRowLabel: rowSelection.getRowLabel,
+          onSelectionChange: updateRowSelection,
+        }),
+        ...columns,
+      ]
+    : columns
 
   const searchCanChange =
     mode === 'client'
@@ -167,7 +217,7 @@ export function DataTable<TData>({
   }, [filterValue, mode])
 
   const table = useReactTable({
-    columns,
+    columns: tableColumns,
     data,
     getRowId,
     state: {
@@ -175,6 +225,7 @@ export function DataTable<TData>({
       sorting: sortingState,
       globalFilter: filterValue,
       columnVisibility: visibilityState,
+      rowSelection: selectionState,
     },
     onSortingChange: handleSortingChange,
     onPaginationChange: mode === 'client' ? setInternalPagination : undefined,
@@ -199,6 +250,9 @@ export function DataTable<TData>({
 
   const rows = table.getRowModel().rows
   const visibleLeafColumns = table.getVisibleLeafColumns()
+  const visibleDataColumnCount = visibleLeafColumns.filter(
+    (column) => column.id !== SELECTION_COLUMN_ID,
+  ).length
   const columnCount = Math.max(1, visibleLeafColumns.length)
   const initialLoading = loading && data.length === 0
   const clientPageCount = table.getPageCount()
@@ -207,7 +261,12 @@ export function DataTable<TData>({
     ? columnVisibility.columns
         .map((option) => {
           const column = table.getColumn(option.id)
-          if (!column || column.columns.length > 0 || !column.getCanHide()) {
+          if (
+            !column ||
+            column.id === SELECTION_COLUMN_ID ||
+            column.columns.length > 0 ||
+            !column.getCanHide()
+          ) {
             return null
           }
           return { column, id: option.id, label: option.label }
@@ -230,6 +289,7 @@ export function DataTable<TData>({
     }
     const hasVisibleColumn = table
       .getAllLeafColumns()
+      .filter((column) => column.id !== SELECTION_COLUMN_ID)
       .some((column) => sanitized[column.id] !== false)
     if (!hasVisibleColumn) {
       return
@@ -323,6 +383,9 @@ export function DataTable<TData>({
     pagination?.onPageSizeChange?.(size)
   }
 
+  const selectedCount = Object.values(selectionState).filter(Boolean).length
+  const clearSelection = () => updateRowSelection({})
+
   const rowCountLabels =
     rowsLabel ??
     (mode === 'cursor'
@@ -334,7 +397,7 @@ export function DataTable<TData>({
       ? visibilityColumns.map((option) => {
           const visible = option.column.getIsVisible()
           return {
-            disabled: visible && visibleLeafColumns.length <= 1,
+            disabled: visible && visibleDataColumnCount <= 1,
             id: option.id,
             label: option.label,
             visible,
@@ -371,6 +434,11 @@ export function DataTable<TData>({
         onSearchChange={handleFilterChange}
         search={searchConfig}
         searchValue={filterValue}
+        selection={
+          rowSelection
+            ? { count: selectedCount, onClear: clearSelection }
+            : undefined
+        }
       />
 
       <div

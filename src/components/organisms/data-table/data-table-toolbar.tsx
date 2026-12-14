@@ -12,6 +12,11 @@ export interface DataTableToolbarColumns {
   visible: boolean
 }
 
+export interface DataTableToolbarSelection {
+  count: number
+  onClear: () => void
+}
+
 export interface DataTableToolbarProps {
   actions?: ReactNode
   columns?: DataTableToolbarColumns[]
@@ -23,6 +28,7 @@ export interface DataTableToolbarProps {
     placeholder?: string
   }
   searchValue?: string
+  selection?: DataTableToolbarSelection
 }
 
 function ColumnsIcon() {
@@ -52,13 +58,15 @@ export function DataTableToolbar({
   onSearchChange,
   search,
   searchValue = '',
+  selection,
 }: DataTableToolbarProps) {
   const idPrefix = useId()
   const showSearch = search !== undefined
   const showColumns = columns !== undefined && columns.length > 0
+  const showSelection = selection !== undefined && selection.count > 0
   const allVisible = showColumns && columns.every((column) => column.visible)
 
-  if (!showSearch && actions == null && !showColumns) {
+  if (!showSearch && actions == null && !showColumns && !showSelection) {
     return null
   }
 
@@ -78,6 +86,28 @@ export function DataTableToolbar({
       ) : null}
 
       <div className={styles.toolbarActions}>
+        {showSelection ? (
+          <div
+            aria-live="polite"
+            className={styles.toolbarSelection}
+            role="status"
+          >
+            <span className={styles.selectionCount}>
+              {selection.count === 1
+                ? '1 fila seleccionada'
+                : `${selection.count} filas seleccionadas`}
+            </span>
+            <Button
+              appearance="outlined"
+              onClick={selection.onClear}
+              size="sm"
+              type="button"
+              variant="default"
+            >
+              Limpiar selección
+            </Button>
+          </div>
+        ) : null}
         {actions}
         {showColumns ? (
           <Popover

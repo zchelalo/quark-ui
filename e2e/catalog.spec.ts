@@ -745,7 +745,7 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   )
   const firstRow = table.locator('tbody tr').first()
   await expect(firstRow).not.toContainText('Bogotá')
-  await expect(firstRow.locator('td')).toHaveCount(3)
+  await expect(firstRow.locator('td')).toHaveCount(4)
   await columnsDialog.getByRole('button', { name: 'Mostrar todas' }).click()
   await expect(
     table.getByRole('columnheader', { name: 'Ciudad' }),
@@ -823,6 +823,43 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
     })
   expect(dialogScrollbars).toEqual({ gutter: 'stable', width: 'thin' })
   await page.keyboard.press('Escape')
+})
+
+test('data table selecciona filas por id y conserva la selección', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  const demo = page.locator('#ejemplo-data-table')
+  const table = demo.getByRole('table', { name: 'Personas (cliente)' })
+  const headerCheckbox = table.getByRole('checkbox', {
+    name: 'Seleccionar todas las filas elegibles de esta página',
+  })
+  await expect(headerCheckbox).toBeVisible()
+
+  await table.getByRole('checkbox', { name: 'Seleccionar Persona 01' }).check()
+  await expect(demo.getByText('1 fila seleccionada')).toBeVisible()
+  await expect(headerCheckbox).not.toBeChecked()
+  expect(
+    await headerCheckbox.evaluate(
+      (element) => (element as HTMLInputElement).indeterminate,
+    ),
+  ).toBe(true)
+
+  await headerCheckbox.check()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+  await demo.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+
+  await table.getByRole('checkbox', { name: 'Seleccionar Persona 11' }).check()
+  await expect(demo.getByText('11 filas seleccionadas')).toBeVisible()
+  await table
+    .getByRole('row', { name: /Persona 11/ })
+    .getByRole('button', { name: 'Eliminar' })
+    .click()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+
+  await demo.getByRole('button', { name: 'Limpiar selección' }).click()
+  await expect(demo.getByText(/fila seleccionada/)).toHaveCount(0)
 })
 
 test('el explorador de componentes muestra ficha, instalación y ejemplo', async ({

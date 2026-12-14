@@ -141,6 +141,166 @@ describe('DataTable', () => {
     expect(screen.getByText('Sin personas.')).toBeInTheDocument()
     expect(screen.getByText('0 registros')).toBeInTheDocument()
   })
+  it('requires getRowId to enable row selection', () => {
+    expect(() =>
+      render(
+        <DataTable
+          columns={columns}
+          data={rows}
+          rowSelection={{}}
+          tableLabel="Personas"
+        />,
+      ),
+    ).toThrow('DataTable requiere getRowId para activar la selección de filas.')
+  })
+
+  it('selects eligible rows per page and preserves off-page selection', async () => {
+    const user = userEvent.setup()
+    render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        rowSelection={{
+          canSelect: (row) => row.name !== 'Persona 02',
+          getRowLabel: (row) => row.name,
+        }}
+        tableLabel="Personas"
+      />,
+    )
+
+    const headerCheckbox = screen.getByRole('checkbox', {
+      name: 'Seleccionar todas las filas elegibles de esta página',
+    })
+    expect(headerCheckbox).not.toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Seleccionar Persona 02' }),
+    ).toBeDisabled()
+
+    await user.click(headerCheckbox)
+    expect(headerCheckbox).toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Seleccionar Persona 02' }),
+    ).not.toBeChecked()
+    expect(screen.getByText('9 filas seleccionadas')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText('9 filas seleccionadas')).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Seleccionar Persona 11' }),
+    )
+    expect(screen.getByText('10 filas seleccionadas')).toBeInTheDocument()
+
+    const pageHeader = screen.getByRole('checkbox', {
+      name: 'Seleccionar todas las filas elegibles de esta página',
+    })
+    expect(pageHeader).not.toBeChecked()
+    expect((pageHeader as HTMLInputElement).indeterminate).toBe(true)
+
+    await user.click(pageHeader)
+    expect(screen.getByText('19 filas seleccionadas')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Anterior' }))
+    expect(
+      screen.getByRole('checkbox', { name: 'Seleccionar Persona 01' }),
+    ).toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Seleccionar Persona 02' }),
+    ).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar selección' }))
+    expect(screen.queryByText(/fila seleccionada/)).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', { name: 'Seleccionar Persona 01' }),
+    ).not.toBeChecked()
+  })
+
+  it('supports controlled selection and default row labels', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <DataTable
+        columns={columns}
+        data={rows.slice(0, 2)}
+        getRowId={(row) => row.id}
+        rowSelection={{ onChange, value: { '1': true } }}
+        tableLabel="Personas"
+      />,
+    )
+
+    expect(screen.getByText('1 fila seleccionada')).toBeInTheDocument()
+    const second = screen.getByRole('checkbox', {
+      name: 'Seleccionar fila 2',
+    })
+    await user.click(second)
+    expect(onChange).toHaveBeenLastCalledWith({ '1': true, '2': true })
+    expect(second).not.toBeChecked()
+  })
+
+  it('locks selection while refreshing and while cursor navigation is pending', () => {
+    const { rerender } = render(
+      <DataTable
+        columns={columns}
+        data={rows.slice(0, 2)}
+        getRowId={(row) => row.id}
+        loading
+        rowSelection={{ defaultValue: { '1': true } }}
+        tableLabel="Personas"
+      />,
+    )
+
+    expect(screen.getByText('1 fila seleccionada')).toBeInTheDocument()
+    for (const checkbox of screen.getAllByRole('checkbox')) {
+      expect(checkbox).toBeDisabled()
+    }
+    expect(
+      screen.getByRole('checkbox', { name: 'Seleccionar fila 1' }),
+    ).toBeChecked()
+
+    rerender(
+      <DataTable
+        columns={columns}
+        cursor={{
+          hasNext: true,
+          hasPrevious: false,
+          isPending: true,
+          onNext: vi.fn(),
+          onPrevious: vi.fn(),
+        }}
+        data={rows.slice(0, 2)}
+        getRowId={(row) => row.id}
+        mode="cursor"
+        rowSelection={{ defaultValue: { '1': true } }}
+        tableLabel="Personas"
+      />,
+    )
+    for (const checkbox of screen.getAllByRole('checkbox')) {
+      expect(checkbox).toBeDisabled()
+    }
+  })
+
+  it('does not count the selection column when guarding visible data columns', async () => {
+    const user = userEvent.setup()
+    render(
+      <DataTable
+        columnVisibility={{
+          columns: [
+            { id: 'name', label: 'Nombre' },
+            { id: 'role', label: 'Rol' },
+          ],
+        }}
+        columns={columns}
+        data={rows.slice(0, 2)}
+        getRowId={(row) => row.id}
+        rowSelection={{}}
+        tableLabel="Personas"
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Columnas' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Rol' }))
+    expect(screen.getByRole('checkbox', { name: 'Nombre' })).toBeDisabled()
+  })
+
   it('filters client rows from the toolbar and resets pagination', async () => {
     const user = userEvent.setup()
     render(

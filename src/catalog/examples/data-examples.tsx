@@ -1,4 +1,9 @@
-import type { ColumnDef, OnChangeFn, SortingState } from '@tanstack/react-table'
+import type {
+  ColumnDef,
+  OnChangeFn,
+  RowSelectionState,
+  SortingState,
+} from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import styles from '@/catalog/catalog.module.css'
 import { ComponentExampleCard } from '@/catalog/examples/component-example-card'
@@ -57,6 +62,7 @@ function normalizeSearch(value: string): string {
 
 function ClientTableExample() {
   const [rows, setRows] = useState(clientPeople)
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const columns = useMemo<ColumnDef<PersonRow, unknown>[]>(
     () => [
       ...personColumns,
@@ -67,11 +73,19 @@ function ClientTableExample() {
         cell: ({ row }) => (
           <Button
             appearance="outlined"
-            onClick={() =>
+            onClick={() => {
               setRows((current) =>
                 current.filter((person) => person.id !== row.original.id),
               )
-            }
+              setRowSelection((current) => {
+                if (!(row.id in current)) {
+                  return current
+                }
+                const next = { ...current }
+                delete next[row.id]
+                return next
+              })
+            }}
             size="sm"
             variant="danger"
           >
@@ -97,6 +111,11 @@ function ClientTableExample() {
         data={rows}
         emptyMessage="No quedan personas."
         getRowId={(row) => row.id}
+        rowSelection={{
+          getRowLabel: (row) => row.name,
+          onChange: setRowSelection,
+          value: rowSelection,
+        }}
         tableLabel="Personas (cliente)"
         toolbar={{
           search: {

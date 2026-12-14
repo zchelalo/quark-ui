@@ -40,6 +40,19 @@
   margin-inline-start: auto;
 }
 
+.toolbarSelection {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.selectionCount {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
 .columnIcon {
   block-size: 1rem;
   inline-size: 1rem;
@@ -109,6 +122,12 @@
   padding: var(--spacing-3);
   text-align: start;
   vertical-align: middle;
+}
+
+.table .selectionCell {
+  inline-size: 2.75rem;
+  padding-inline: var(--spacing-2);
+  text-align: center;
 }
 
 .table th {
