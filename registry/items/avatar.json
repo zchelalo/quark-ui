@@ -1,0 +1,11 @@
+{
+  "name": "avatar",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/avatar/index.tsx",
+    "src/components/molecules/avatar/avatar.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}
