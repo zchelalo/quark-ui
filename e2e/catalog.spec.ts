@@ -435,6 +435,27 @@ test('date range picker selecciona inicio y fin', async ({ page }) => {
   await expect(page.getByText(/^Rango elegido:/)).toBeVisible()
 })
 
+test('file input lista, agrega y quita archivos', async ({ page }) => {
+  await page.goto('/#ejemplo-file-input')
+  const input = page.locator('#ejemplo-file-input input[type="file"]')
+  await input.setInputFiles([
+    {
+      buffer: Buffer.from('%PDF-1.4'),
+      mimeType: 'application/pdf',
+      name: 'contrato.pdf',
+    },
+    { buffer: Buffer.from('png'), mimeType: 'image/png', name: 'captura.png' },
+  ])
+  await expect(page.getByText('contrato.pdf')).toBeVisible()
+  await expect(page.getByText('captura.png')).toBeVisible()
+  await expect(page.getByText('2 archivos seleccionados.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Quitar contrato.pdf' }).click()
+  await expect(page.getByText('contrato.pdf')).not.toBeVisible()
+  await expect(page.getByText('captura.png')).toBeVisible()
+  await expect(page.getByText('1 archivo seleccionado.')).toBeVisible()
+})
+
 test('otp input avanza y completa el código', async ({ page }) => {
   await page.goto('/#ejemplo-otp-input')
   const first = page.getByRole('textbox', { name: 'Dígito 1 de 6' })
@@ -925,7 +946,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
       }),
     )
   const present = cards.filter((card) => card !== null)
-  expect(present).toHaveLength(40)
+  expect(present).toHaveLength(41)
   for (const card of present) {
     expect(card?.badgeBelowHint, card?.title).toBe(false)
     expect(card?.overlapsHint, card?.title).toBe(false)
@@ -958,6 +979,11 @@ test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
 
   await page.goto('/#componente-otp-input')
   await expect(page.locator('#componente-otp-input')).toContainText(
+    'Aún no disponible en npm.',
+  )
+
+  await page.goto('/#componente-file-input')
+  await expect(page.locator('#componente-file-input')).toContainText(
     'Aún no disponible en npm.',
   )
 
@@ -1016,7 +1042,7 @@ test('la galería cubre todos los componentes con ejemplos directos', async ({
       return [...result]
     })
 
-  expect(names).toHaveLength(40)
+  expect(names).toHaveLength(41)
   await page.goto('/#ejemplos')
   const missing = await page.evaluate(
     (componentNames) =>

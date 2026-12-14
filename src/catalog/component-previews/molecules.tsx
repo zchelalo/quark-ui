@@ -22,6 +22,7 @@ import { DateRangePicker } from '@/components/molecules/date-range-picker'
 import { Dialog } from '@/components/molecules/dialog'
 import { EmptyState } from '@/components/molecules/empty-state'
 import { Field } from '@/components/molecules/field'
+import { FileInput } from '@/components/molecules/file-input'
 import { MultiSelect } from '@/components/molecules/multi-select'
 import { OtpInput } from '@/components/molecules/otp-input'
 import { Popover } from '@/components/molecules/popover'
@@ -304,6 +305,15 @@ function DatePickerPreview() {
   return <DatePicker label="Fecha de ejemplo" placeholder="Elige una fecha" />
 }
 
+function FileInputPreview() {
+  return (
+    <FileInput
+      description="PDF o imagen de ejemplo."
+      label="Documento de ejemplo"
+    />
+  )
+}
+
 function OtpInputPreview() {
   return <OtpInput label="Código de ejemplo" description="Ingresa 6 dígitos." />
 }
@@ -459,6 +469,7 @@ export const moleculePreviews = {
   'date-range-picker': DateRangePickerPreview,
   dialog: DialogPreview,
   'empty-state': EmptyStatePreview,
+  'file-input': FileInputPreview,
   field: FieldPreview,
   'multi-select': MultiSelectPreview,
   'otp-input': OtpInputPreview,

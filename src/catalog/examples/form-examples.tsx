@@ -16,6 +16,7 @@ import { DatePicker } from '@/components/molecules/date-picker'
 import { DateRangePicker } from '@/components/molecules/date-range-picker'
 import type { DateRange } from '@/components/molecules/date-range-picker/types'
 import { Field } from '@/components/molecules/field'
+import { FileInput } from '@/components/molecules/file-input'
 import { MultiSelect } from '@/components/molecules/multi-select'
 import { OtpInput } from '@/components/molecules/otp-input'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
@@ -125,6 +126,27 @@ function DatePickerExample() {
     </div>
   )
 }
+function FileInputExample() {
+  const [files, setFiles] = useState<File[]>([])
+
+  return (
+    <div className={styles.fill}>
+      <FileInput
+        accept=".pdf,.png,.jpg"
+        description="PDF, PNG o JPG. Puedes seleccionar varios."
+        label="Archivos del proyecto"
+        multiple
+        onChange={setFiles}
+      />
+      <p aria-live="polite" className={styles.demoStatus}>
+        {files.length > 0
+          ? `${files.length} archivo${files.length === 1 ? '' : 's'} seleccionado${files.length === 1 ? '' : 's'}.`
+          : 'Sin archivos seleccionados.'}
+      </p>
+    </div>
+  )
+}
+
 function OtpInputExample() {
   const [code, setCode] = useState('')
   const [complete, setComplete] = useState(false)
@@ -345,6 +367,19 @@ export function FormExamplesSection() {
           }
         >
           <DatePickerExample />
+        </Card>
+
+        <Card
+          id="ejemplo-file-input"
+          header={
+            <ExampleCardHeader
+              hint="Selección de archivos con lista y limpieza"
+              meta={<Badge variant="secondary">Archivos</Badge>}
+              title="FileInput"
+            />
+          }
+        >
+          <FileInputExample />
         </Card>
 
         <Card

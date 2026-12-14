@@ -672,6 +672,31 @@ const docs: ComponentDoc[] = [
       'Cada celda anuncia su posición; pegar un código lo distribuye en orden y name envía el valor en un campo oculto.',
   },
   {
+    name: 'file-input',
+    exportName: 'FileInput',
+    description:
+      'Selector de archivos nativo con lista, tamaño, limpieza y validación visual.',
+    demo: '#ejemplo-file-input',
+    demoLabel: 'Probar FileInput',
+    props: [
+      'label',
+      'accept',
+      'multiple',
+      'value',
+      'defaultValue',
+      'onChange',
+      'description',
+      'error',
+      'required',
+      'disabled',
+      'name',
+    ],
+    variants: 'single file · multiple files',
+    tokens: '--color-control-on-surface, --color-border-strong, --color-danger',
+    notes:
+      'Envuelve un input file real; la lista permite quitar archivos y name conserva el archivo o los archivos para el envío.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:
