@@ -31,6 +31,7 @@ import { Popover } from '@/components/molecules/popover'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
 import { Select } from '@/components/molecules/select'
 import type { SelectOption } from '@/components/molecules/select/types'
+import { Switch } from '@/components/molecules/switch'
 import {
   Tabs,
   TabsContent,
@@ -1356,6 +1357,38 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                 />
                 <RadioGroupItem disabled label="Empresa" value="enterprise" />
               </RadioGroup>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>Switch</h3>
+                    <p className={styles.cardHint}>
+                      Estado inmediato y descripción
+                    </p>
+                  </div>
+                  <Badge variant="success">Interruptor</Badge>
+                </FlexBox>
+              }
+            >
+              <FlexBox alignItems="stretch" direction="column" gap={4}>
+                <Switch
+                  defaultChecked
+                  description="Incluye el resumen de la actividad."
+                  label="Resumen semanal"
+                />
+                <Switch
+                  description="Reduce el espaciado del catálogo."
+                  label="Modo compacto de la demo"
+                />
+                <Switch disabled label="Avisos deshabilitados" />
+              </FlexBox>
             </Card>
           </div>
         </section>

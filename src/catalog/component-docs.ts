@@ -240,6 +240,26 @@ const docs: ComponentDoc[] = [
       'RadioGroupItem conserva el nombre accesible y asocia la descripción con aria-describedby.',
   },
   {
+    name: 'switch',
+    exportName: 'Switch',
+    description:
+      'Interruptor nativo con etiqueta, descripción y estado controlado o autónomo.',
+    demo: '#formularios',
+    demoLabel: 'Probar el interruptor',
+    props: [
+      'label',
+      'description',
+      'checked',
+      'defaultChecked',
+      'onCheckedChange',
+      'disabled',
+      'name',
+    ],
+    tokens: '--color-primary, --color-border-strong, --color-focus',
+    notes:
+      'Usa un checkbox nativo con role="switch"; el teclado y el envío de formularios son los del control original.',
+  },
+  {
     name: 'badge',
     exportName: 'Badge',
     description: 'Etiqueta compacta para estados y categorías.',

@@ -119,6 +119,28 @@ test('radio group selecciona con puntero y teclado', async ({ page }) => {
   await expect(annual).toBeChecked()
 })
 
+test('switch alterna con puntero y teclado', async ({ page }) => {
+  await page.goto('/')
+
+  const weekly = page.getByRole('switch', { name: 'Resumen semanal' })
+  const compact = page.getByRole('switch', {
+    name: 'Modo compacto de la demo',
+  })
+  const disabled = page.getByRole('switch', {
+    name: 'Avisos deshabilitados',
+  })
+
+  await expect(weekly).toBeChecked()
+  await expect(disabled).toBeDisabled()
+
+  await page.getByText('Modo compacto de la demo').click()
+  await expect(compact).toBeChecked()
+
+  await compact.focus()
+  await page.keyboard.press(' ')
+  await expect(compact).not.toBeChecked()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 
