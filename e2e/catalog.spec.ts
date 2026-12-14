@@ -259,6 +259,32 @@ test('select, diálogo, tooltip y acordeón funcionan con teclado', async ({
   ).toBe(true)
 })
 
+test('tabs responde a flechas, Home, End y omite deshabilitadas', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const preview = page.getByRole('tab', { name: 'Vista previa' })
+  const code = page.getByRole('tab', { name: 'Código' })
+  const notes = page.getByRole('tab', { name: 'Notas' })
+
+  await expect(preview).toHaveAttribute('aria-selected', 'true')
+  await expect(preview).toHaveAttribute('tabindex', '0')
+  await expect(notes).toBeDisabled()
+
+  await preview.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(code).toBeFocused()
+  await expect(code).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tabpanel', { name: 'Código' })).toBeVisible()
+
+  await page.keyboard.press('End')
+  await expect(code).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(preview).toBeFocused()
+  await expect(preview).toHaveAttribute('aria-selected', 'true')
+})
+
 test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await page.goto('/')
 
@@ -390,7 +416,7 @@ test('el índice de componentes enlaza fichas y demos reales', async ({
   await page.goto('/')
 
   await page
-    .getByRole('link', { name: 'Ver los 24 componentes y sus comandos' })
+    .getByRole('link', { name: /Ver los \d+ componentes y sus comandos/ })
     .click()
   const section = page.locator('#componentes')
   await expect(section).toBeVisible()

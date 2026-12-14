@@ -27,9 +27,20 @@ import { Dialog } from '@/components/molecules/dialog'
 import { Field } from '@/components/molecules/field'
 import { Select } from '@/components/molecules/select'
 import type { SelectOption } from '@/components/molecules/select/types'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/molecules/tabs'
 import { Tooltip } from '@/components/molecules/tooltip'
 import { DataTable } from '@/components/organisms/data-table'
 import cliPackage from '../../packages/cli/package.json'
+import {
+  componentEntries,
+  sharedUtilities,
+  themeEntries,
+} from './component-docs'
 import { ComponentIndex } from './component-index'
 import { useCatalogNavigation } from './use-catalog-navigation'
 
@@ -917,14 +928,19 @@ export function CatalogApp() {
             </div>
             <p className={styles.heroIndex}>
               <Link href="#componentes">
-                Ver los 24 componentes y sus comandos
+                Ver los {componentEntries.length} componentes y sus comandos
               </Link>
             </p>
             <ul className={styles.chips} aria-label="Incluido en la entrega">
               <li>Atomic Design</li>
               <li>CSS Modules</li>
               <li>Alias @/</li>
-              <li>29 piezas en el registro</li>
+              <li>
+                {componentEntries.length +
+                  themeEntries.length +
+                  sharedUtilities.length}{' '}
+                piezas en el registro
+              </li>
             </ul>
           </div>
 
@@ -1267,11 +1283,13 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
         <section className={styles.section} id="interacciones">
           <div className={styles.sectionHeading}>
             <p className={styles.eyebrow}>Moléculas · Interacciones</p>
-            <h2 className={styles.sectionTitle}>Select, diálogo y acordeón</h2>
+            <h2 className={styles.sectionTitle}>
+              Select, diálogo, acordeón y tabs
+            </h2>
             <p className={styles.sectionLede}>
               Un solo Select para selección simple, búsqueda local y búsqueda
-              remota. Diálogo y acordeón conservan foco, teclado y movimiento
-              reducido.
+              remota. Diálogo, acordeón y tabs conservan foco, teclado y
+              movimiento reducido.
             </p>
           </div>
 
@@ -1415,6 +1433,58 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
+              </div>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>Tabs</h3>
+                    <p className={styles.cardHint}>
+                      Flechas, Home, End y activación manual
+                    </p>
+                  </div>
+                  <Badge variant="success">Tabs</Badge>
+                </FlexBox>
+              }
+            >
+              <div className={styles.fill}>
+                <Tabs defaultValue="preview">
+                  <TabsList aria-label="Contenido del componente Tabs">
+                    <TabsTrigger value="preview">Vista previa</TabsTrigger>
+                    <TabsTrigger value="code">Código</TabsTrigger>
+                    <TabsTrigger disabled value="notes">
+                      Notas
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="preview">
+                    <FlexBox alignItems="start" direction="column" gap={3}>
+                      <Text typographySize="small">
+                        La vista previa conserva su contenido al cambiar de
+                        pestaña. El panel inactivo queda montado y oculto.
+                      </Text>
+                      <Button size="sm" variant="secondary">
+                        Ver más
+                      </Button>
+                    </FlexBox>
+                  </TabsContent>
+                  <TabsContent value="code">
+                    <pre className={styles.commands}>
+                      <code>{`npx ${cliPackage.name}@${cliPackage.version} add tabs`}</code>
+                    </pre>
+                  </TabsContent>
+                  <TabsContent value="notes">
+                    <Text typographySize="small">
+                      Las pestañas deshabilitadas se saltan con el teclado.
+                    </Text>
+                  </TabsContent>
+                </Tabs>
               </div>
             </Card>
           </div>

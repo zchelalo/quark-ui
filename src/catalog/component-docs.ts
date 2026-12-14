@@ -306,6 +306,28 @@ const docs: ComponentDoc[] = [
     notes: 'Anima grid y padding; respeta prefers-reduced-motion.',
   },
   {
+    name: 'tabs',
+    exportName: 'Tabs',
+    description:
+      'Pestañas con activación automática o manual, panel asociado y navegación por teclado.',
+    demo: '#interacciones',
+    demoLabel: 'Probar Tabs',
+    props: [
+      'value',
+      'defaultValue',
+      'onValueChange',
+      'orientation',
+      'activationMode',
+      'TabsList',
+      'TabsTrigger',
+      'TabsContent',
+    ],
+    variants: 'horizontal · vertical · automatic · manual',
+    tokens: '--color-border, --color-primary, --color-focus',
+    notes:
+      'Solo un trigger entra en el orden de Tab; los paneles inactivos quedan ocultos.',
+  },
+  {
     name: 'select',
     exportName: 'Select',
     description:

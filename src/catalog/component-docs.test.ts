@@ -29,7 +29,9 @@ describe('catálogo de componentes', () => {
   })
 
   it('agrupa los componentes por capa y deriva sus comandos', () => {
-    expect(componentEntries).toHaveLength(24)
+    expect(componentEntries).toHaveLength(
+      declarations.length - themeEntries.length - sharedUtilities.length,
+    )
     expect(componentGroups.map((group) => group.layer)).toEqual([
       'atoms',
       'molecules',
