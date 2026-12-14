@@ -186,6 +186,22 @@ test('avatar muestra iniciales, tamaños y forma', async ({ page }) => {
   await expect(square).toHaveAttribute('data-shape', 'square')
 })
 
+test('empty state muestra título, descripción y acción', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(
+    page.getByRole('heading', { level: 3, name: 'Sin proyectos todavía' }),
+  ).toBeVisible()
+  await expect(
+    page.getByText(
+      'Cuando crees uno aparecerá aquí con sus archivos y dependencias.',
+    ),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Crear proyecto' }),
+  ).toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 

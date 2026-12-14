@@ -28,6 +28,7 @@ import { Badge } from '@/components/molecules/badge'
 import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
 import { Card } from '@/components/molecules/card'
 import { Dialog } from '@/components/molecules/dialog'
+import { EmptyState } from '@/components/molecules/empty-state'
 import { Field } from '@/components/molecules/field'
 import { Popover } from '@/components/molecules/popover'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
@@ -1915,6 +1916,31 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                 <Avatar name="Katherine Johnson" size="lg" />
                 <Avatar name="Equipo de diseño" shape="square" size="lg" />
               </FlexBox>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>EmptyState</h3>
+                    <p className={styles.cardHint}>
+                      Sin datos, con una acción clara
+                    </p>
+                  </div>
+                  <Badge variant="default">Vacío</Badge>
+                </FlexBox>
+              }
+            >
+              <EmptyState
+                action={<Button size="sm">Crear proyecto</Button>}
+                description="Cuando crees uno aparecerá aquí con sus archivos y dependencias."
+                title="Sin proyectos todavía"
+              />
             </Card>
           </div>
         </section>

@@ -28,7 +28,7 @@ componente —comando, import, props y dependencias—, cambio de densidad, tema
 (claro/oscuro/sistema) y marca (base/clínica/editorial). Permite probar las
 variantes de Button, el hover optativo, formularios con errores, contraseña y
 React Hook Form, Select simple/local/remoto, diálogo con capas, Tooltip,
-Accordion, Tabs, Popover, ActionMenu, Breadcrumbs, RadioGroup, Switch, Alert, Toast, Avatar, Card, Badge, Skeleton, Spinner, tipografía y DataTable en modos
+Accordion, Tabs, Popover, ActionMenu, Breadcrumbs, RadioGroup, Switch, Alert, Toast, Avatar, EmptyState, Card, Badge, Skeleton, Spinner, tipografía y DataTable en modos
 cliente, servidor y cursor.
 
 ## Comandos
@@ -127,7 +127,7 @@ sitio de ejemplos.
 - **Formularios**: `InputText`, `InputPassword`, `TextArea`, `Checkbox`,
   `Field`, `Select`.
 - **Composición y feedback**: `Card`, `Badge`, `Separator`, `Skeleton`,
-  `Spinner`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `Alert`, `Toast`, `Avatar`, `Paginator`.
+  `Spinner`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`.
 - **Datos**: `DataTable` con modos `client`, `server` y `cursor`; `Paginator`
   conserva ambos botones en cursor.
 

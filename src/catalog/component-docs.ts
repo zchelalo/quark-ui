@@ -317,6 +317,26 @@ const docs: ComponentDoc[] = [
       'Si la imagen falla, muestra las iniciales con un nombre accesible; nunca deja un hueco sin etiqueta.',
   },
   {
+    name: 'empty-state',
+    exportName: 'EmptyState',
+    description:
+      'Estado vacío con icono, título, descripción y una acción opcional.',
+    demo: '#composicion',
+    demoLabel: 'Ver el estado vacío',
+    props: [
+      'title',
+      'description',
+      'icon',
+      'action',
+      'headingLevel',
+      'compact',
+    ],
+    variants: 'h2 · h3 · h4 · compact',
+    tokens: '--color-border-strong, --color-surface, --color-muted-foreground',
+    notes:
+      'El título conserva una jerarquía real; el icono por defecto es decorativo y puede sustituirse o ocultarse.',
+  },
+  {
     name: 'badge',
     exportName: 'Badge',
     description: 'Etiqueta compacta para estados y categorías.',
