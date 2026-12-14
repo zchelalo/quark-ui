@@ -1,0 +1,11 @@
+{
+  "name": "file-input",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/file-input/index.tsx",
+    "src/components/molecules/file-input/file-input.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}
