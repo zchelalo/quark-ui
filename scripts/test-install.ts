@@ -465,7 +465,16 @@ async function main(): Promise<void> {
 
   const preview = spawn(
     'npm',
-    ['run', 'preview', '--', '--port', '5199', '--strictPort'],
+    [
+      'run',
+      'preview',
+      '--',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      '5199',
+      '--strictPort',
+    ],
     { cwd: appDir, stdio: 'ignore', detached: true },
   )
 
