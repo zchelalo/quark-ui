@@ -9,14 +9,9 @@ import {
 import { createPortal } from 'react-dom'
 import { DatePickerCalendar } from '@/components/molecules/date-picker/calendar'
 import styles from '@/components/molecules/date-picker/date-picker.module.css'
-import {
-  dateKey,
-  formatDate,
-  startOfDay,
-  startOfMonth,
-} from '@/components/molecules/date-picker/date-utils'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
 import { cx } from '@/lib/cx'
+import { dateKey, formatDate, startOfDay, startOfMonth } from '@/lib/date-utils'
 import { useOverlayLayer } from '@/lib/overlay-layer-context'
 
 export interface DatePickerProps {
