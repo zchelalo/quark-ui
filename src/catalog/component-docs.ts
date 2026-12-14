@@ -271,6 +271,28 @@ const docs: ComponentDoc[] = [
     notes: 'Se asocia con aria-describedby; no sustituye el nombre del botón.',
   },
   {
+    name: 'popover',
+    exportName: 'Popover',
+    description:
+      'Panel flotante interactivo con foco inicial, cierre externo y Escape.',
+    demo: '#interacciones',
+    demoLabel: 'Probar el popover',
+    props: [
+      'children',
+      'content',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'placement',
+      'label',
+      'portalContainer',
+    ],
+    variants: 'above · below',
+    tokens: '--color-surface, --shadow-md, --z-index-dropdown',
+    notes:
+      'No es modal; Escape cierra solo el popover y devuelve el foco al disparador.',
+  },
+  {
     name: 'dialog',
     exportName: 'Dialog',
     description:

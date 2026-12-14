@@ -25,6 +25,7 @@ import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { Dialog } from '@/components/molecules/dialog'
 import { Field } from '@/components/molecules/field'
+import { Popover } from '@/components/molecules/popover'
 import { Select } from '@/components/molecules/select'
 import type { SelectOption } from '@/components/molecules/select/types'
 import {
@@ -1284,12 +1285,12 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
           <div className={styles.sectionHeading}>
             <p className={styles.eyebrow}>Moléculas · Interacciones</p>
             <h2 className={styles.sectionTitle}>
-              Select, diálogo, acordeón y tabs
+              Select, diálogo, acordeón, tabs y popover
             </h2>
             <p className={styles.sectionLede}>
               Un solo Select para selección simple, búsqueda local y búsqueda
-              remota. Diálogo, acordeón y tabs conservan foco, teclado y
-              movimiento reducido.
+              remota. Diálogo, acordeón, tabs y popover conservan foco, teclado
+              y movimiento reducido.
             </p>
           </div>
 
@@ -1485,6 +1486,51 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                     </Text>
                   </TabsContent>
                 </Tabs>
+              </div>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>Popover</h3>
+                    <p className={styles.cardHint}>
+                      Foco inicial, Escape y clic externo
+                    </p>
+                  </div>
+                  <Badge variant="warning">Popover</Badge>
+                </FlexBox>
+              }
+            >
+              <div className={styles.fill}>
+                <Text typographySize="small">
+                  El contenido se monta en el host de overlays, recibe el foco
+                  al abrir y devuelve el foco al disparador al cerrar con
+                  Escape.
+                </Text>
+                <Popover
+                  content={
+                    <FlexBox direction="column" gap={2}>
+                      <Text typographySize="small">
+                        El popover no es modal: el resto de la página sigue
+                        disponible.
+                      </Text>
+                      <Button size="sm" variant="secondary">
+                        Aplicar
+                      </Button>
+                    </FlexBox>
+                  }
+                  label="Acciones del proyecto"
+                >
+                  <Button appearance="outlined" variant="default">
+                    Abrir popover
+                  </Button>
+                </Popover>
               </div>
             </Card>
           </div>

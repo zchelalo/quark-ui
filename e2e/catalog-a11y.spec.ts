@@ -74,6 +74,15 @@ test('la ficha abierta y la densidad compacta no tienen violaciones', async ({
   await scan(page, 'ficha abierta')
 })
 
+test('el popover abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir popover' }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Acciones del proyecto' }),
+  ).toBeVisible()
+  await scan(page, 'popover abierto')
+})
+
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {

@@ -285,6 +285,26 @@ test('tabs responde a flechas, Home, End y omite deshabilitadas', async ({
   await expect(preview).toHaveAttribute('aria-selected', 'true')
 })
 
+test('popover abre con foco, ignora clics internos y cierra con Escape', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const trigger = page.getByRole('button', { name: 'Abrir popover' })
+  await trigger.click()
+
+  const dialog = page.getByRole('dialog', { name: 'Acciones del proyecto' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Aplicar' })).toBeFocused()
+
+  await dialog.getByRole('button', { name: 'Aplicar' }).click()
+  await expect(dialog).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+})
+
 test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await page.goto('/')
 
