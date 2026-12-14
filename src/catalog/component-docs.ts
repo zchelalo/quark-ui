@@ -293,6 +293,28 @@ const docs: ComponentDoc[] = [
       'No es modal; Escape cierra solo el popover y devuelve el foco al disparador.',
   },
   {
+    name: 'action-menu',
+    exportName: 'ActionMenu',
+    description:
+      'Menú de acciones con foco inicial, flechas, Escape y cierre externo.',
+    demo: '#interacciones',
+    demoLabel: 'Probar el menú',
+    props: [
+      'children',
+      'items',
+      'label',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'placement',
+      'portalContainer',
+    ],
+    variants: 'above · below · danger · disabled',
+    tokens: '--color-surface, --color-danger, --z-index-dropdown',
+    notes:
+      'El disparador declara aria-haspopup="menu"; cada acción es un menuitem real.',
+  },
+  {
     name: 'dialog',
     exportName: 'Dialog',
     description:

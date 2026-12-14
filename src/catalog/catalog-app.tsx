@@ -21,6 +21,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/molecules/accordion'
+import { ActionMenu } from '@/components/molecules/action-menu'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { Dialog } from '@/components/molecules/dialog'
@@ -448,6 +449,48 @@ function RemotePeopleSelect() {
         value={value}
       />
     </Field>
+  )
+}
+
+function ActionMenuExample() {
+  const [selected, setSelected] = useState<string | null>(null)
+
+  return (
+    <div className={styles.fill}>
+      <ActionMenu
+        items={[
+          {
+            description: 'Abre el editor del proyecto.',
+            label: 'Editar',
+            onSelect: () => setSelected('Editar'),
+          },
+          {
+            description: 'Crea una copia con otro nombre.',
+            label: 'Duplicar',
+            onSelect: () => setSelected('Duplicar'),
+          },
+          {
+            disabled: true,
+            label: 'Archivar',
+            onSelect: () => setSelected('Archivar'),
+          },
+          {
+            danger: true,
+            description: 'Esta acción no se puede deshacer.',
+            label: 'Eliminar',
+            onSelect: () => setSelected('Eliminar'),
+          },
+        ]}
+        label="Acciones del proyecto demo"
+      >
+        <Button appearance="outlined" variant="default">
+          Acciones del proyecto
+        </Button>
+      </ActionMenu>
+      <p aria-live="polite" className={styles.inlineStatus}>
+        {selected ? `Acción elegida: ${selected}.` : 'Sin acción elegida.'}
+      </p>
+    </div>
   )
 }
 
@@ -1285,12 +1328,12 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
           <div className={styles.sectionHeading}>
             <p className={styles.eyebrow}>Moléculas · Interacciones</p>
             <h2 className={styles.sectionTitle}>
-              Select, diálogo, acordeón, tabs y popover
+              Select, diálogo, acordeón, tabs, popover y menú
             </h2>
             <p className={styles.sectionLede}>
               Un solo Select para selección simple, búsqueda local y búsqueda
-              remota. Diálogo, acordeón, tabs y popover conservan foco, teclado
-              y movimiento reducido.
+              remota. Diálogo, acordeón, tabs, popover y ActionMenu conservan
+              foco, teclado y movimiento reducido.
             </p>
           </div>
 
@@ -1532,6 +1575,27 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                   </Button>
                 </Popover>
               </div>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>ActionMenu</h3>
+                    <p className={styles.cardHint}>
+                      Flechas, acciones deshabilitadas y peligro
+                    </p>
+                  </div>
+                  <Badge variant="danger">Menú</Badge>
+                </FlexBox>
+              }
+            >
+              <ActionMenuExample />
             </Card>
           </div>
         </section>

@@ -305,6 +305,38 @@ test('popover abre con foco, ignora clics internos y cierra con Escape', async (
   await expect(trigger).toBeFocused()
 })
 
+test('action menu recorre acciones y cierra al seleccionar', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const trigger = page.getByRole('button', {
+    name: 'Acciones del proyecto',
+  })
+  await trigger.click()
+
+  const menu = page.getByRole('menu', {
+    name: 'Acciones del proyecto demo',
+  })
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /Editar/ })).toBeFocused()
+
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('menuitem', { name: /Duplicar/ })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('menuitem', { name: /Eliminar/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(menu).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  await expect(page.getByText('Acción elegida: Eliminar.')).toBeVisible()
+
+  await trigger.click()
+  await page.keyboard.press('Escape')
+  await expect(menu).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+})
+
 test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await page.goto('/')
 

@@ -83,6 +83,15 @@ test('el popover abierto no tiene violaciones', async ({ page }) => {
   await scan(page, 'popover abierto')
 })
 
+test('el menú de acciones abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Acciones del proyecto' }).click()
+  await expect(
+    page.getByRole('menu', { name: 'Acciones del proyecto demo' }),
+  ).toBeVisible()
+  await scan(page, 'menú de acciones')
+})
+
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {
