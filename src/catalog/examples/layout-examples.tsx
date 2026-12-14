@@ -182,7 +182,7 @@ function AuthLayoutExample() {
           </p>
         </div>
         <div className={layoutStyles.field}>
-          <Label htmlFor="ejemplo-auth-email">Correo</Label>
+          <Label htmlFor="ejemplo-auth-email">Email de ejemplo</Label>
           <InputText
             id="ejemplo-auth-email"
             name="email"
@@ -191,7 +191,7 @@ function AuthLayoutExample() {
           />
         </div>
         <Button fullWidth type="submit">
-          Continuar
+          Entrar de ejemplo
         </Button>
         <p aria-live="polite" className={styles.demoStatus}>
           {submitted ? 'Formulario de ejemplo enviado.' : ''}

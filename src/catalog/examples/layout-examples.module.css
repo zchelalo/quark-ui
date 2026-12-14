@@ -26,7 +26,7 @@
 
 .navLinkActive {
   background-color: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-foreground);
   font-weight: var(--font-weight-medium);
 }
 
