@@ -36,6 +36,7 @@ describe('catálogo de componentes', () => {
       'atoms',
       'molecules',
       'organisms',
+      'templates',
     ])
 
     for (const entry of componentEntries) {

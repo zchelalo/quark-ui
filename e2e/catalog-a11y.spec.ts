@@ -178,3 +178,27 @@ test('el diálogo con un select abierto no tiene violaciones', async ({
   await expect(page.getByRole('listbox')).toBeVisible()
   await scan(page, 'diálogo con select abierto')
 })
+
+test('los layouts no tienen violaciones', async ({ page }) => {
+  await page.goto('/#ejemplo-auth-layout')
+  await expect(
+    page.getByRole('heading', { name: 'Inicia sesión' }),
+  ).toBeVisible()
+  await scan(page, 'auth layout')
+
+  await page.goto('/#ejemplo-dashboard-layout')
+  const card = page.locator('#ejemplo-dashboard-layout')
+  await expect(
+    card.getByRole('table', { name: 'Personas del panel' }),
+  ).toBeVisible()
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 960) {
+    await card.getByRole('button', { name: 'Menú' }).click()
+    await expect(
+      card.getByRole('navigation', {
+        name: 'Secciones del panel de ejemplo',
+      }),
+    ).toBeVisible()
+  }
+  await scan(page, 'dashboard layout')
+})

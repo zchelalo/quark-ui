@@ -862,6 +862,111 @@ test('data table selecciona filas por id y conserva la selección', async ({
   await expect(demo.getByText(/fila seleccionada/)).toHaveCount(0)
 })
 
+test('sidebar adapta su navegación al ancho y cierra con Escape', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-sidebar')
+  const card = page.locator('#ejemplo-sidebar')
+  const toggle = card.getByRole('button', { name: 'Menú' })
+  const nav = card.getByRole('navigation', {
+    name: 'Secciones de la barra de ejemplo',
+  })
+  const width = page.viewportSize()?.width ?? 1440
+
+  if (width <= 960) {
+    await expect(toggle).toBeVisible()
+    await expect(nav).not.toBeVisible()
+    await toggle.click()
+    await expect(nav).toBeVisible()
+    await nav.getByRole('link', { name: 'Equipo' }).click()
+    await expect(card.getByText('Sección activa: Equipo.')).toBeVisible()
+    await expect(nav).not.toBeVisible()
+
+    await toggle.click()
+    await expect(nav).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(nav).not.toBeVisible()
+    await expect(toggle).toBeFocused()
+  } else {
+    await expect(toggle).toBeHidden()
+    await expect(nav).toBeVisible()
+    await nav.getByRole('link', { name: 'Equipo' }).click()
+    await expect(card.getByText('Sección activa: Equipo.')).toBeVisible()
+  }
+
+  await page.setViewportSize({ height: 800, width: 960 })
+  await expect(toggle).toBeVisible()
+  await expect(nav).not.toBeVisible()
+  await page.setViewportSize({ height: 800, width: 961 })
+  await expect(toggle).toBeHidden()
+  await expect(nav).toBeVisible()
+})
+
+test('dashboard layout contiene el scroll de la tabla sin anidar main', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-dashboard-layout')
+  const card = page.locator('#ejemplo-dashboard-layout')
+  await expect(card.locator('main')).toHaveCount(0)
+  const table = card.getByRole('table', { name: 'Personas del panel' })
+  await expect(table).toBeVisible()
+
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(1)
+
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 480) {
+    const scrollable = await table.evaluate((element) => {
+      const scroller = element.parentElement
+      return scroller ? scroller.scrollWidth > scroller.clientWidth : false
+    })
+    expect(scrollable).toBe(true)
+  }
+
+  if (width <= 960) {
+    await card.getByRole('button', { name: 'Menú' }).click()
+    await expect(
+      card.getByRole('navigation', {
+        name: 'Secciones del panel de ejemplo',
+      }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(card.getByRole('button', { name: 'Menú' })).toBeFocused()
+  }
+})
+
+test('auth layout apila introducción y contenido y envía su demo', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-auth-layout')
+  const card = page.locator('#ejemplo-auth-layout')
+  await expect(card.locator('main')).toHaveCount(0)
+
+  const introHeading = card.getByRole('heading', {
+    name: 'Un espacio claro para tu equipo',
+  })
+  const formHeading = card.getByRole('heading', { name: 'Inicia sesión' })
+  await expect(introHeading).toBeVisible()
+  await expect(formHeading).toBeVisible()
+  const introBox = await introHeading.boundingBox()
+  const formBox = await formHeading.boundingBox()
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 960) {
+    expect(formBox?.y ?? 0).toBeGreaterThan(introBox?.y ?? 0)
+  } else {
+    expect(formBox?.x ?? 0).toBeGreaterThan(introBox?.x ?? 0)
+  }
+
+  await card.getByRole('textbox', { name: 'Correo' }).fill('demo@example.com')
+  await card.getByRole('button', { name: 'Continuar' }).click()
+  await expect(card.getByText('Formulario de ejemplo enviado.')).toBeVisible()
+})
+
 test('el explorador de componentes muestra ficha, instalación y ejemplo', async ({
   page,
 }) => {
@@ -957,7 +1062,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
       }),
     )
   const present = cards.filter((card) => card !== null)
-  expect(present).toHaveLength(38)
+  expect(present).toHaveLength(41)
   for (const card of present) {
     expect(card?.badgeBelowHint, card?.title).toBe(false)
     expect(card?.overlapsHint, card?.title).toBe(false)
@@ -1046,7 +1151,7 @@ test('la galería cubre todos los componentes con ejemplos directos', async ({
       return [...result]
     })
 
-  expect(names).toHaveLength(38)
+  expect(names).toHaveLength(41)
   await page.goto('/#ejemplos')
   const missing = await page.evaluate(
     (componentNames) =>

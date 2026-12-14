@@ -16,6 +16,7 @@ const layerLabels: Record<string, string> = {
   atoms: 'átomo',
   molecules: 'molécula',
   organisms: 'organismo',
+  templates: 'plantilla',
 }
 
 const componentByName = new Map(

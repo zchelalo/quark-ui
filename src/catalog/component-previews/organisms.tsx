@@ -1,7 +1,9 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { useState } from 'react'
+import previewStyles from '@/catalog/component-previews/previews.module.css'
 import { Paginator } from '@/components/molecules/paginator'
 import { DataTable } from '@/components/organisms/data-table'
+import { Sidebar } from '@/components/organisms/sidebar'
 
 interface PreviewPerson {
   id: string
@@ -48,7 +50,28 @@ function DataTablePreview() {
   )
 }
 
+function SidebarPreview() {
+  return (
+    <div className={previewStyles.sidebarPreview}>
+      <Sidebar
+        navigation={
+          <>
+            <a className={previewStyles.navLink} href="#componente-sidebar">
+              Resumen
+            </a>
+            <a className={previewStyles.navLink} href="#componente-sidebar">
+              Equipo
+            </a>
+          </>
+        }
+        navigationLabel="Navegación de ejemplo"
+      />
+    </div>
+  )
+}
+
 export const organismPreviews = {
   paginator: PaginatorPreview,
   'data-table': DataTablePreview,
+  sidebar: SidebarPreview,
 }

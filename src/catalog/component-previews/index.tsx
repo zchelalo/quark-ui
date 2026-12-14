@@ -2,11 +2,13 @@ import type { ComponentType } from 'react'
 import { atomPreviews } from '@/catalog/component-previews/atoms'
 import { moleculePreviews } from '@/catalog/component-previews/molecules'
 import { organismPreviews } from '@/catalog/component-previews/organisms'
+import { templatePreviews } from '@/catalog/component-previews/templates'
 
 const componentPreviews: Record<string, ComponentType> = {
   ...atomPreviews,
   ...moleculePreviews,
   ...organismPreviews,
+  ...templatePreviews,
 }
 
 export function hasComponentPreview(name: string): boolean {

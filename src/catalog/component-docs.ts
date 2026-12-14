@@ -673,12 +673,74 @@ const docs: ComponentDoc[] = [
     installNote:
       'El comando publicado instala la tabla base de 0.2.2; toolbar, visibilidad de columnas y selección de filas se incluirán en la próxima publicación.',
   },
+  {
+    name: 'sidebar',
+    exportName: 'Sidebar',
+    description:
+      'Navegación lateral adaptable con un único árbol de enlaces y panel desplegable en pantallas estrechas.',
+    demo: '#ejemplo-sidebar',
+    demoLabel: 'Probar Sidebar',
+    props: [
+      'navigation',
+      'navigationLabel',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'openLabel',
+      'closeLabel',
+    ],
+    variants: 'escritorio lateral · móvil en flujo',
+    tokens: '--color-surface, --color-border, --color-focus',
+    notes:
+      'Usa un único nav con etiqueta accesible. En 960 px o menos el botón de menú controla un panel en el flujo; Escape lo cierra y devuelve el foco.',
+  },
+  {
+    name: 'dashboard-layout',
+    exportName: 'DashboardLayout',
+    description:
+      'Plantilla de panel que compone Sidebar y un área de contenido responsive.',
+    demo: '#ejemplo-dashboard-layout',
+    demoLabel: 'Probar DashboardLayout',
+    props: [
+      'sidebar',
+      'children',
+      'as',
+      'fullHeight',
+      'className',
+      'contentClassName',
+    ],
+    variants: 'panel con Sidebar y contenido principal',
+    tokens: '--color-background, --color-surface, --color-border',
+    notes:
+      'Usa minmax(0, 1fr) para que una tabla ancha haga scroll dentro de su contenedor. as="div" permite incrustarlo sin anidar main.',
+  },
+  {
+    name: 'auth-layout',
+    exportName: 'AuthLayout',
+    description:
+      'Plantilla de acceso con slots de introducción y contenido, adaptable a una o dos columnas.',
+    demo: '#ejemplo-auth-layout',
+    demoLabel: 'Probar AuthLayout',
+    props: [
+      'intro',
+      'children',
+      'as',
+      'fullHeight',
+      'className',
+      'contentClassName',
+    ],
+    variants: 'con intro a dos columnas · sin intro en una columna',
+    tokens: '--color-background, --color-surface, --color-border',
+    notes:
+      'No incluye formulario ni lógica de sesión. En 960 px o menos apila la introducción sobre el contenido sin ocultar nada.',
+  },
 ]
 
 const layerTitles: Record<string, string> = {
   atoms: 'Átomos',
   molecules: 'Moléculas',
   organisms: 'Organismos',
+  templates: 'Plantillas',
 }
 
 function importPathFor(declaration: Declaration): string {
@@ -720,7 +782,7 @@ function dependenciesFor(name: string): {
   return { local: [...local].sort(), npm }
 }
 
-const layerOrder = ['atoms', 'molecules', 'organisms']
+const layerOrder = ['atoms', 'molecules', 'organisms', 'templates']
 
 export const componentEntries: ComponentEntry[] = docs.map((doc) => {
   const declaration = declarationByName.get(doc.name)

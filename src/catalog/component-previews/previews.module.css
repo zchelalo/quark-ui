@@ -74,3 +74,37 @@
   gap: var(--spacing-3);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }
+
+.navList {
+  display: grid;
+  gap: var(--spacing-1);
+}
+
+.navLink {
+  border-radius: var(--border-radius-sm);
+  color: var(--color-foreground);
+  display: block;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-2) var(--spacing-3);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  background-color: var(--color-surface-strong);
+}
+
+.navLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.sidebarPreview {
+  max-inline-size: 15rem;
+  min-inline-size: 0;
+  width: 100%;
+}
+
+.layoutCopy {
+  display: grid;
+  gap: var(--spacing-1);
+}

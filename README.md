@@ -29,8 +29,8 @@ además de cambio de densidad, tema (claro/oscuro/sistema) y marca
 (base/clínica/editorial). Permite probar las
 variantes de Button, el hover optativo, formularios con errores, contraseña y
 React Hook Form, Select simple/local/remoto, MultiSelect, AutocompleteInput, DatePicker, diálogo con capas, Tooltip,
-Accordion, Tabs, Popover, ActionMenu, Breadcrumbs, RadioGroup, Switch, Alert, Toast, Avatar, EmptyState, Card, Badge, StatusIndicator, Skeleton, Spinner, tipografía y DataTable en modos
-cliente, servidor y cursor.
+Accordion, Tabs, Popover, ActionMenu, Breadcrumbs, RadioGroup, Switch, Alert, Toast, Avatar, EmptyState, Card, Badge, StatusIndicator, Skeleton, Spinner, tipografía, DataTable en modos
+cliente, servidor y cursor, Sidebar y plantillas AuthLayout y DashboardLayout.
 
 ## Comandos
 
@@ -128,7 +128,7 @@ sitio de ejemplos.
 - **Formularios**: `InputText`, `InputPassword`, `TextArea`, `Checkbox`,
   `Field`, `Select`.
 - **Composición y feedback**: `Card`, `Badge`, `Separator`, `Skeleton`,
-  `Spinner`, `StatusIndicator`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`.
+  `Spinner`, `StatusIndicator`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`, `Sidebar`, `AuthLayout`, `DashboardLayout`.
 - **Datos**: `DataTable` con modos `client`, `server` y `cursor`; `Paginator`
   conserva ambos botones en cursor.
 

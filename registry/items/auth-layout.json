@@ -1,0 +1,11 @@
+{
+  "name": "auth-layout",
+  "layer": "templates",
+  "files": [
+    "src/components/templates/auth-layout/index.tsx",
+    "src/components/templates/auth-layout/auth-layout.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}
