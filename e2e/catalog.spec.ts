@@ -962,8 +962,10 @@ test('auth layout apila introducción y contenido y envía su demo', async ({
     expect(formBox?.x ?? 0).toBeGreaterThan(introBox?.x ?? 0)
   }
 
-  await card.getByRole('textbox', { name: 'Correo' }).fill('demo@example.com')
-  await card.getByRole('button', { name: 'Continuar' }).click()
+  await card
+    .getByRole('textbox', { name: 'Email de ejemplo' })
+    .fill('demo@example.com')
+  await card.getByRole('button', { name: 'Entrar de ejemplo' }).click()
   await expect(card.getByText('Formulario de ejemplo enviado.')).toBeVisible()
 })
 
