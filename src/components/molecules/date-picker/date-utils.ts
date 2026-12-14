@@ -57,7 +57,7 @@ export function monthGrid(viewDate: Date, weekStartsOn = 1): Date[] {
 export function weekdayLabels(locale: string, weekStartsOn = 1): string[] {
   const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(2024, 0, 1 + ((index + weekStartsOn) % 7))
+    const date = new Date(2024, 0, 7 + ((index + weekStartsOn) % 7))
     return formatter.format(date)
   })
 }

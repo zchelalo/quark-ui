@@ -96,4 +96,31 @@ describe('Toast', () => {
     })
     expect(screen.getByRole('status')).toBeInTheDocument()
   })
+
+  it('exposes placement and defaults to bottom-end', () => {
+    render(<Example />)
+
+    expect(screen.getByRole('status')).toHaveAttribute(
+      'data-placement',
+      'bottom-end',
+    )
+  })
+
+  it('renders a custom placement and variant', () => {
+    render(
+      <Toast
+        description="Revisa los archivos modificados."
+        onOpenChange={() => undefined}
+        open
+        placement="top-start"
+        title="Aviso"
+        variant="warning"
+      />,
+    )
+
+    const toast = screen.getByRole('status')
+    expect(toast).toHaveAttribute('data-placement', 'top-start')
+    expect(toast).toHaveAttribute('data-variant', 'warning')
+    expect(toast.querySelector('svg')).not.toBeNull()
+  })
 })

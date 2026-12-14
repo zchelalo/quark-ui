@@ -1,4 +1,6 @@
 .root {
+  display: block;
+  inline-size: 100%;
   min-inline-size: 0;
 }
 
@@ -6,11 +8,16 @@
   background-color: var(--color-control-on-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--border-radius-sm);
+  box-sizing: border-box;
   color: var(--color-foreground);
   font-family: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   inline-size: 100%;
-  padding: var(--spacing-2) var(--spacing-3);
+  line-height: var(--line-height-normal);
+  margin: 0;
+  min-block-size: var(--control-height-md);
+  padding-block: var(--spacing-1);
+  padding-inline: var(--spacing-3);
 }
 
 .input:focus-visible {
@@ -28,10 +35,12 @@
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   box-shadow: var(--shadow-md);
+  box-sizing: border-box;
   color: var(--color-foreground);
   display: grid;
   gap: var(--spacing-1);
   max-block-size: var(--floating-panel-max-height, 20rem);
+  max-inline-size: calc(100vw - 2 * var(--spacing-2));
   overflow-y: auto;
   padding: var(--spacing-2);
   scrollbar-color: var(--color-border-strong) transparent;
@@ -74,11 +83,13 @@
 .optionLabel {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
 }
 
 .optionDescription {
   color: var(--color-muted-foreground);
   font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
 }
 
 .status {

@@ -103,6 +103,7 @@ export const AutocompleteInput = forwardRef<
     panelRef,
     position: 'below',
     maxHeight: 300,
+    matchTriggerWidth: true,
   })
 
   const setValue = (next: string) => {

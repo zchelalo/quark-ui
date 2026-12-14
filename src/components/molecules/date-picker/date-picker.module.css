@@ -52,24 +52,25 @@
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   box-shadow: var(--shadow-md);
+  box-sizing: border-box;
   color: var(--color-foreground);
   display: grid;
-  gap: var(--spacing-3);
-  inline-size: min(22rem, calc(100vw - 2 * var(--spacing-4)));
-  padding: var(--spacing-3);
+  gap: var(--spacing-2);
+  inline-size: min(20rem, calc(100vw - 2 * var(--spacing-2)));
+  padding: var(--spacing-2);
 }
 
 .header {
   align-items: center;
   display: grid;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1);
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
 .heading {
   align-items: center;
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1);
   justify-content: center;
   min-inline-size: 0;
 }
@@ -77,6 +78,15 @@
 .headingSelect {
   flex: 1;
   min-inline-size: 0;
+}
+
+.headingSelect:first-child {
+  flex: 1.4;
+}
+
+.headingTrigger {
+  gap: var(--spacing-1);
+  padding-inline: var(--spacing-2);
 }
 
 .headingText {
@@ -130,15 +140,16 @@
 }
 
 .calendar td {
-  padding: 1px;
+  padding: 0 1px;
   text-align: center;
 }
 
 .day {
-  aspect-ratio: 1;
   background-color: transparent;
   border: 1px solid transparent;
   border-radius: var(--border-radius-sm);
+  block-size: 2.25rem;
+  box-sizing: border-box;
   color: var(--color-foreground);
   cursor: pointer;
   font-family: inherit;
@@ -173,4 +184,10 @@
 .day[aria-pressed="true"] {
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
+}
+
+@media (max-width: 480px) {
+  .day {
+    block-size: 2rem;
+  }
 }

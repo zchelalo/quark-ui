@@ -121,4 +121,21 @@ describe('DatePicker', () => {
       screen.queryByRole('combobox', { name: 'Año' }),
     ).not.toBeInTheDocument()
   })
+
+  it('aligns weekday headers with the first day column', async () => {
+    const user = userEvent.setup()
+    render(<Example />)
+
+    await user.click(screen.getByRole('button', { name: /^Fecha:/ }))
+    const headers = Array.from(document.querySelectorAll('thead th abbr')).map(
+      (header) => header.textContent,
+    )
+    const firstDay = document.querySelector(
+      'tbody tr:first-child td:first-child button',
+    )
+
+    expect(headers).toHaveLength(7)
+    expect(headers[0]).toMatch(/^lu/i)
+    expect(firstDay).toHaveAccessibleName(/^lunes/i)
+  })
 })

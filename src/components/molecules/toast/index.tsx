@@ -12,6 +12,8 @@ import { cx } from '@/lib/cx'
 import { useOverlayLayer } from '@/lib/overlay-layer-context'
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'danger'
+export type ToastPlacement =
+  'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
 
 export interface ToastProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
@@ -21,6 +23,7 @@ export interface ToastProps
   duration?: number
   onOpenChange: (open: boolean) => void
   open: boolean
+  placement?: ToastPlacement
   portalContainer?: HTMLElement | null
   title?: ReactNode
   variant?: ToastVariant
@@ -42,6 +45,32 @@ function CloseIcon() {
   )
 }
 
+function VariantIcon({ variant }: { variant: ToastVariant }) {
+  const path =
+    variant === 'success'
+      ? 'm5 12 4 4L19 6'
+      : variant === 'warning'
+        ? 'M12 4 2.5 20h19L12 4Zm0 5v5m0 3v.1'
+        : variant === 'danger'
+          ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v5m0 3v.1'
+          : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v.1M12 11v6'
+
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      focusable="false"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+      viewBox="0 0 24 24"
+    >
+      <path d={path} />
+    </svg>
+  )
+}
+
 export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
   {
     action,
@@ -51,6 +80,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
     duration = 5000,
     onOpenChange,
     open,
+    placement = 'bottom-end',
     portalContainer,
     title,
     variant = 'info',
@@ -100,6 +130,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
       ref={ref}
       aria-atomic="true"
       className={cx(styles.root, className)}
+      data-placement={placement}
       data-variant={variant}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -111,6 +142,9 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
       onPointerLeave={() => setPaused(false)}
       role="status"
     >
+      <span aria-hidden="true" className={styles.iconHost}>
+        <VariantIcon variant={variant} />
+      </span>
       <div className={styles.content}>
         {title ? <p className={styles.title}>{title}</p> : null}
         {description ? (

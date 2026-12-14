@@ -223,12 +223,14 @@ export function DatePickerCalendar({
             <Select
               aria-label="Mes"
               className={styles.headingSelect}
+              controlSize="sm"
               onChange={(value) => changeMonth(Number(value))}
               options={Array.from({ length: 12 }, (_, month) => ({
                 label: monthName(month, locale),
                 value: String(month),
               }))}
               portalContainer={panelContainer}
+              triggerClassName={styles.headingTrigger}
               value={String(viewDate.getMonth())}
             />
           ) : (
@@ -242,12 +244,14 @@ export function DatePickerCalendar({
               searchMode="local"
               searchBy="label"
               className={styles.headingSelect}
+              controlSize="sm"
               onChange={(value) => changeYear(Number(value))}
               options={years.map((year) => ({
                 label: String(year),
                 value: String(year),
               }))}
               portalContainer={panelContainer}
+              triggerClassName={styles.headingTrigger}
               value={String(viewDate.getFullYear())}
             />
           ) : (
