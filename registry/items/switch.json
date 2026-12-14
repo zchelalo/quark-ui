@@ -1,0 +1,11 @@
+{
+  "name": "switch",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/switch/index.tsx",
+    "src/components/molecules/switch/switch.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}
