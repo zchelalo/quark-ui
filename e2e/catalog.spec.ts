@@ -764,7 +764,9 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
     name: 'Buscar en servidor',
   })
   await serverSearch.fill('Registro 45')
-  await expect(page.getByText('Página 1 de 1')).toBeVisible()
+  await expect(
+    page.locator('#ejemplo-data-table').getByText('Página 1 de 1'),
+  ).toBeVisible()
   expect(await serverTable.getByRole('row').count()).toBe(2)
   await serverSearch.fill('')
   await expect(page.getByText('Página 1 de 5')).toBeVisible()
@@ -860,6 +862,56 @@ test('data table selecciona filas por id y conserva la selección', async ({
 
   await demo.getByRole('button', { name: 'Limpiar selección' }).click()
   await expect(demo.getByText(/fila seleccionada/)).toHaveCount(0)
+})
+
+test('data table virtualiza páginas grandes y permite mostrar todas las filas', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  const demo = page.locator('#ejemplo-data-table')
+  await demo.getByRole('button', { name: 'Virtualizado', exact: true }).click()
+  const table = demo.getByRole('table', { name: 'Personas (virtual)' })
+  await expect(table).toBeVisible()
+  await expect(demo.getByText('Página 1 de 10')).toBeVisible()
+  await expect(demo.getByText('1000 registros')).toBeVisible()
+
+  const scroller = table.locator('..')
+  await expect(scroller).toHaveAttribute('tabindex', '0')
+  await expect(scroller).toHaveAttribute('role', 'region')
+  const dataRows = table.locator('tbody tr[data-row-id]')
+  const mountedCount = await dataRows.count()
+  expect(mountedCount).toBeGreaterThan(0)
+  expect(mountedCount).toBeLessThan(100)
+
+  await table.getByRole('button', { name: 'Nombre' }).click()
+  await expect(
+    table.getByRole('columnheader', { name: 'Nombre' }),
+  ).toHaveAttribute('aria-sort', 'ascending')
+
+  await scroller.focus()
+  await page.keyboard.press('PageDown')
+  await expect
+    .poll(() => scroller.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+  })
+  await expect(table.getByRole('row', { name: /Persona 0100/ })).toBeVisible()
+
+  await demo.getByRole('button', { name: 'Mostrar todas las filas' }).click()
+  await expect(table.locator('tbody tr[data-row-id]')).toHaveCount(100)
+  await expect(demo.getByText('Página 1 de 10')).toBeVisible()
+  await expect(demo.getByText('1000 registros')).toBeVisible()
+  await expect(
+    table.getByRole('columnheader', { name: 'Nombre' }),
+  ).toHaveAttribute('aria-sort', 'ascending')
+
+  await demo.getByRole('button', { name: 'Volver a la vista virtual' }).click()
+  const restoredCount = await table.locator('tbody tr[data-row-id]').count()
+  expect(restoredCount).toBeLessThan(100)
+  await expect(
+    demo.getByRole('button', { name: 'Mostrar todas las filas' }),
+  ).toBeVisible()
 })
 
 test('sidebar adapta su navegación al ancho y cierra con Escape', async ({

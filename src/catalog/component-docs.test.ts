@@ -75,7 +75,12 @@ describe('catálogo de componentes', () => {
     expect(dataTable?.published).toBe(true)
     expect(dataTable?.installNote).toContain('tabla base de 0.2.2')
     expect(dataTable?.props).toEqual(
-      expect.arrayContaining(['toolbar', 'columnVisibility']),
+      expect.arrayContaining([
+        'toolbar',
+        'columnVisibility',
+        'rowSelection',
+        'virtualization',
+      ]),
     )
   })
 
@@ -96,7 +101,12 @@ describe('catálogo de componentes', () => {
     )
     expect(
       dataTable?.npmDependencies.map((dependency) => dependency.name),
-    ).toContain('@tanstack/react-table')
+    ).toEqual(
+      expect.arrayContaining([
+        '@tanstack/react-table',
+        '@tanstack/react-virtual',
+      ]),
+    )
     expect(dataTable?.localDependencies).toEqual(
       expect.arrayContaining(['paginator', 'select', 'skeleton']),
     )

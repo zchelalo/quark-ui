@@ -95,7 +95,8 @@ bloquea la operación completa ante una colisión. Una reinstalación sin cambio
 no escribe nada; un archivo editado por la app nunca se sobrescribe.
 
 `Select` y `Tooltip` usan `@floating-ui/dom` solo para geometría. `DataTable`
-usa `@tanstack/react-table` v8 y hereda Floating UI por el selector de tamaño de
+usa `@tanstack/react-table` v8 y `@tanstack/react-virtual` para la
+virtualización opcional, y hereda Floating UI por el selector de tamaño de
 página. El CLI instala solo las dependencias que faltan con el gestor detectado,
 incluido el lockfile de la raíz en un monorepo. `--no-install` las deja como paso
 manual y `--dry-run` no escribe ni ejecuta el gestor.
@@ -129,8 +130,9 @@ sitio de ejemplos.
   `Field`, `Select`.
 - **Composición y feedback**: `Card`, `Badge`, `Separator`, `Skeleton`,
   `Spinner`, `StatusIndicator`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`, `Sidebar`, `AuthLayout`, `DashboardLayout`.
-- **Datos**: `DataTable` con modos `client`, `server` y `cursor`; `Paginator`
-  conserva ambos botones en cursor.
+- **Datos**: `DataTable` con modos `client`, `server` y `cursor`, toolbar,
+  visibilidad de columnas, selección por ID y virtualización opcional;
+  `Paginator` conserva ambos botones en cursor.
 
 `Field` conecta etiqueta, ayuda, error, `id`, `aria-describedby` y
 `aria-invalid`; conserva las relaciones que ya aporta el consumidor.

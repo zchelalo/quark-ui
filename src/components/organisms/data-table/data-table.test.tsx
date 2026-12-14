@@ -141,6 +141,110 @@ describe('DataTable', () => {
     expect(screen.getByText('Sin personas.')).toBeInTheDocument()
     expect(screen.getByText('0 registros')).toBeInTheDocument()
   })
+  it('virtualizes large client pages and can show all rows without losing pagination', async () => {
+    const user = userEvent.setup()
+    const largeRows: Row[] = Array.from({ length: 60 }, (_, index) => ({
+      id: String(index + 1),
+      name: `Persona ${String(index + 1).padStart(2, '0')}`,
+      role: 'Diseño',
+    }))
+    render(
+      <DataTable
+        columns={columns}
+        data={largeRows}
+        getRowId={(row) => row.id}
+        pageSizeOptions={[60]}
+        tableLabel="Personas"
+        virtualization={{ estimateRowHeight: 48, maxHeight: 320 }}
+      />,
+    )
+
+    const region = screen.getByRole('region', {
+      name: 'Personas: área desplazable',
+    })
+    expect(region).toHaveStyle({ maxHeight: '320px' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('table', { name: 'Personas' })).toHaveAttribute(
+      'aria-rowcount',
+      '61',
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Mostrar todas las filas' }),
+    )
+    expect(
+      screen.getByRole('button', { name: 'Volver a la vista virtual' }),
+    ).toBeVisible()
+    expect(screen.getByText('Página 1 de 1')).toBeInTheDocument()
+    expect(screen.getByText('60 registros')).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(61)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Volver a la vista virtual' }),
+    )
+    expect(
+      screen.getByRole('button', { name: 'Mostrar todas las filas' }),
+    ).toBeVisible()
+    expect(screen.getByRole('table', { name: 'Personas' })).toHaveAttribute(
+      'aria-rowcount',
+      '61',
+    )
+  })
+
+  it('keeps virtualization off for small pages, selection and remote modes', async () => {
+    const largeRows: Row[] = Array.from({ length: 60 }, (_, index) => ({
+      id: String(index + 1),
+      name: `Persona ${String(index + 1).padStart(2, '0')}`,
+      role: 'Diseño',
+    }))
+    const { rerender } = render(
+      <DataTable
+        columns={columns}
+        data={largeRows.slice(0, 10)}
+        getRowId={(row) => row.id}
+        pageSizeOptions={[60]}
+        tableLabel="Personas"
+        virtualization={{ maxHeight: 320 }}
+      />,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Mostrar todas las filas' }),
+    ).not.toBeInTheDocument()
+
+    rerender(
+      <DataTable
+        columns={columns}
+        data={largeRows}
+        getRowId={(row) => row.id}
+        pageSizeOptions={[60]}
+        rowSelection={{}}
+        tableLabel="Personas"
+        virtualization={{ maxHeight: 320 }}
+      />,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Mostrar todas las filas' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('region', { name: 'Personas: área desplazable' }),
+    ).not.toBeInTheDocument()
+
+    rerender(
+      <DataTable
+        columns={columns}
+        data={largeRows}
+        getRowId={(row) => row.id}
+        mode="server"
+        pageSizeOptions={[60]}
+        tableLabel="Personas"
+        virtualization={{ maxHeight: 320 }}
+      />,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Mostrar todas las filas' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('requires getRowId to enable row selection', () => {
     expect(() =>
       render(

@@ -202,3 +202,19 @@ test('los layouts no tienen violaciones', async ({ page }) => {
   }
   await scan(page, 'dashboard layout')
 })
+
+test('la tabla virtualizada y la vista completa no tienen violaciones', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  await page.getByRole('button', { name: 'Virtualizado', exact: true }).click()
+  await expect(
+    page.getByRole('table', { name: 'Personas (virtual)' }),
+  ).toBeVisible()
+  await scan(page, 'tabla virtualizada')
+  await page.getByRole('button', { name: 'Mostrar todas las filas' }).click()
+  await expect(
+    page.locator('#ejemplo-data-table tbody tr[data-row-id]'),
+  ).toHaveCount(100)
+  await scan(page, 'tabla virtualizada con todas las filas')
+})

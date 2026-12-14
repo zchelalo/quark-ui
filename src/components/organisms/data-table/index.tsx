@@ -10,7 +10,7 @@ import {
   useReactTable,
   type VisibilityState,
 } from '@tanstack/react-table'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/atoms/button'
 import { Paginator } from '@/components/molecules/paginator'
 import { Select } from '@/components/molecules/select'
@@ -22,6 +22,10 @@ import {
   SELECTION_COLUMN_ID,
 } from '@/components/organisms/data-table/data-table-selection'
 import { DataTableToolbar } from '@/components/organisms/data-table/data-table-toolbar'
+import {
+  MIN_VIRTUALIZED_ROWS,
+  useDataTableVirtualizer,
+} from '@/components/organisms/data-table/use-data-table-virtualizer'
 import { cx } from '@/lib/cx'
 
 export type DataTableMode = 'client' | 'server' | 'cursor'
@@ -71,6 +75,11 @@ export interface DataTableRowSelection<TData> {
   getRowLabel?: (row: TData) => string
 }
 
+export interface DataTableVirtualization {
+  estimateRowHeight?: number
+  maxHeight: number
+}
+
 export interface DataTableProps<TData> {
   columns: ColumnDef<TData, unknown>[]
   data: TData[]
@@ -93,6 +102,7 @@ export interface DataTableProps<TData> {
   toolbar?: DataTableToolbarConfig
   columnVisibility?: DataTableColumnVisibility
   rowSelection?: DataTableRowSelection<TData>
+  virtualization?: DataTableVirtualization
   pageSizeOptions?: number[]
   pageSizeLabel?: string
   loadingLabel?: string
@@ -124,6 +134,7 @@ export function DataTable<TData>({
   toolbar,
   columnVisibility,
   rowSelection,
+  virtualization,
   pageSizeOptions = [10, 25, 50],
   pageSizeLabel = 'Filas por página',
   loadingLabel = 'Actualizando…',
@@ -142,6 +153,8 @@ export function DataTable<TData>({
     useState<VisibilityState>(() => columnVisibility?.defaultValue ?? {})
   const [internalRowSelection, setInternalRowSelection] =
     useState<RowSelectionState>(() => rowSelection?.defaultValue ?? {})
+  const [showAllVirtualizedRows, setShowAllVirtualizedRows] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   if (rowSelection && !getRowId) {
     throw new Error(
@@ -249,6 +262,19 @@ export function DataTable<TData>({
   })
 
   const rows = table.getRowModel().rows
+  const virtualizationAvailable =
+    virtualization !== undefined &&
+    mode === 'client' &&
+    rowSelection === undefined &&
+    rows.length >= MIN_VIRTUALIZED_ROWS
+  const virtualizerActive = virtualizationAvailable && !showAllVirtualizedRows
+  const rowVirtualizer = useDataTableVirtualizer({
+    enabled: virtualizerActive,
+    estimateRowHeight: virtualization?.estimateRowHeight ?? 44,
+    getItemKey: (index) => rows[index]?.id ?? index,
+    rowCount: rows.length,
+    scrollRef,
+  })
   const visibleLeafColumns = table.getVisibleLeafColumns()
   const visibleDataColumnCount = visibleLeafColumns.filter(
     (column) => column.id !== SELECTION_COLUMN_ID,
@@ -312,6 +338,19 @@ export function DataTable<TData>({
       }))
     }
   }, [mode, clientPageCount, internalPagination.pageIndex])
+
+  // Reset the scroll position when the visible page, sort or filter changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on view changes.
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0
+    }
+  }, [
+    filterValue,
+    paginationState.pageIndex,
+    paginationState.pageSize,
+    sortingState,
+  ])
 
   const displayedRowCount =
     mode === 'client'
@@ -439,22 +478,55 @@ export function DataTable<TData>({
             ? { count: selectedCount, onClear: clearSelection }
             : undefined
         }
+        virtualization={
+          virtualizationAvailable
+            ? {
+                allRowsVisible: showAllVirtualizedRows,
+                onToggle: () =>
+                  setShowAllVirtualizedRows((current) => !current),
+              }
+            : undefined
+        }
       />
 
       <div
         aria-busy={loading || undefined}
+        {...(virtualizerActive
+          ? {
+              'aria-label': `${tableLabel}: área desplazable`,
+              role: 'region',
+            }
+          : {})}
         className={cx(
           styles.scroller,
           loading && rows.length > 0 && styles.isRefreshing,
+          virtualizerActive && styles.isVirtualized,
         )}
+        ref={scrollRef}
+        style={
+          virtualizerActive && virtualization
+            ? { maxHeight: virtualization.maxHeight }
+            : undefined
+        }
+        tabIndex={virtualizerActive ? 0 : undefined}
       >
-        <table aria-label={tableLabel} className={styles.table}>
+        <table
+          aria-label={tableLabel}
+          aria-rowcount={
+            virtualizerActive
+              ? table.getHeaderGroups().length + rows.length
+              : undefined
+          }
+          className={styles.table}
+        >
           <DataTableHeader table={table} />
           <DataTableBody
             columnCount={columnCount}
             emptyMessage={emptyMessage}
             initialLoading={initialLoading}
+            rowIndexOffset={table.getHeaderGroups().length + 1}
             table={table}
+            virtualizer={virtualizerActive ? rowVirtualizer : undefined}
           />
         </table>
       </div>

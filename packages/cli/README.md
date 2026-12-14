@@ -57,7 +57,7 @@ import { DataTable } from '@/components/organisms/data-table'
   `Select`.
 - Composición y feedback: `Card`, `Badge`, `StatusIndicator`, `Separator`, `Skeleton`, `Spinner`,
   `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`, `Sidebar`, `AuthLayout`, `DashboardLayout`.
-- Datos: `DataTable` con modos cliente, servidor y cursor, toolbar, visibilidad de columnas y selección por ID.
+- Datos: `DataTable` con modos cliente, servidor y cursor, toolbar, visibilidad de columnas, selección por ID y virtualización opcional.
 - Layouts: `Sidebar`, `AuthLayout` y `DashboardLayout` con slots de navegación y contenido.
 
 `Field` asocia etiqueta, ayuda, error y control mediante IDs estables y conserva

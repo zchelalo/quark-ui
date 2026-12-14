@@ -17,6 +17,11 @@ export interface DataTableToolbarSelection {
   onClear: () => void
 }
 
+export interface DataTableToolbarVirtualization {
+  allRowsVisible: boolean
+  onToggle: () => void
+}
+
 export interface DataTableToolbarProps {
   actions?: ReactNode
   columns?: DataTableToolbarColumns[]
@@ -29,6 +34,7 @@ export interface DataTableToolbarProps {
   }
   searchValue?: string
   selection?: DataTableToolbarSelection
+  virtualization?: DataTableToolbarVirtualization
 }
 
 function ColumnsIcon() {
@@ -59,14 +65,22 @@ export function DataTableToolbar({
   search,
   searchValue = '',
   selection,
+  virtualization,
 }: DataTableToolbarProps) {
   const idPrefix = useId()
   const showSearch = search !== undefined
   const showColumns = columns !== undefined && columns.length > 0
   const showSelection = selection !== undefined && selection.count > 0
+  const showVirtualization = virtualization !== undefined
   const allVisible = showColumns && columns.every((column) => column.visible)
 
-  if (!showSearch && actions == null && !showColumns && !showSelection) {
+  if (
+    !showSearch &&
+    actions == null &&
+    !showColumns &&
+    !showSelection &&
+    !showVirtualization
+  ) {
     return null
   }
 
@@ -109,6 +123,19 @@ export function DataTableToolbar({
           </div>
         ) : null}
         {actions}
+        {showVirtualization ? (
+          <Button
+            appearance="outlined"
+            onClick={virtualization.onToggle}
+            size="sm"
+            type="button"
+            variant="default"
+          >
+            {virtualization.allRowsVisible
+              ? 'Volver a la vista virtual'
+              : 'Mostrar todas las filas'}
+          </Button>
+        ) : null}
         {showColumns ? (
           <Popover
             content={

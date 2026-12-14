@@ -44,6 +44,13 @@ const cursorPeople: PersonRow[] = Array.from({ length: 15 }, (_, index) => ({
   city: cities[index % cities.length] ?? 'Bogotá',
 }))
 
+const virtualPeople: PersonRow[] = Array.from({ length: 1000 }, (_, index) => ({
+  id: `virtual-${index + 1}`,
+  name: `Persona ${String(index + 1).padStart(4, '0')}`,
+  role: roles[index % roles.length] ?? 'Producto',
+  city: cities[index % cities.length] ?? 'Bogotá',
+}))
+
 const personColumns: ColumnDef<PersonRow, unknown>[] = [
   { accessorKey: 'name', header: 'Nombre' },
   { accessorKey: 'role', header: 'Rol' },
@@ -239,12 +246,26 @@ function CursorTableExample() {
   )
 }
 
-type DataMode = 'client' | 'server' | 'cursor'
+function VirtualTableExample() {
+  return (
+    <DataTable
+      columns={personColumns}
+      data={virtualPeople}
+      getRowId={(row) => row.id}
+      pageSizeOptions={[100, 1000]}
+      tableLabel="Personas (virtual)"
+      virtualization={{ estimateRowHeight: 48, maxHeight: 320 }}
+    />
+  )
+}
+
+type DataMode = 'client' | 'server' | 'cursor' | 'virtual'
 
 const dataModes: { label: string; value: DataMode }[] = [
   { label: 'Cliente', value: 'client' },
   { label: 'Servidor', value: 'server' },
   { label: 'Cursor', value: 'cursor' },
+  { label: 'Virtualizado', value: 'virtual' },
 ]
 
 function DataExamples() {
@@ -270,8 +291,10 @@ function DataExamples() {
         <ClientTableExample />
       ) : mode === 'server' ? (
         <ServerTableExample />
-      ) : (
+      ) : mode === 'cursor' ? (
         <CursorTableExample />
+      ) : (
+        <VirtualTableExample />
       )}
     </div>
   )

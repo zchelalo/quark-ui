@@ -105,6 +105,16 @@
   scrollbar-width: thin;
 }
 
+.isVirtualized {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.isVirtualized:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .isRefreshing tbody {
   opacity: 0.65;
 }
@@ -145,6 +155,15 @@
 
 .table tbody tr:hover {
   background-color: var(--color-surface-strong);
+}
+
+.table tbody tr.virtualSpacer:hover {
+  background-color: transparent;
+}
+
+.table .virtualSpacer td {
+  border: 0;
+  padding: 0;
 }
 
 .table tbody tr:last-child td {
