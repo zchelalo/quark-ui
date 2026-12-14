@@ -23,12 +23,13 @@ pnpm dev
 ```
 
 El catálogo abre en `http://localhost:5173`; la versión publicada está en
-<https://zchelalo.github.io/quark-ui/>. Incluye un índice con una ficha por
-componente —comando, import, props y dependencias—, cambio de densidad, tema
-(claro/oscuro/sistema) y marca (base/clínica/editorial). Permite probar las
+<https://zchelalo.github.io/quark-ui/>. Incluye un explorador con árbol lateral
+para elegir componente y ver su ejemplo, comando, import, props y dependencias,
+además de cambio de densidad, tema (claro/oscuro/sistema) y marca
+(base/clínica/editorial). Permite probar las
 variantes de Button, el hover optativo, formularios con errores, contraseña y
-React Hook Form, Select simple/local/remoto, diálogo con capas, Tooltip,
-Accordion, Card, Badge, Skeleton, Spinner, tipografía y DataTable en modos
+React Hook Form, Select simple/local/remoto, MultiSelect, AutocompleteInput, DatePicker, diálogo con capas, Tooltip,
+Accordion, Tabs, Popover, ActionMenu, Breadcrumbs, RadioGroup, Switch, Alert, Toast, Avatar, EmptyState, Card, Badge, StatusIndicator, Skeleton, Spinner, tipografía y DataTable en modos
 cliente, servidor y cursor.
 
 ## Comandos
@@ -127,7 +128,7 @@ sitio de ejemplos.
 - **Formularios**: `InputText`, `InputPassword`, `TextArea`, `Checkbox`,
   `Field`, `Select`.
 - **Composición y feedback**: `Card`, `Badge`, `Separator`, `Skeleton`,
-  `Spinner`, `Tooltip`, `Dialog`, `Accordion`, `Paginator`.
+  `Spinner`, `StatusIndicator`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`.
 - **Datos**: `DataTable` con modos `client`, `server` y `cursor`; `Paginator`
   conserva ambos botones en cursor.
 

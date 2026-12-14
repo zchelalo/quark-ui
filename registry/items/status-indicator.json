@@ -1,0 +1,11 @@
+{
+  "name": "status-indicator",
+  "layer": "atoms",
+  "files": [
+    "src/components/atoms/status-indicator/index.tsx",
+    "src/components/atoms/status-indicator/status-indicator.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

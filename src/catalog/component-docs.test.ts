@@ -29,7 +29,9 @@ describe('catálogo de componentes', () => {
   })
 
   it('agrupa los componentes por capa y deriva sus comandos', () => {
-    expect(componentEntries).toHaveLength(24)
+    expect(componentEntries).toHaveLength(
+      declarations.length - themeEntries.length - sharedUtilities.length,
+    )
     expect(componentGroups.map((group) => group.layer)).toEqual([
       'atoms',
       'molecules',
@@ -37,11 +39,37 @@ describe('catálogo de componentes', () => {
     ])
 
     for (const entry of componentEntries) {
-      expect(entry.command).toMatch(
-        /^npx @chelalo\/quark-ui@\d+\.\d+\.\d+ add /,
-      )
+      if (entry.published) {
+        expect(entry.command).toMatch(/^npx @chelalo\/quark-ui@0\.2\.2 add /)
+      } else {
+        expect(entry.command).toBeNull()
+      }
       expect(entry.importPath).toBeTruthy()
       expect(entry.props.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('distingue las piezas publicadas en npm de las pendientes', () => {
+    const button = componentEntries.find((entry) => entry.name === 'button')
+    const datePicker = componentEntries.find(
+      (entry) => entry.name === 'date-picker',
+    )
+    const statusIndicator = componentEntries.find(
+      (entry) => entry.name === 'status-indicator',
+    )
+
+    expect(button?.published).toBe(true)
+    expect(button?.command).toContain('@0.2.2 add button')
+    expect(datePicker?.published).toBe(false)
+    expect(datePicker?.command).toBeNull()
+    expect(statusIndicator?.published).toBe(false)
+    expect(statusIndicator?.command).toBeNull()
+    expect(themeEntries.every((theme) => theme.published)).toBe(true)
+  })
+
+  it('enlaza cada ficha con su ejemplo directo en la galería', () => {
+    for (const entry of componentEntries) {
+      expect(entry.demo).toBe(`#ejemplo-${entry.name}`)
     }
   })
 

@@ -1,0 +1,120 @@
+.root {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.input {
+  background-color: var(--color-control-on-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--border-radius-sm);
+  box-sizing: border-box;
+  color: var(--color-foreground);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  inline-size: 100%;
+  line-height: var(--line-height-normal);
+  margin: 0;
+  min-block-size: var(--control-height-md);
+  padding-block: var(--spacing-1);
+  padding-inline: var(--spacing-3);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-md);
+  box-sizing: border-box;
+  color: var(--color-foreground);
+  display: grid;
+  gap: var(--spacing-1);
+  max-block-size: var(--floating-panel-max-height, 20rem);
+  max-inline-size: calc(100vw - 2 * var(--spacing-2));
+  overflow-y: auto;
+  padding: var(--spacing-2);
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.list {
+  display: grid;
+  gap: 1px;
+}
+
+.option {
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--border-radius-sm);
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font-family: inherit;
+  gap: 1px;
+  inline-size: 100%;
+  padding: var(--spacing-2);
+  text-align: start;
+}
+
+.option:focus-visible {
+  background-color: var(--color-surface-strong);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.option[aria-selected="true"] {
+  background-color: var(--color-surface-strong);
+}
+
+.option:hover {
+  background-color: var(--color-surface-strong);
+}
+
+.optionLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.optionDescription {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.status {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-sm);
+  margin: 0;
+  padding: var(--spacing-2);
+}
+
+.status p {
+  margin: 0 0 var(--spacing-2);
+}
+
+.retry {
+  background-color: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-foreground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-1) var(--spacing-2);
+}
+
+.retry:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

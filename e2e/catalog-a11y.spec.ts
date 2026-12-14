@@ -32,8 +32,34 @@ test('la portada no tiene violaciones WCAG A/AA', async ({ page }) => {
   await scan(page, 'portada')
 })
 
+test('la instalación, las preferencias y el menú móvil no tienen violaciones', async ({
+  page,
+}) => {
+  await page.goto('/#instalacion')
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Empieza en tu proyecto' }),
+  ).toBeVisible()
+  await scan(page, 'instalación')
+
+  await page.getByRole('button', { name: 'Preferencias' }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Preferencias del catálogo' }),
+  ).toBeVisible()
+  await scan(page, 'preferencias abiertas')
+  await page.keyboard.press('Escape')
+
+  const width = page.viewportSize()?.width ?? 1440
+  if (width < 900) {
+    await page.getByRole('button', { name: 'Menú' }).click()
+    await expect(
+      page.getByRole('dialog', { name: 'Navegación del catálogo' }),
+    ).toBeVisible()
+    await scan(page, 'menú móvil abierto')
+  }
+})
+
 test('el formulario con errores no tiene violaciones', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(page.getByText('Escribe tu nombre.')).toBeVisible()
   await scan(page, 'formulario con errores')
@@ -48,36 +74,103 @@ test('la tabla no tiene violaciones', async ({ page }) => {
 })
 
 test('las marcas y temas no tienen violaciones', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
+  await page.getByRole('button', { name: 'Preferencias' }).click()
+  const preferences = page.getByRole('dialog', {
+    name: 'Preferencias del catálogo',
+  })
+  await expect(preferences).toBeVisible()
 
   for (const brand of ['Base', 'Clínica', 'Editorial']) {
-    await page.getByRole('button', { exact: true, name: brand }).click()
+    await preferences.getByRole('button', { exact: true, name: brand }).click()
 
     for (const theme of ['Claro', 'Oscuro']) {
-      await page.getByRole('button', { exact: true, name: theme }).click()
+      await preferences
+        .getByRole('button', { exact: true, name: theme })
+        .click()
       await page.waitForTimeout(200)
       await scan(page, `${brand} · ${theme}`)
     }
   }
+  await page.keyboard.press('Escape')
 })
 
 test('la ficha abierta y la densidad compacta no tienen violaciones', async ({
   page,
 }) => {
   await page.goto('/#componente-button')
-  await page.getByRole('button', { name: 'Compacta' }).click()
-  await page.locator('#componente-button summary').click()
-  await expect(page.locator('#componente-button details')).toHaveAttribute(
-    'open',
-    '',
-  )
+  await page.getByRole('button', { name: 'Preferencias' }).click()
+  const preferences = page.getByRole('dialog', {
+    name: 'Preferencias del catálogo',
+  })
+  await preferences.getByRole('button', { name: 'Compacta' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#componente-button h3')).toBeVisible()
   await scan(page, 'ficha abierta')
+
+  await page.goto('/#componente-status-indicator')
+  await expect(page.locator('#componente-status-indicator h3')).toBeVisible()
+  await scan(page, 'ficha de estado')
+})
+
+test('el popover abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/#ejemplos')
+  await page.getByRole('button', { name: 'Abrir popover' }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Acciones del proyecto' }),
+  ).toBeVisible()
+  await scan(page, 'popover abierto')
+})
+
+test('el menú de acciones abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/#ejemplos')
+  await page.getByRole('button', { name: 'Acciones del proyecto' }).click()
+  await expect(
+    page.getByRole('menu', { name: 'Acciones del proyecto demo' }),
+  ).toBeVisible()
+  await scan(page, 'menú de acciones')
+})
+
+test('el toast abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/#ejemplos')
+  await page.getByRole('button', { name: 'Mostrar toast' }).click()
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Los cambios del perfil se guardaron.' }),
+  ).toBeVisible()
+  await scan(page, 'toast abierto')
+})
+
+test('el multi select abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/#ejemplos')
+  await page.getByRole('button', { name: /^Habilidades:/ }).click()
+  await expect(page.getByRole('listbox', { name: 'Habilidades' })).toBeVisible()
+  await scan(page, 'multi select abierto')
+})
+
+test('el autocomplete abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/#ejemplos')
+  await page.getByRole('combobox', { name: 'Destino de ejemplo' }).fill('med')
+  await expect(
+    page.getByRole('listbox', { name: 'Destino de ejemplo' }),
+  ).toBeVisible()
+  await scan(page, 'autocomplete abierto')
+})
+
+test('el date picker abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/#ejemplos')
+  await page.getByRole('button', { name: /^Fecha de entrega:/ }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Fecha de entrega' }),
+  ).toBeVisible()
+  await scan(page, 'date picker abierto')
 })
 
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
   await page.getByRole('button', { name: 'Abrir diálogo' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()

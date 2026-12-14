@@ -1,4 +1,7 @@
-import cliPackage from '../../packages/cli/package.json'
+import {
+  isPublishedItem,
+  publishedInstallCommand,
+} from '@/catalog/published-items'
 
 interface Declaration {
   name: string
@@ -23,7 +26,8 @@ interface ComponentDoc {
 export interface ComponentEntry extends ComponentDoc {
   layer: string
   importPath: string
-  command: string
+  command: string | null
+  published: boolean
   localDependencies: string[]
   npmDependencies: { name: string; version: string }[]
 }
@@ -32,7 +36,8 @@ export interface ThemeEntry {
   name: string
   title: string
   description: string
-  command: string
+  command: string | null
+  published: boolean
   importPath: string
 }
 
@@ -218,6 +223,140 @@ const docs: ComponentDoc[] = [
     notes: 'Conserva htmlFor, aria-describedby y aria-invalid del consumidor.',
   },
   {
+    name: 'radio-group',
+    exportName: 'RadioGroup',
+    description:
+      'Grupo de radios nativos con etiqueta, descripciones y orientación configurable.',
+    demo: '#formularios',
+    demoLabel: 'Probar el grupo',
+    props: [
+      'label',
+      'name',
+      'value',
+      'defaultValue',
+      'onValueChange',
+      'orientation',
+      'disabled',
+      'RadioGroupItem',
+    ],
+    variants: 'vertical · horizontal',
+    tokens: '--color-primary, --color-border-strong, --color-focus',
+    notes:
+      'RadioGroupItem conserva el nombre accesible y asocia la descripción con aria-describedby.',
+  },
+  {
+    name: 'switch',
+    exportName: 'Switch',
+    description:
+      'Interruptor nativo con etiqueta, descripción y estado controlado o autónomo.',
+    demo: '#formularios',
+    demoLabel: 'Probar el interruptor',
+    props: [
+      'label',
+      'description',
+      'checked',
+      'defaultChecked',
+      'onCheckedChange',
+      'disabled',
+      'name',
+    ],
+    tokens: '--color-primary, --color-border-strong, --color-focus',
+    notes:
+      'Usa un checkbox nativo con role="switch"; el teclado y el envío de formularios son los del control original.',
+  },
+  {
+    name: 'alert',
+    exportName: 'Alert',
+    description:
+      'Mensaje contextual con variantes, icono, acciones y cierre opcional.',
+    demo: '#composicion',
+    demoLabel: 'Ver alertas',
+    props: [
+      'variant',
+      'title',
+      'children',
+      'actions',
+      'icon',
+      'dismissible',
+      'onDismiss',
+      'role',
+    ],
+    variants: 'info · success · warning · danger',
+    tokens: '--color-*-soft, --color-*, --border-radius-md',
+    notes:
+      'Usa role="status" por defecto; cambia a role="alert" solo cuando el mensaje deba interrumpir.',
+  },
+  {
+    name: 'toast',
+    exportName: 'Toast',
+    description:
+      'Notificación transitoria con cierre manual, acción y pausa al interactuar.',
+    demo: '#composicion',
+    demoLabel: 'Probar el toast',
+    props: [
+      'open',
+      'onOpenChange',
+      'title',
+      'description',
+      'variant',
+      'placement',
+      'duration',
+      'action',
+      'portalContainer',
+    ],
+    variants: 'info · success · warning · danger · cuatro posiciones',
+    tokens: '--color-*, --shadow-md, --z-index-toast',
+    notes:
+      'Se anuncia con role="status"; placement acepta top-start, top-end, bottom-start y bottom-end. Duración 0 lo deja abierto y el temporizador se pausa con puntero o foco.',
+  },
+  {
+    name: 'avatar',
+    exportName: 'Avatar',
+    description:
+      'Avatar con imagen, iniciales de respaldo, tamaños y forma configurable.',
+    demo: '#composicion',
+    demoLabel: 'Ver avatares',
+    props: ['name', 'src', 'alt', 'fallback', 'size', 'shape'],
+    variants: 'sm · md · lg · circle · square',
+    tokens: '--color-surface-strong, --color-foreground, --border-radius-full',
+    notes:
+      'Si la imagen falla, muestra las iniciales con un nombre accesible; nunca deja un hueco sin etiqueta.',
+  },
+  {
+    name: 'empty-state',
+    exportName: 'EmptyState',
+    description:
+      'Estado vacío con icono, título, descripción y una acción opcional.',
+    demo: '#composicion',
+    demoLabel: 'Ver el estado vacío',
+    props: [
+      'title',
+      'description',
+      'icon',
+      'action',
+      'headingLevel',
+      'compact',
+    ],
+    variants: 'h2 · h3 · h4 · compact',
+    tokens: '--color-border-strong, --color-surface, --color-muted-foreground',
+    notes:
+      'El título conserva una jerarquía real; el icono por defecto es decorativo y puede sustituirse o ocultarse.',
+  },
+  {
+    name: 'status-indicator',
+    exportName: 'StatusIndicator',
+    description:
+      'Indicador compacto de estado con punto de color y etiqueta accesible.',
+    demo: '#composicion',
+    demoLabel: 'Ver estados',
+    props: ['label', 'tone', 'dotOnly'],
+    variants: 'tone: neutral, info, success, warning, danger · dotOnly',
+    tokens:
+      '--color-muted-foreground, --color-primary, --color-success, --color-warning, --color-danger',
+    notes:
+      'No usa role="status": comunica un estado pasivo. Con dotOnly la etiqueta sigue disponible para tecnologías de asistencia.',
+  },
+  {
     name: 'badge',
     exportName: 'Badge',
     description: 'Etiqueta compacta para estados y categorías.',
@@ -271,6 +410,63 @@ const docs: ComponentDoc[] = [
     notes: 'Se asocia con aria-describedby; no sustituye el nombre del botón.',
   },
   {
+    name: 'popover',
+    exportName: 'Popover',
+    description:
+      'Panel flotante interactivo con foco inicial, cierre externo y Escape.',
+    demo: '#interacciones',
+    demoLabel: 'Probar el popover',
+    props: [
+      'children',
+      'content',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'placement',
+      'label',
+      'portalContainer',
+    ],
+    variants: 'above · below',
+    tokens: '--color-surface, --shadow-md, --z-index-dropdown',
+    notes:
+      'No es modal; Escape cierra solo el popover y devuelve el foco al disparador.',
+  },
+  {
+    name: 'action-menu',
+    exportName: 'ActionMenu',
+    description:
+      'Menú de acciones con foco inicial, flechas, Escape y cierre externo.',
+    demo: '#interacciones',
+    demoLabel: 'Probar el menú',
+    props: [
+      'children',
+      'items',
+      'label',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'placement',
+      'portalContainer',
+    ],
+    variants: 'above · below · danger · disabled',
+    tokens: '--color-surface, --color-danger, --z-index-dropdown',
+    notes:
+      'El disparador declara aria-haspopup="menu"; cada acción es un menuitem real.',
+  },
+  {
+    name: 'breadcrumbs',
+    exportName: 'Breadcrumbs',
+    description:
+      'Ruta de navegación con enlaces, separadores decorativos y página actual.',
+    demo: '#navegacion',
+    demoLabel: 'Ver la ruta',
+    props: ['items', 'label', 'className'],
+    variants: 'enlaces intermedios · página actual enlazada o texto',
+    tokens: '--color-link, --color-muted-foreground, --color-focus',
+    notes:
+      'El último elemento recibe aria-current="page"; los separadores quedan ocultos a tecnologías de asistencia.',
+  },
+  {
     name: 'dialog',
     exportName: 'Dialog',
     description:
@@ -306,6 +502,28 @@ const docs: ComponentDoc[] = [
     notes: 'Anima grid y padding; respeta prefers-reduced-motion.',
   },
   {
+    name: 'tabs',
+    exportName: 'Tabs',
+    description:
+      'Pestañas con activación automática o manual, panel asociado y navegación por teclado.',
+    demo: '#interacciones',
+    demoLabel: 'Probar Tabs',
+    props: [
+      'value',
+      'defaultValue',
+      'onValueChange',
+      'orientation',
+      'activationMode',
+      'TabsList',
+      'TabsTrigger',
+      'TabsContent',
+    ],
+    variants: 'horizontal · vertical · automatic · manual',
+    tokens: '--color-border, --color-primary, --color-focus',
+    notes:
+      'Solo un trigger entra en el orden de Tab; los paneles inactivos quedan ocultos.',
+  },
+  {
     name: 'select',
     exportName: 'Select',
     description:
@@ -328,6 +546,79 @@ const docs: ComponentDoc[] = [
       'searchMode: none, local, remote · listPosition: auto, above, below',
     tokens: '--color-surface, --z-index-dropdown',
     notes: 'No captura las teclas de edición del campo de búsqueda.',
+  },
+  {
+    name: 'multi-select',
+    exportName: 'MultiSelect',
+    description:
+      'Selección múltiple con etiquetas, búsqueda local y lista accesible multiselección.',
+    demo: '#formularios',
+    demoLabel: 'Probar MultiSelect',
+    props: [
+      'label',
+      'options',
+      'value',
+      'defaultValue',
+      'onChange',
+      'searchMode',
+      'searchBy',
+      'name',
+      'disabled',
+      'portalContainer',
+    ],
+    variants: 'none · local · búsqueda por etiqueta, valor o ambos',
+    tokens:
+      '--color-control-on-surface, --color-primary-soft, --z-index-dropdown',
+    notes:
+      'Las etiquetas se quitan con botones propios; el listbox declara aria-multiselectable.',
+  },
+  {
+    name: 'autocomplete-input',
+    exportName: 'AutocompleteInput',
+    description:
+      'Entrada de texto con sugerencias locales o remotas, teclado y estados de carga.',
+    demo: '#formularios',
+    demoLabel: 'Probar Autocomplete',
+    props: [
+      'label',
+      'options',
+      'value',
+      'defaultValue',
+      'onValueChange',
+      'onSelect',
+      'mode',
+      'isLoading',
+      'errorMessage',
+      'onRetry',
+      'name',
+    ],
+    variants: 'local · remote · loading · error',
+    tokens: '--color-control-on-surface, --color-surface, --z-index-dropdown',
+    notes:
+      'El texto es libre; elegir una sugerencia actualiza el valor con su etiqueta y emite onSelect.',
+  },
+  {
+    name: 'date-picker',
+    exportName: 'DatePicker',
+    description:
+      'Calendario con fecha seleccionada, límites y encabezado de mes y año configurable.',
+    demo: '#formularios',
+    demoLabel: 'Abrir DatePicker',
+    props: [
+      'label',
+      'value',
+      'defaultValue',
+      'onChange',
+      'min',
+      'max',
+      'dropdowns',
+      'locale',
+      'name',
+    ],
+    variants: 'both · month · year · none',
+    tokens: '--color-primary, --color-surface, --z-index-dropdown',
+    notes:
+      'Navegar por meses no cambia la fecha elegida; el calendario usa el Select compartido para mes y año.',
   },
   {
     name: 'paginator',
@@ -426,9 +717,11 @@ export const componentEntries: ComponentEntry[] = docs.map((doc) => {
   const dependencies = dependenciesFor(doc.name)
   return {
     ...doc,
+    demo: `#ejemplo-${doc.name}`,
     layer: declaration?.layer ?? 'atoms',
     importPath: declaration ? importPathFor(declaration) : '',
-    command: `npx ${cliPackage.name}@${cliPackage.version} add ${doc.name}`,
+    command: publishedInstallCommand(doc.name),
+    published: isPublishedItem(doc.name),
     localDependencies: dependencies.local,
     npmDependencies: [...dependencies.npm.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
@@ -450,7 +743,8 @@ export const themeEntries: ThemeEntry[] = [
     title: 'Tema clínico',
     description:
       'Ajusta color, radio y tipografía para productos de salud y servicios.',
-    command: `npx ${cliPackage.name}@${cliPackage.version} add theme-clinical`,
+    command: publishedInstallCommand('theme-clinical'),
+    published: isPublishedItem('theme-clinical'),
     importPath: '@/app/themes/clinical.css',
   },
   {
@@ -458,7 +752,8 @@ export const themeEntries: ThemeEntry[] = [
     title: 'Tema editorial',
     description:
       'Una marca cálida y de alto contraste para publicaciones y contenido.',
-    command: `npx ${cliPackage.name}@${cliPackage.version} add theme-editorial`,
+    command: publishedInstallCommand('theme-editorial'),
+    published: isPublishedItem('theme-editorial'),
     importPath: '@/app/themes/editorial.css',
   },
 ]

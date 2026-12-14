@@ -1,0 +1,12 @@
+{
+  "name": "tabs",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/tabs/index.tsx",
+    "src/components/molecules/tabs/tabs-context.ts",
+    "src/components/molecules/tabs/tabs.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

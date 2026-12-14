@@ -1,0 +1,11 @@
+{
+  "name": "breadcrumbs",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/breadcrumbs/index.tsx",
+    "src/components/molecules/breadcrumbs/breadcrumbs.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

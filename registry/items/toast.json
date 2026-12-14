@@ -1,0 +1,11 @@
+{
+  "name": "toast",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/toast/index.tsx",
+    "src/components/molecules/toast/toast.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["overlay-layer"],
+  "dependencies": {}
+}

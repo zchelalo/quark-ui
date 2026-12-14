@@ -1,0 +1,12 @@
+{
+  "name": "radio-group",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/radio-group/index.tsx",
+    "src/components/molecules/radio-group/radio-group-context.ts",
+    "src/components/molecules/radio-group/radio-group.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

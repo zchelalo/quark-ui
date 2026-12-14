@@ -1,0 +1,60 @@
+.root {
+  align-items: center;
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--border-radius-lg);
+  color: var(--color-foreground);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-8) var(--spacing-4);
+  text-align: center;
+}
+
+.root[data-compact="true"] {
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+}
+
+.iconHost {
+  align-items: center;
+  background-color: var(--color-surface-strong);
+  border-radius: var(--border-radius-full);
+  color: var(--color-foreground);
+  display: inline-flex;
+  block-size: 3rem;
+  inline-size: 3rem;
+  justify-content: center;
+}
+
+.iconHost svg {
+  block-size: 1.5rem;
+  inline-size: 1.5rem;
+}
+
+.root[data-compact="true"] .iconHost {
+  block-size: 2.25rem;
+  inline-size: 2.25rem;
+}
+
+.root[data-compact="true"] .iconHost svg {
+  block-size: 1.125rem;
+  inline-size: 1.125rem;
+}
+
+.title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  margin: 0;
+}
+
+.description {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-sm);
+  margin: 0;
+  max-inline-size: 42ch;
+}
+
+.action {
+  margin-block-start: var(--spacing-1);
+}

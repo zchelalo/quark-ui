@@ -1,0 +1,48 @@
+.root {
+  --status-indicator-color: var(--color-muted-foreground);
+  align-items: center;
+  color: var(--color-foreground);
+  display: inline-flex;
+  font-size: var(--font-size-sm);
+  gap: var(--spacing-2);
+  line-height: var(--line-height-normal);
+  min-inline-size: 0;
+  position: relative;
+}
+
+.dot {
+  background-color: var(--status-indicator-color);
+  border-radius: var(--border-radius-full);
+  block-size: 0.5rem;
+  flex: none;
+  inline-size: 0.5rem;
+}
+
+.label {
+  overflow-wrap: anywhere;
+}
+
+.labelHidden {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+.root[data-tone="info"] {
+  --status-indicator-color: var(--color-primary);
+}
+
+.root[data-tone="success"] {
+  --status-indicator-color: var(--color-success);
+}
+
+.root[data-tone="warning"] {
+  --status-indicator-color: var(--color-warning);
+}
+
+.root[data-tone="danger"] {
+  --status-indicator-color: var(--color-danger);
+}

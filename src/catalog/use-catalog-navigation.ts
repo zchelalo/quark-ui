@@ -1,31 +1,40 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useState } from 'react'
+import { type CatalogRoute, parseCatalogHash } from './catalog-view'
 
 const HEADER_OFFSET_VAR = '--catalog-header-offset'
 const LANDING_GAP = 8
+let navigationSequence = 0
 
-function decodeHash(hash: string): string | null {
-  if (!hash.startsWith('#') || hash.length < 2) {
-    return null
-  }
-  try {
-    return decodeURIComponent(hash.slice(1))
-  } catch {
-    return null
+function nextNavigationId(): number {
+  navigationSequence += 1
+  return navigationSequence
+}
+
+function readRoute(
+  currentView: CatalogRoute['view'],
+  fallbackToView = false,
+): CatalogRoute {
+  const parsed = parseCatalogHash(window.location.hash, currentView)
+  return {
+    view: parsed.view,
+    targetId: parsed.targetId ?? (fallbackToView ? parsed.view : null),
+    navigationId: nextNavigationId(),
   }
 }
 
 function headingFor(target: HTMLElement): HTMLElement {
-  if (target.matches('h1, h2, h3, h4, h5, h6')) {
+  if (target.matches('h1, h2, h3, h4, h5, h6') || target.id === 'contenido') {
     return target
   }
   return target.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6') ?? target
 }
 
-export function useCatalogNavigation(): void {
+export function useCatalogNavigation(): CatalogRoute {
+  const [route, setRoute] = useState<CatalogRoute>(() => readRoute('inicio'))
+
   useLayoutEffect(() => {
     const header = document.querySelector<HTMLElement>('header')
     const root = document.documentElement
-
     const updateOffset = () => {
       root.style.setProperty(
         HEADER_OFFSET_VAR,
@@ -38,19 +47,28 @@ export function useCatalogNavigation(): void {
     if (header === null || typeof ResizeObserver === 'undefined') {
       return
     }
-
     const observer = new ResizeObserver(updateOffset)
     observer.observe(header)
     return () => observer.disconnect()
   }, [])
 
   useLayoutEffect(() => {
-    const id = decodeHash(window.location.hash)
-    if (id === null) {
+    const onHashChange = () => {
+      setRoute((current) => readRoute(current.view, true))
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  useLayoutEffect(() => {
+    const id = route.targetId
+    if (id === null || !route.navigationId) {
       return
     }
-
-    const target = document.getElementById(id)
+    let target = document.getElementById(id)
+    if (target === null && id.startsWith('ejemplo-')) {
+      target = document.getElementById('ejemplos')
+    }
     if (target === null) {
       return
     }
@@ -65,5 +83,7 @@ export function useCatalogNavigation(): void {
       heading.setAttribute('tabindex', '-1')
     }
     heading.focus({ preventScroll: true })
-  }, [])
+  }, [route.navigationId, route.targetId])
+
+  return route
 }

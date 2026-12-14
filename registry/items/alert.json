@@ -1,0 +1,11 @@
+{
+  "name": "alert",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/alert/index.tsx",
+    "src/components/molecules/alert/alert.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}

@@ -1,0 +1,11 @@
+{
+  "name": "action-menu",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/action-menu/index.tsx",
+    "src/components/molecules/action-menu/action-menu.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["floating-panel", "overlay-layer"],
+  "dependencies": {}
+}

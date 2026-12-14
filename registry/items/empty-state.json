@@ -1,0 +1,11 @@
+{
+  "name": "empty-state",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/empty-state/index.tsx",
+    "src/components/molecules/empty-state/empty-state.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": [],
+  "dependencies": {}
+}
