@@ -1,0 +1,11 @@
+{
+  "name": "multi-select",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/multi-select/index.tsx",
+    "src/components/molecules/multi-select/multi-select.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["floating-panel", "overlay-layer"],
+  "dependencies": {}
+}
