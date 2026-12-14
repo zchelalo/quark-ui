@@ -158,6 +158,20 @@ test('alert muestra estados y se puede cerrar', async ({ page }) => {
   await expect(warning).not.toBeVisible()
 })
 
+test('toast aparece, ofrece una acción y se cierra', async ({ page }) => {
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'Mostrar notificación' }).click()
+  const toast = page
+    .getByRole('status')
+    .filter({ hasText: 'Los cambios del perfil se guardaron.' })
+  await expect(toast).toBeVisible()
+  await expect(toast.getByRole('button', { name: 'Deshacer' })).toBeVisible()
+
+  await toast.getByRole('button', { name: 'Cerrar notificación' }).click()
+  await expect(toast).not.toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 

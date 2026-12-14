@@ -56,7 +56,7 @@ import { DataTable } from '@/components/organisms/data-table'
 - Formularios: `InputText`, `InputPassword`, `TextArea`, `Checkbox`, `Field`,
   `Select`.
 - Composición y feedback: `Card`, `Badge`, `Separator`, `Skeleton`, `Spinner`,
-  `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `Alert`, `Paginator`.
+  `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `Alert`, `Toast`, `Paginator`.
 - Datos: `DataTable` con modos cliente, servidor y cursor.
 
 `Field` asocia etiqueta, ayuda, error y control mediante IDs estables y conserva

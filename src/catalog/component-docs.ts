@@ -282,6 +282,28 @@ const docs: ComponentDoc[] = [
       'Usa role="status" por defecto; cambia a role="alert" solo cuando el mensaje deba interrumpir.',
   },
   {
+    name: 'toast',
+    exportName: 'Toast',
+    description:
+      'Notificación transitoria con cierre manual, acción y pausa al interactuar.',
+    demo: '#composicion',
+    demoLabel: 'Probar el toast',
+    props: [
+      'open',
+      'onOpenChange',
+      'title',
+      'description',
+      'variant',
+      'duration',
+      'action',
+      'portalContainer',
+    ],
+    variants: 'info · success · warning · danger',
+    tokens: '--color-*, --shadow-md, --z-index-toast',
+    notes:
+      'Se anuncia con role="status"; duración 0 lo deja abierto y el temporizador se pausa con puntero o foco.',
+  },
+  {
     name: 'badge',
     exportName: 'Badge',
     description: 'Etiqueta compacta para estados y categorías.',

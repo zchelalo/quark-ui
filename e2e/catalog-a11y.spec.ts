@@ -92,6 +92,17 @@ test('el menú de acciones abierto no tiene violaciones', async ({ page }) => {
   await scan(page, 'menú de acciones')
 })
 
+test('el toast abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mostrar notificación' }).click()
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Los cambios del perfil se guardaron.' }),
+  ).toBeVisible()
+  await scan(page, 'toast abierto')
+})
+
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {

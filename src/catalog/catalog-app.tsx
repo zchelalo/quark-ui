@@ -39,6 +39,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/molecules/tabs'
+import { Toast } from '@/components/molecules/toast'
 import { Tooltip } from '@/components/molecules/tooltip'
 import { DataTable } from '@/components/organisms/data-table'
 import cliPackage from '../../packages/cli/package.json'
@@ -494,6 +495,28 @@ function ActionMenuExample() {
       <p aria-live="polite" className={styles.inlineStatus}>
         {selected ? `Acción elegida: ${selected}.` : 'Sin acción elegida.'}
       </p>
+    </div>
+  )
+}
+
+function ToastExample() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className={styles.fill}>
+      <Button onClick={() => setOpen(true)}>Mostrar notificación</Button>
+      <Toast
+        action={
+          <Button onClick={() => setOpen(false)} size="sm" variant="secondary">
+            Deshacer
+          </Button>
+        }
+        description="Los cambios del perfil se guardaron."
+        duration={5000}
+        onOpenChange={setOpen}
+        open={open}
+        title="Cambios guardados"
+      />
     </div>
   )
 }
@@ -1844,6 +1867,27 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                   La actualización se detuvo para no sobrescribir tus cambios.
                 </Alert>
               </FlexBox>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>Toast</h3>
+                    <p className={styles.cardHint}>
+                      Cierre manual y temporizador
+                    </p>
+                  </div>
+                  <Badge variant="primary">Transitorio</Badge>
+                </FlexBox>
+              }
+            >
+              <ToastExample />
             </Card>
           </div>
         </section>
