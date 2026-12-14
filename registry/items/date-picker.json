@@ -1,0 +1,13 @@
+{
+  "name": "date-picker",
+  "layer": "molecules",
+  "files": [
+    "src/components/molecules/date-picker/index.tsx",
+    "src/components/molecules/date-picker/calendar.tsx",
+    "src/components/molecules/date-picker/date-utils.ts",
+    "src/components/molecules/date-picker/date-picker.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["select", "floating-panel", "overlay-layer"],
+  "dependencies": {}
+}
