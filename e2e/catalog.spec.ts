@@ -172,6 +172,20 @@ test('toast aparece, ofrece una acción y se cierra', async ({ page }) => {
   await expect(toast).not.toBeVisible()
 })
 
+test('avatar muestra iniciales, tamaños y forma', async ({ page }) => {
+  await page.goto('/')
+
+  const ada = page.getByRole('img', { name: 'Ada Lovelace' })
+  await expect(ada).toBeVisible()
+  await expect(ada).toHaveText('AL')
+
+  const square = page
+    .getByRole('img', { name: 'Equipo de diseño' })
+    .locator('..')
+  await expect(square).toHaveAttribute('data-size', 'lg')
+  await expect(square).toHaveAttribute('data-shape', 'square')
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 

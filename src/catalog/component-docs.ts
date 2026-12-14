@@ -304,6 +304,19 @@ const docs: ComponentDoc[] = [
       'Se anuncia con role="status"; duración 0 lo deja abierto y el temporizador se pausa con puntero o foco.',
   },
   {
+    name: 'avatar',
+    exportName: 'Avatar',
+    description:
+      'Avatar con imagen, iniciales de respaldo, tamaños y forma configurable.',
+    demo: '#composicion',
+    demoLabel: 'Ver avatares',
+    props: ['name', 'src', 'alt', 'fallback', 'size', 'shape'],
+    variants: 'sm · md · lg · circle · square',
+    tokens: '--color-surface-strong, --color-foreground, --border-radius-full',
+    notes:
+      'Si la imagen falla, muestra las iniciales con un nombre accesible; nunca deja un hueco sin etiqueta.',
+  },
+  {
     name: 'badge',
     exportName: 'Badge',
     description: 'Etiqueta compacta para estados y categorías.',

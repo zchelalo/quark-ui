@@ -23,6 +23,7 @@ import {
 } from '@/components/molecules/accordion'
 import { ActionMenu } from '@/components/molecules/action-menu'
 import { Alert } from '@/components/molecules/alert'
+import { Avatar } from '@/components/molecules/avatar'
 import { Badge } from '@/components/molecules/badge'
 import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
 import { Card } from '@/components/molecules/card'
@@ -1888,6 +1889,32 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               }
             >
               <ToastExample />
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>Avatar</h3>
+                    <p className={styles.cardHint}>
+                      Imagen, iniciales y tamaños
+                    </p>
+                  </div>
+                  <Badge variant="secondary">Identidad</Badge>
+                </FlexBox>
+              }
+            >
+              <FlexBox alignItems="center" gap={3} wrap="wrap">
+                <Avatar name="Ada Lovelace" size="sm" />
+                <Avatar name="Grace Hopper" size="md" />
+                <Avatar name="Katherine Johnson" size="lg" />
+                <Avatar name="Equipo de diseño" shape="square" size="lg" />
+              </FlexBox>
             </Card>
           </div>
         </section>
