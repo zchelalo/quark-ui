@@ -4,8 +4,6 @@ import styles from '@/catalog/catalog.module.css'
 import { ComponentExampleCard } from '@/catalog/examples/component-example-card'
 import { ExampleCardHeader } from '@/catalog/examples/example-card-header'
 import { Button } from '@/components/atoms/button'
-import { FlexBox } from '@/components/atoms/flex-box'
-import { InputText } from '@/components/atoms/input-text'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { DataTable } from '@/components/organisms/data-table'
@@ -59,7 +57,6 @@ function normalizeSearch(value: string): string {
 
 function ClientTableExample() {
   const [rows, setRows] = useState(clientPeople)
-  const [filter, setFilter] = useState('')
   const columns = useMemo<ColumnDef<PersonRow, unknown>[]>(
     () => [
       ...personColumns,
@@ -88,19 +85,25 @@ function ClientTableExample() {
 
   return (
     <div className={styles.tableDemo}>
-      <InputText
-        aria-label="Filtrar personas"
-        onChange={(event) => setFilter(event.target.value)}
-        placeholder="Filtrar por nombre, rol o ciudad…"
-        value={filter}
-      />
       <DataTable
+        columnVisibility={{
+          columns: [
+            { id: 'name', label: 'Nombre' },
+            { id: 'role', label: 'Rol' },
+            { id: 'city', label: 'Ciudad' },
+          ],
+        }}
         columns={columns}
         data={rows}
         emptyMessage="No quedan personas."
         getRowId={(row) => row.id}
-        globalFilter={filter}
         tableLabel="Personas (cliente)"
+        toolbar={{
+          search: {
+            label: 'Filtrar personas',
+            placeholder: 'Filtrar por nombre, rol o ciudad…',
+          },
+        }}
       />
     </div>
   )
@@ -145,32 +148,18 @@ function ServerTableExample() {
 
   return (
     <div className={styles.tableDemo}>
-      <FlexBox alignItems="center" gap={2} wrap="wrap">
-        <InputText
-          aria-label="Buscar en servidor"
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setPageIndex(0)
-          }}
-          placeholder="Buscar en el conjunto remoto…"
-          value={query}
-        />
-        <Button
-          appearance="outlined"
-          onClick={() => setHasError(true)}
-          size="sm"
-          variant="danger"
-        >
-          Simular error
-        </Button>
-      </FlexBox>
       <DataTable
         columns={personColumns}
         data={pageRows}
         errorMessage={
           hasError ? 'No se pudo cargar esta página del servidor.' : undefined
         }
+        globalFilter={query}
         mode="server"
+        onGlobalFilterChange={(value) => {
+          setQuery(value)
+          setPageIndex(0)
+        }}
         onRetry={() => setHasError(false)}
         onSortingChange={handleSortingChange}
         pageCount={pageCount}
@@ -186,6 +175,22 @@ function ServerTableExample() {
         rowCount={sortedRows.length}
         sorting={sorting}
         tableLabel="Personas (servidor)"
+        toolbar={{
+          actions: (
+            <Button
+              appearance="outlined"
+              onClick={() => setHasError(true)}
+              size="sm"
+              variant="danger"
+            >
+              Simular error
+            </Button>
+          ),
+          search: {
+            label: 'Buscar en servidor',
+            placeholder: 'Buscar en el conjunto remoto…',
+          },
+        }}
       />
     </div>
   )

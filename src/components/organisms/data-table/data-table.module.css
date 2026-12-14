@@ -18,6 +18,71 @@
   padding: var(--spacing-2) var(--spacing-3);
 }
 
+.toolbar {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  justify-content: space-between;
+  min-inline-size: 0;
+}
+
+.toolbarSearch {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.toolbarActions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-inline-start: auto;
+}
+
+.columnIcon {
+  block-size: 1rem;
+  inline-size: 1rem;
+}
+
+.columnsPanel {
+  display: grid;
+  gap: var(--spacing-3);
+  min-inline-size: 11rem;
+}
+
+.columnsFieldset {
+  border: 0;
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.columnsLegend {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+  margin-block-end: var(--spacing-1);
+  padding: 0;
+  text-transform: uppercase;
+}
+
+.columnOption {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: var(--font-size-sm);
+  gap: var(--spacing-2);
+}
+
+.columnOption:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .scroller {
   border-block: 1px solid var(--color-border);
   inline-size: 100%;

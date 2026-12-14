@@ -21,6 +21,7 @@ interface ComponentDoc {
   variants?: string
   tokens?: string
   notes?: string
+  installNote?: string
 }
 
 export interface ComponentEntry extends ComponentDoc {
@@ -658,10 +659,18 @@ const docs: ComponentDoc[] = [
       'onRetry',
       'pagination',
       'cursor',
+      'toolbar',
+      'columnVisibility',
+      'globalFilter',
+      'onGlobalFilterChange',
+      'sorting',
     ],
     variants: 'mode: client, server, cursor',
     tokens: '--color-surface, --color-border',
-    notes: 'Usa tabla semántica, aria-sort y scroll horizontal contenido.',
+    notes:
+      'Usa tabla semántica, aria-sort y scroll horizontal contenido. La toolbar admite búsqueda y acciones; la visibilidad de columnas solo afecta la presentación.',
+    installNote:
+      'El comando publicado instala la tabla base de 0.2.2; toolbar y visibilidad de columnas se incluirán en la próxima publicación.',
   },
 ]
 

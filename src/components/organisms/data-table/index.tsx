@@ -1,6 +1,5 @@
 import {
   type ColumnDef,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
@@ -8,13 +7,16 @@ import {
   type OnChangeFn,
   type SortingState,
   useReactTable,
+  type VisibilityState,
 } from '@tanstack/react-table'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Button } from '@/components/atoms/button'
-import { Skeleton } from '@/components/atoms/skeleton'
 import { Paginator } from '@/components/molecules/paginator'
 import { Select } from '@/components/molecules/select'
 import styles from '@/components/organisms/data-table/data-table.module.css'
+import { DataTableBody } from '@/components/organisms/data-table/data-table-body'
+import { DataTableHeader } from '@/components/organisms/data-table/data-table-header'
+import { DataTableToolbar } from '@/components/organisms/data-table/data-table-toolbar'
 import { cx } from '@/lib/cx'
 
 export type DataTableMode = 'client' | 'server' | 'cursor'
@@ -32,6 +34,28 @@ export interface DataTableCursor {
   onNext: () => void
   onPrevious: () => void
   isPending?: boolean
+}
+
+export interface DataTableToolbarSearch {
+  label: string
+  placeholder?: string
+}
+
+export interface DataTableToolbarConfig {
+  actions?: ReactNode
+  search?: DataTableToolbarSearch
+}
+
+export interface DataTableColumnOption {
+  id: string
+  label: string
+}
+
+export interface DataTableColumnVisibility {
+  columns: DataTableColumnOption[]
+  value?: VisibilityState
+  defaultValue?: VisibilityState
+  onChange?: OnChangeFn<VisibilityState>
 }
 
 export interface DataTableProps<TData> {
@@ -52,6 +76,9 @@ export interface DataTableProps<TData> {
   sorting?: SortingState
   onSortingChange?: OnChangeFn<SortingState>
   globalFilter?: string
+  onGlobalFilterChange?: (value: string) => void
+  toolbar?: DataTableToolbarConfig
+  columnVisibility?: DataTableColumnVisibility
   pageSizeOptions?: number[]
   pageSizeLabel?: string
   loadingLabel?: string
@@ -59,29 +86,6 @@ export interface DataTableProps<TData> {
   previousLabel?: string
   nextLabel?: string
   className?: string
-}
-
-function SortIcon({ direction }: { direction: false | 'asc' | 'desc' }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={cx(
-        styles.sortIcon,
-        direction === 'asc' && styles.sortAsc,
-        direction === 'desc' && styles.sortDesc,
-      )}
-      fill="none"
-      focusable="false"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-    >
-      <path d="m7 9 5-5 5 5" />
-      <path d="m7 15 5 5 5-5" />
-    </svg>
-  )
 }
 
 export function DataTable<TData>({
@@ -101,7 +105,10 @@ export function DataTable<TData>({
   cursor,
   sorting,
   onSortingChange,
-  globalFilter = '',
+  globalFilter,
+  onGlobalFilterChange,
+  toolbar,
+  columnVisibility,
   pageSizeOptions = [10, 25, 50],
   pageSizeLabel = 'Filas por página',
   loadingLabel = 'Actualizando…',
@@ -115,11 +122,32 @@ export function DataTable<TData>({
     pageSize: pagination?.pageSize ?? pageSizeOptions[0] ?? 10,
   })
   const [internalSorting, setInternalSorting] = useState<SortingState>([])
+  const [internalGlobalFilter, setInternalGlobalFilter] = useState('')
+  const [internalColumnVisibility, setInternalColumnVisibility] =
+    useState<VisibilityState>(() => columnVisibility?.defaultValue ?? {})
 
   const paginationState =
     mode === 'client' ? internalPagination : (pagination ?? internalPagination)
   const sortingState = sorting ?? internalSorting
   const setSortingState = onSortingChange ?? setInternalSorting
+  const filterValue = globalFilter ?? internalGlobalFilter
+  const visibilityState = columnVisibility
+    ? (columnVisibility.value ?? internalColumnVisibility)
+    : {}
+
+  const searchCanChange =
+    mode === 'client'
+      ? globalFilter === undefined || onGlobalFilterChange !== undefined
+      : globalFilter !== undefined && onGlobalFilterChange !== undefined
+  const searchConfig =
+    toolbar?.search && searchCanChange ? toolbar.search : undefined
+
+  const handleFilterChange = (value: string) => {
+    if (globalFilter === undefined) {
+      setInternalGlobalFilter(value)
+    }
+    onGlobalFilterChange?.(value)
+  }
 
   const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
     setSortingState(updater)
@@ -128,7 +156,7 @@ export function DataTable<TData>({
     }
   }
 
-  // globalFilter is the trigger: a new filter starts at the first page.
+  // A new filter starts at the first page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: it only resets pagination.
   useEffect(() => {
     if (mode === 'client') {
@@ -136,7 +164,7 @@ export function DataTable<TData>({
         current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
       )
     }
-  }, [globalFilter, mode])
+  }, [filterValue, mode])
 
   const table = useReactTable({
     columns,
@@ -145,7 +173,8 @@ export function DataTable<TData>({
     state: {
       pagination: paginationState,
       sorting: sortingState,
-      globalFilter,
+      globalFilter: filterValue,
+      columnVisibility: visibilityState,
     },
     onSortingChange: handleSortingChange,
     onPaginationChange: mode === 'client' ? setInternalPagination : undefined,
@@ -169,9 +198,47 @@ export function DataTable<TData>({
   })
 
   const rows = table.getRowModel().rows
-  const columnCount = table.getAllLeafColumns().length
+  const visibleLeafColumns = table.getVisibleLeafColumns()
+  const columnCount = Math.max(1, visibleLeafColumns.length)
   const initialLoading = loading && data.length === 0
   const clientPageCount = table.getPageCount()
+
+  const visibilityColumns = columnVisibility
+    ? columnVisibility.columns
+        .map((option) => {
+          const column = table.getColumn(option.id)
+          if (!column || column.columns.length > 0 || !column.getCanHide()) {
+            return null
+          }
+          return { column, id: option.id, label: option.label }
+        })
+        .filter((option) => option !== null)
+    : []
+
+  const applyColumnVisibility = (nextState: VisibilityState) => {
+    if (!columnVisibility) {
+      return
+    }
+    const allowedIds = new Set(visibilityColumns.map((option) => option.id))
+    const sanitized: VisibilityState = { ...visibilityState }
+    for (const id of allowedIds) {
+      if (Object.hasOwn(nextState, id)) {
+        sanitized[id] = nextState[id]
+      } else {
+        delete sanitized[id]
+      }
+    }
+    const hasVisibleColumn = table
+      .getAllLeafColumns()
+      .some((column) => sanitized[column.id] !== false)
+    if (!hasVisibleColumn) {
+      return
+    }
+    if (columnVisibility.value === undefined) {
+      setInternalColumnVisibility(sanitized)
+    }
+    columnVisibility.onChange?.(sanitized)
+  }
 
   useEffect(() => {
     if (mode !== 'client') {
@@ -262,6 +329,19 @@ export function DataTable<TData>({
       ? (count: number) => `${count} en esta página`
       : (count: number) => `${count} registros`)
 
+  const toolbarColumns =
+    visibilityColumns.length > 0
+      ? visibilityColumns.map((option) => {
+          const visible = option.column.getIsVisible()
+          return {
+            disabled: visible && visibleLeafColumns.length <= 1,
+            id: option.id,
+            label: option.label,
+            visible,
+          }
+        })
+      : undefined
+
   return (
     <div className={cx(styles.root, className)}>
       {errorMessage ? (
@@ -281,6 +361,18 @@ export function DataTable<TData>({
         </div>
       ) : null}
 
+      <DataTableToolbar
+        actions={toolbar?.actions}
+        columns={toolbarColumns}
+        onColumnVisibilityChange={(id, visible) =>
+          applyColumnVisibility({ ...visibilityState, [id]: visible })
+        }
+        onResetColumns={() => applyColumnVisibility({})}
+        onSearchChange={handleFilterChange}
+        search={searchConfig}
+        searchValue={filterValue}
+      />
+
       <div
         aria-busy={loading || undefined}
         className={cx(
@@ -289,78 +381,13 @@ export function DataTable<TData>({
         )}
       >
         <table aria-label={tableLabel} className={styles.table}>
-          <thead>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  const sorted = header.column.getIsSorted()
-                  return (
-                    <th
-                      aria-sort={
-                        sorted === 'asc'
-                          ? 'ascending'
-                          : sorted === 'desc'
-                            ? 'descending'
-                            : undefined
-                      }
-                      key={header.id}
-                      scope="col"
-                    >
-                      {header.isPlaceholder ? null : header.column.getCanSort() ? (
-                        <button
-                          className={styles.sortButton}
-                          onClick={header.column.getToggleSortingHandler()}
-                          type="button"
-                        >
-                          {flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                          <SortIcon direction={sorted} />
-                        </button>
-                      ) : (
-                        flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )
-                      )}
-                    </th>
-                  )
-                })}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {initialLoading
-              ? Array.from({ length: 5 }, (_, rowIndex) => (
-                  <tr key={`skeleton-${rowIndex.toString()}`}>
-                    {Array.from({ length: columnCount }, (_, cellIndex) => (
-                      <td key={`skeleton-cell-${cellIndex.toString()}`}>
-                        <Skeleton />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-            {!initialLoading && rows.length === 0 ? (
-              <tr>
-                <td className={styles.empty} colSpan={columnCount}>
-                  {emptyMessage}
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
+          <DataTableHeader table={table} />
+          <DataTableBody
+            columnCount={columnCount}
+            emptyMessage={emptyMessage}
+            initialLoading={initialLoading}
+            table={table}
+          />
         </table>
       </div>
 

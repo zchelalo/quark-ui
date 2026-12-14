@@ -729,11 +729,30 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await expect(page.getByText('Página 3 de 3')).toHaveCount(0)
   expect(await table.getByRole('row').count()).toBe(11)
 
-  await page
-    .getByRole('textbox', { name: 'Filtrar personas' })
-    .fill('Persona 20')
+  const filter = page.getByRole('searchbox', { name: 'Filtrar personas' })
+  await filter.fill('Persona 20')
   expect(await table.getByRole('row').count()).toBe(2)
-  await page.getByRole('textbox', { name: 'Filtrar personas' }).fill('')
+  await filter.fill('')
+
+  const columnsButton = page.getByRole('button', { name: 'Columnas' })
+  await columnsButton.click()
+  const columnsDialog = page.getByRole('dialog', {
+    name: 'Columnas visibles',
+  })
+  await columnsDialog.getByRole('checkbox', { name: 'Ciudad' }).uncheck()
+  await expect(table.getByRole('columnheader', { name: 'Ciudad' })).toHaveCount(
+    0,
+  )
+  const firstRow = table.locator('tbody tr').first()
+  await expect(firstRow).not.toContainText('Bogotá')
+  await expect(firstRow.locator('td')).toHaveCount(3)
+  await columnsDialog.getByRole('button', { name: 'Mostrar todas' }).click()
+  await expect(
+    table.getByRole('columnheader', { name: 'Ciudad' }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(columnsDialog).toHaveCount(0)
+  await expect(columnsButton).toBeFocused()
 
   await page.getByRole('button', { name: 'Servidor', exact: true }).click()
   const serverTable = page.getByRole('table', { name: 'Personas (servidor)' })
@@ -741,6 +760,14 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   expect(await serverTable.getByRole('row').count()).toBe(11)
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByText('Página 2 de 5')).toBeVisible()
+  const serverSearch = page.getByRole('searchbox', {
+    name: 'Buscar en servidor',
+  })
+  await serverSearch.fill('Registro 45')
+  await expect(page.getByText('Página 1 de 1')).toBeVisible()
+  expect(await serverTable.getByRole('row').count()).toBe(2)
+  await serverSearch.fill('')
+  await expect(page.getByText('Página 1 de 5')).toBeVisible()
 
   await page.getByRole('button', { name: 'Simular error' }).click()
   await expect(
@@ -911,6 +938,14 @@ test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
   await page.goto('/#componente-button')
   await expect(page.locator('#componente-button pre').first()).toContainText(
     'npx @chelalo/quark-ui@0.2.2 add button',
+  )
+
+  await page.goto('/#componente-data-table')
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'npx @chelalo/quark-ui@0.2.2 add data-table',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'instala la tabla base de 0.2.2',
   )
 
   await page.goto('/#componente-date-picker')

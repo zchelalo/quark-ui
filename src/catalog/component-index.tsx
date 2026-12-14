@@ -193,6 +193,9 @@ function ComponentDetail({ item }: { item: ComponentEntry }) {
             </div>
           ) : null}
         </div>
+        {item.installNote ? (
+          <p className={styles.installNote}>{item.installNote}</p>
+        ) : null}
       </section>
 
       <section

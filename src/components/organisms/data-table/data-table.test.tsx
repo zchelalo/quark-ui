@@ -2,7 +2,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTable } from '@/components/organisms/data-table'
 
 interface Row {
@@ -22,7 +22,40 @@ const rows: Row[] = Array.from({ length: 23 }, (_, index) => ({
   role: 'Diseño',
 }))
 
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+globalThis.ResizeObserver =
+  ResizeObserverMock as unknown as typeof ResizeObserver
+
 afterEach(cleanup)
+
+function RenderToolbarTable() {
+  return render(
+    <DataTable
+      columnVisibility={{
+        columns: [
+          { id: 'name', label: 'Nombre' },
+          { id: 'role', label: 'Rol' },
+          { id: 'city', label: 'Ciudad' },
+        ],
+      }}
+      columns={[
+        { accessorKey: 'name', header: 'Nombre' },
+        { accessorKey: 'role', header: 'Rol' },
+        { accessorKey: 'city', header: 'Ciudad' },
+      ]}
+      data={[
+        { city: 'Bogotá', id: '1', name: 'Ana', role: 'Diseño' },
+        { city: 'Lima', id: '2', name: 'Luis', role: 'Frontend' },
+      ]}
+      tableLabel="Personas"
+    />,
+  )
+}
 
 describe('DataTable', () => {
   it('paginates 23 client rows as 10, 10 and 3', async () => {
@@ -107,5 +140,211 @@ describe('DataTable', () => {
 
     expect(screen.getByText('Sin personas.')).toBeInTheDocument()
     expect(screen.getByText('0 registros')).toBeInTheDocument()
+  })
+  it('filters client rows from the toolbar and resets pagination', async () => {
+    const user = userEvent.setup()
+    render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        tableLabel="Personas"
+        toolbar={{
+          search: {
+            label: 'Filtrar personas',
+            placeholder: 'Filtrar por nombre',
+          },
+        }}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
+
+    const search = screen.getByRole('searchbox', {
+      name: 'Filtrar personas',
+    })
+    await user.type(search, 'Persona 20')
+    expect(screen.getByText('Página 1 de 1')).toBeInTheDocument()
+    expect(screen.getByText('1 registros')).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+
+    await user.clear(search)
+    expect(screen.getByText('23 registros')).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(11)
+  })
+
+  it('only shows server or cursor search with controlled value and callback', async () => {
+    const { rerender } = render(
+      <DataTable
+        columns={columns}
+        data={rows.slice(0, 10)}
+        mode="server"
+        tableLabel="Personas"
+        toolbar={{ search: { label: 'Buscar en servidor' } }}
+      />,
+    )
+    expect(
+      screen.queryByRole('searchbox', { name: 'Buscar en servidor' }),
+    ).not.toBeInTheDocument()
+
+    const onGlobalFilterChange = vi.fn()
+    rerender(
+      <DataTable
+        columns={columns}
+        data={rows.slice(0, 10)}
+        globalFilter=""
+        mode="server"
+        onGlobalFilterChange={onGlobalFilterChange}
+        tableLabel="Personas"
+        toolbar={{ search: { label: 'Buscar en servidor' } }}
+      />,
+    )
+    const search = screen.getByRole('searchbox', {
+      name: 'Buscar en servidor',
+    })
+    const user = userEvent.setup()
+    await user.click(search)
+    await user.paste('Ana')
+    expect(onGlobalFilterChange).toHaveBeenLastCalledWith('Ana')
+    expect(search).toHaveValue('')
+  })
+
+  it('hides configured columns while keeping at least one visible', async () => {
+    const user = userEvent.setup()
+    RenderToolbarTable()
+    const table = screen.getByRole('table', { name: 'Personas' })
+
+    expect(screen.getByRole('columnheader', { name: 'Nombre' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Columnas' }))
+    const dialog = screen.getByRole('dialog', { name: 'Columnas visibles' })
+    expect(dialog).toBeVisible()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Rol' }))
+    expect(dialog).toBeVisible()
+    expect(
+      screen.queryByRole('columnheader', { name: 'Rol' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Diseño')).not.toBeInTheDocument()
+    expect(table).toBeVisible()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Ciudad' }))
+    const lastCheckbox = screen.getByRole('checkbox', { name: 'Nombre' })
+    expect(lastCheckbox).toBeChecked()
+    expect(lastCheckbox).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar todas' }))
+    expect(screen.getByRole('checkbox', { name: 'Rol' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Ciudad' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Mostrar todas' })).toBeDisabled()
+  })
+
+  it('updates empty and skeleton colspans with hidden leaf columns', async () => {
+    const { rerender } = render(
+      <DataTable
+        columnVisibility={{
+          columns: [
+            { id: 'name', label: 'Nombre' },
+            { id: 'role', label: 'Rol' },
+          ],
+          defaultValue: { role: false },
+        }}
+        columns={columns}
+        data={[]}
+        emptyMessage="Sin personas."
+        tableLabel="Personas"
+      />,
+    )
+
+    expect(screen.getAllByRole('columnheader')).toHaveLength(1)
+    expect(screen.getByRole('cell', { name: 'Sin personas.' })).toHaveAttribute(
+      'colspan',
+      '1',
+    )
+
+    rerender(
+      <DataTable
+        columnVisibility={{
+          columns: [
+            { id: 'name', label: 'Nombre' },
+            { id: 'role', label: 'Rol' },
+          ],
+          defaultValue: { role: false },
+        }}
+        columns={columns}
+        data={[]}
+        loading
+        tableLabel="Personas"
+      />,
+    )
+    const bodyRows = screen.getAllByRole('row').slice(1)
+    expect(bodyRows).toHaveLength(5)
+    for (const row of bodyRows) {
+      expect(row.querySelectorAll('td')).toHaveLength(1)
+    }
+  })
+
+  it('aligns hidden columns with grouped headers and locks enableHiding columns', async () => {
+    const user = userEvent.setup()
+    const groupedColumns: ColumnDef<Row, unknown>[] = [
+      {
+        header: 'Identidad',
+        columns: [
+          { accessorKey: 'name', header: 'Nombre' },
+          {
+            accessorKey: 'role',
+            enableHiding: false,
+            header: 'Rol',
+          },
+        ],
+      },
+      { accessorKey: 'id', header: 'ID' },
+    ]
+    const { rerender } = render(
+      <DataTable
+        columnVisibility={{
+          columns: [
+            { id: 'name', label: 'Nombre' },
+            { id: 'role', label: 'Rol' },
+          ],
+        }}
+        columns={groupedColumns}
+        data={rows.slice(0, 2)}
+        tableLabel="Equipo"
+      />,
+    )
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Identidad' }),
+    ).toHaveAttribute('colspan', '2')
+    await user.click(screen.getByRole('button', { name: 'Columnas' }))
+    expect(
+      screen.queryByRole('checkbox', { name: 'Rol' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('checkbox', { name: 'ID' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Nombre' }))
+    expect(
+      screen.getByRole('columnheader', { name: 'Identidad' }),
+    ).toHaveAttribute('colspan', '1')
+    await user.keyboard('{Escape}')
+    expect(
+      screen.queryByRole('dialog', { name: 'Columnas visibles' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('columnheader', { name: 'Nombre' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Rol' })).toBeVisible()
+    expect(
+      screen.getAllByRole('row', { name: /Diseño/ })[0]?.querySelectorAll('td'),
+    ).toHaveLength(2)
+
+    rerender(
+      <DataTable columns={groupedColumns} data={[]} tableLabel="Equipo" />,
+    )
+    expect(
+      screen.getByRole('cell', { name: 'Sin resultados.' }),
+    ).toHaveAttribute('colspan', '3')
   })
 })
