@@ -3,6 +3,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs'
@@ -32,6 +33,33 @@ interface Registry {
   items: Record<string, RegistryItem>
 }
 
+export function assertRegistryMatchesDeclarations(
+  tarball: string,
+  declarationsDir: string,
+): string[] {
+  const registry = readRegistry(tarball)
+  const declared = readdirSync(declarationsDir)
+    .filter((entry) => entry.endsWith('.json'))
+    .map((entry) => {
+      const declaration = JSON.parse(
+        readFileSync(join(declarationsDir, entry), 'utf8'),
+      ) as { name?: string }
+      assert(declaration.name, `${entry} no declara name.`)
+      return declaration.name
+    })
+    .sort()
+  const packaged = Object.keys(registry.items).sort()
+  const missing = declared.filter((name) => !packaged.includes(name))
+  const extra = packaged.filter((name) => !declared.includes(name))
+  assert(
+    missing.length === 0 && extra.length === 0,
+    `El registro empaquetado no coincide con registry/items. Faltan: ${
+      missing.join(', ') || 'ninguno'
+    }. Sobran: ${extra.join(', ') || 'ninguno'}.`,
+  )
+  return packaged
+}
+
 export interface MatrixItemResult {
   name: string
   status: 'passed' | 'failed'
@@ -55,7 +83,7 @@ const ALLOWED_MODIFIED = new Set([
   'ui-local.lock.json',
 ])
 
-function readRegistry(tarball: string): Registry {
+export function readRegistry(tarball: string): Registry {
   const result = spawnSync(
     'tar',
     ['-xOf', tarball, 'package/dist/registry/index.json'],
