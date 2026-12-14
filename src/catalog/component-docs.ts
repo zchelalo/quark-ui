@@ -1,4 +1,7 @@
-import cliPackage from '../../packages/cli/package.json'
+import {
+  isPublishedItem,
+  publishedInstallCommand,
+} from '@/catalog/published-items'
 
 interface Declaration {
   name: string
@@ -23,7 +26,8 @@ interface ComponentDoc {
 export interface ComponentEntry extends ComponentDoc {
   layer: string
   importPath: string
-  command: string
+  command: string | null
+  published: boolean
   localDependencies: string[]
   npmDependencies: { name: string; version: string }[]
 }
@@ -32,7 +36,8 @@ export interface ThemeEntry {
   name: string
   title: string
   description: string
-  command: string
+  command: string | null
+  published: boolean
   importPath: string
 }
 
@@ -294,14 +299,15 @@ const docs: ComponentDoc[] = [
       'title',
       'description',
       'variant',
+      'placement',
       'duration',
       'action',
       'portalContainer',
     ],
-    variants: 'info · success · warning · danger',
+    variants: 'info · success · warning · danger · cuatro posiciones',
     tokens: '--color-*, --shadow-md, --z-index-toast',
     notes:
-      'Se anuncia con role="status"; duración 0 lo deja abierto y el temporizador se pausa con puntero o foco.',
+      'Se anuncia con role="status"; placement acepta top-start, top-end, bottom-start y bottom-end. Duración 0 lo deja abierto y el temporizador se pausa con puntero o foco.',
   },
   {
     name: 'avatar',
@@ -335,6 +341,20 @@ const docs: ComponentDoc[] = [
     tokens: '--color-border-strong, --color-surface, --color-muted-foreground',
     notes:
       'El título conserva una jerarquía real; el icono por defecto es decorativo y puede sustituirse o ocultarse.',
+  },
+  {
+    name: 'status-indicator',
+    exportName: 'StatusIndicator',
+    description:
+      'Indicador compacto de estado con punto de color y etiqueta accesible.',
+    demo: '#composicion',
+    demoLabel: 'Ver estados',
+    props: ['label', 'tone', 'dotOnly'],
+    variants: 'tone: neutral, info, success, warning, danger · dotOnly',
+    tokens:
+      '--color-muted-foreground, --color-primary, --color-success, --color-warning, --color-danger',
+    notes:
+      'No usa role="status": comunica un estado pasivo. Con dotOnly la etiqueta sigue disponible para tecnologías de asistencia.',
   },
   {
     name: 'badge',
@@ -697,9 +717,11 @@ export const componentEntries: ComponentEntry[] = docs.map((doc) => {
   const dependencies = dependenciesFor(doc.name)
   return {
     ...doc,
+    demo: `#ejemplo-${doc.name}`,
     layer: declaration?.layer ?? 'atoms',
     importPath: declaration ? importPathFor(declaration) : '',
-    command: `npx ${cliPackage.name}@${cliPackage.version} add ${doc.name}`,
+    command: publishedInstallCommand(doc.name),
+    published: isPublishedItem(doc.name),
     localDependencies: dependencies.local,
     npmDependencies: [...dependencies.npm.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
@@ -721,7 +743,8 @@ export const themeEntries: ThemeEntry[] = [
     title: 'Tema clínico',
     description:
       'Ajusta color, radio y tipografía para productos de salud y servicios.',
-    command: `npx ${cliPackage.name}@${cliPackage.version} add theme-clinical`,
+    command: publishedInstallCommand('theme-clinical'),
+    published: isPublishedItem('theme-clinical'),
     importPath: '@/app/themes/clinical.css',
   },
   {
@@ -729,7 +752,8 @@ export const themeEntries: ThemeEntry[] = [
     title: 'Tema editorial',
     description:
       'Una marca cálida y de alto contraste para publicaciones y contenido.',
-    command: `npx ${cliPackage.name}@${cliPackage.version} add theme-editorial`,
+    command: publishedInstallCommand('theme-editorial'),
+    published: isPublishedItem('theme-editorial'),
     importPath: '@/app/themes/editorial.css',
   },
 ]

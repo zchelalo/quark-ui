@@ -1,26 +1,26 @@
 import { expect, test } from '@playwright/test'
 
 test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => {
-  await page.goto('/')
-
-  await expect(
-    page.getByRole('heading', {
-      level: 1,
-      name: 'Componentes que viven en tu proyecto.',
-    }),
-  ).toBeVisible()
+  await page.goto('/#ejemplos')
 
   const html = page.locator('html')
   const primaryButton = page.getByRole('button', { name: 'Continuar' })
+  const preferences = page.getByRole('dialog', {
+    name: 'Preferencias del catálogo',
+  })
+  const preferencesButton = page.getByRole('button', { name: 'Preferencias' })
 
-  await page.getByRole('button', { exact: true, name: 'Claro' }).click()
+  await preferencesButton.click()
+  await expect(preferences).toBeVisible()
+
+  await preferences.getByRole('button', { exact: true, name: 'Claro' }).click()
   await expect(html).toHaveAttribute('data-theme', 'light')
   await page.waitForTimeout(250)
   const lightButton = await primaryButton.evaluate(
     (element) => getComputedStyle(element).backgroundColor,
   )
 
-  await page.getByRole('button', { exact: true, name: 'Oscuro' }).click()
+  await preferences.getByRole('button', { exact: true, name: 'Oscuro' }).click()
   await expect(html).toHaveAttribute('data-theme', 'dark')
   await page.waitForTimeout(250)
   const darkButton = await primaryButton.evaluate(
@@ -28,7 +28,9 @@ test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => 
   )
   expect(darkButton).not.toBe(lightButton)
 
-  await page.getByRole('button', { exact: true, name: 'Editorial' }).click()
+  await preferences
+    .getByRole('button', { exact: true, name: 'Editorial' })
+    .click()
   await expect(html).toHaveAttribute('data-brand', 'editorial')
   await page.waitForTimeout(250)
   const editorialButton = await primaryButton.evaluate(
@@ -36,12 +38,18 @@ test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => 
   )
   expect(editorialButton).not.toBe(darkButton)
 
-  await page.getByRole('button', { exact: true, name: 'Clínica' }).click()
+  await preferences
+    .getByRole('button', { exact: true, name: 'Clínica' })
+    .click()
   await expect(html).toHaveAttribute('data-brand', 'clinical')
-  await page.getByRole('button', { exact: true, name: 'Base' }).click()
+  await preferences.getByRole('button', { exact: true, name: 'Base' }).click()
   await expect(html).not.toHaveAttribute('data-brand', /.*/)
-  await page.getByRole('button', { exact: true, name: 'Claro' }).click()
+  await preferences.getByRole('button', { exact: true, name: 'Claro' }).click()
   await page.waitForTimeout(250)
+
+  await page.keyboard.press('Escape')
+  await expect(preferences).not.toBeVisible()
+  await expect(preferencesButton).toBeFocused()
 
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect(page.getByText('Escribe tu nombre.')).toBeVisible()
@@ -86,10 +94,11 @@ test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => 
   ).toBeVisible()
   await expect(consentError).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Mostrar contraseña' }).click()
+  const profileForm = page.locator('#profile-form')
+  await profileForm.getByRole('button', { name: 'Mostrar contraseña' }).click()
   await expect(password).toHaveAttribute('type', 'text')
   await expect(password).toHaveValue('secreto123')
-  await page.getByRole('button', { name: 'Ocultar contraseña' }).click()
+  await profileForm.getByRole('button', { name: 'Ocultar contraseña' }).click()
   await expect(password).toHaveAttribute('type', 'password')
 
   await testInfo.attach('catalog', {
@@ -99,7 +108,7 @@ test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => 
 })
 
 test('radio group selecciona con puntero y teclado', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const group = page.getByRole('group', { name: 'Plan de facturación' })
   const monthly = group.getByRole('radio', { name: 'Mensual' })
@@ -120,7 +129,7 @@ test('radio group selecciona con puntero y teclado', async ({ page }) => {
 })
 
 test('switch alterna con puntero y teclado', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const weekly = page.getByRole('switch', { name: 'Resumen semanal' })
   const compact = page.getByRole('switch', {
@@ -142,7 +151,7 @@ test('switch alterna con puntero y teclado', async ({ page }) => {
 })
 
 test('alert muestra estados y se puede cerrar', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   await expect(page.getByText('Tema pendiente')).toBeVisible()
   await expect(page.getByText('Instalación completada')).toBeVisible()
@@ -159,21 +168,78 @@ test('alert muestra estados y se puede cerrar', async ({ page }) => {
 })
 
 test('toast aparece, ofrece una acción y se cierra', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
-  await page.getByRole('button', { name: 'Mostrar notificación' }).click()
+  await page.getByRole('button', { name: 'Mostrar toast' }).click()
   const toast = page
     .getByRole('status')
     .filter({ hasText: 'Los cambios del perfil se guardaron.' })
   await expect(toast).toBeVisible()
+  await expect(toast).toHaveAttribute('data-variant', 'success')
   await expect(toast.getByRole('button', { name: 'Deshacer' })).toBeVisible()
+
+  const appearance = await toast.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return {
+      hasIcon: element.querySelector('svg') !== null,
+      leftColor: style.borderInlineStartColor,
+      leftWidth: style.borderInlineStartWidth,
+      topColor: style.borderTopColor,
+      topWidth: style.borderTopWidth,
+    }
+  })
+  expect(appearance.hasIcon).toBe(true)
+  expect(appearance.leftWidth).toBe(appearance.topWidth)
+  expect(appearance.leftColor).toBe(appearance.topColor)
 
   await toast.getByRole('button', { name: 'Cerrar notificación' }).click()
   await expect(toast).not.toBeVisible()
 })
 
+test('la demo de toast permite personalizar tipo y posición', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplos')
+  const width = page.viewportSize()?.width ?? 1440
+  const variant = page.getByRole('combobox', { name: 'Tipo' })
+  const placement = page.getByRole('combobox', { name: 'Posición' })
+
+  await expect(placement).toContainText(width < 480 ? 'Abajo' : 'Abajo derecha')
+  await variant.click()
+  for (const label of ['Información', 'Éxito', 'Aviso', 'Error']) {
+    await expect(page.getByRole('option', { name: label })).toBeVisible()
+  }
+  await page.getByRole('option', { name: 'Error' }).click()
+
+  await placement.click()
+  if (width < 480) {
+    await page.getByRole('option', { name: 'Arriba', exact: true }).click()
+  } else {
+    await page.getByRole('option', { name: 'Arriba derecha' }).click()
+  }
+
+  await page.getByRole('button', { name: 'Mostrar toast' }).click()
+  const toast = page
+    .getByRole('status')
+    .filter({ hasText: 'No se pudo guardar' })
+  const expectedPlacement = width < 480 ? 'top-start' : 'top-end'
+  await expect(toast).toBeVisible()
+  await expect(toast).toHaveAttribute('data-variant', 'danger')
+  await expect(toast).toHaveAttribute('data-placement', expectedPlacement)
+  const box = await toast.boundingBox()
+  const viewport = page.viewportSize()
+  expect(box).not.toBeNull()
+  expect(box?.x ?? 0).toBeGreaterThanOrEqual(0)
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+    (viewport?.width ?? 0) + 1,
+  )
+  expect(box?.y ?? 0).toBeLessThan(100)
+  await toast.getByRole('button', { name: 'Cerrar notificación' }).click()
+  await expect(toast).not.toBeVisible()
+})
+
 test('avatar muestra iniciales, tamaños y forma', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const ada = page.getByRole('img', { name: 'Ada Lovelace' })
   await expect(ada).toBeVisible()
@@ -187,7 +253,7 @@ test('avatar muestra iniciales, tamaños y forma', async ({ page }) => {
 })
 
 test('empty state muestra título, descripción y acción', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   await expect(
     page.getByRole('heading', { level: 3, name: 'Sin proyectos todavía' }),
@@ -202,8 +268,52 @@ test('empty state muestra título, descripción y acción', async ({ page }) => 
   ).toBeVisible()
 })
 
+test('status indicator muestra tonos y conserva la etiqueta en solo punto', async ({
+  page,
+}) => {
+  await page.goto('/#composicion')
+
+  const indicators = page.locator('#composicion [data-tone]')
+  await expect(indicators).toHaveCount(5)
+  await expect(
+    page.locator('#composicion [data-tone="success"]'),
+  ).toContainText('Operativo')
+  await expect(
+    page.locator('#composicion [data-tone="warning"]'),
+  ).toContainText('Degradado')
+  await expect(page.locator('#composicion [data-tone="danger"]')).toContainText(
+    'Error',
+  )
+  await expect(
+    page.locator('#composicion [data-tone="info"]:not([data-dot-only])'),
+  ).toContainText('Información')
+  await expect(page.getByText('Solo punto', { exact: true })).toBeVisible()
+
+  const dotOnly = page.locator('#composicion [data-dot-only="true"]')
+  await expect(dotOnly).toHaveCount(1)
+  await expect(dotOnly).toHaveAttribute('data-tone', 'info')
+  const hiddenLabel = dotOnly.getByText('Estado informativo')
+  await expect(hiddenLabel).toHaveCount(1)
+  const labelSize = await hiddenLabel.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    return { height: rect.height, width: rect.width }
+  })
+  expect(labelSize.height).toBeLessThanOrEqual(2)
+  expect(labelSize.width).toBeLessThanOrEqual(2)
+
+  const dotColors = await page
+    .locator('#composicion [data-tone]')
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const dot = element.querySelector('span')
+        return dot ? getComputedStyle(dot).backgroundColor : ''
+      }),
+    )
+  expect(new Set(dotColors).size).toBe(4)
+})
+
 test('multi select filtra, selecciona y quita etiquetas', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const trigger = page.getByRole('button', { name: /^Habilidades:/ })
   await expect(trigger).toHaveAccessibleName('Habilidades: 2 seleccionados')
@@ -232,7 +342,7 @@ test('multi select filtra, selecciona y quita etiquetas', async ({ page }) => {
 test('autocomplete filtra sugerencias y selecciona con teclado', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const input = page.getByRole('combobox', { name: 'Destino de ejemplo' })
   await input.fill('med')
@@ -254,7 +364,7 @@ test('autocomplete filtra sugerencias y selecciona con teclado', async ({
 })
 
 test('date picker abre el calendario y elige hoy', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const trigger = page.getByRole('button', { name: /^Fecha de entrega:/ })
   await trigger.click()
@@ -272,8 +382,40 @@ test('date picker abre el calendario y elige hoy', async ({ page }) => {
   await expect(page.getByText(/^Fecha elegida:/)).toBeVisible()
 })
 
+test('date picker compacto alinea la cabecera con los días', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplos')
+  const trigger = page.getByRole('button', { name: /^Fecha de entrega:/ })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Fecha de entrega' })
+  await expect(dialog).toBeVisible()
+
+  const firstHeader = await dialog
+    .locator('thead th')
+    .first()
+    .evaluate((element) => element.textContent?.trim())
+  expect(firstHeader).toMatch(/^lu/i)
+  await expect(
+    dialog.locator('tbody tr').first().locator('td button').first(),
+  ).toHaveAttribute('aria-label', /^lunes/i)
+
+  const panelBox = await dialog.boundingBox()
+  const dayBox = await dialog.locator('[aria-current="date"]').boundingBox()
+  const width = page.viewportSize()?.width ?? 1440
+  const viewport = page.viewportSize()
+  expect(panelBox).not.toBeNull()
+  expect(dayBox).not.toBeNull()
+  expect(panelBox?.width ?? 0).toBeLessThanOrEqual(
+    Math.min(320, (viewport?.width ?? 0) - 32) + 1,
+  )
+  expect(dayBox?.height ?? 0).toBeLessThanOrEqual(width <= 480 ? 34 : 38)
+  expect(dayBox?.height ?? 0).toBeGreaterThanOrEqual(24)
+  expect(dayBox?.width ?? 0).toBeGreaterThanOrEqual(24)
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   await page.getByRole('button', { name: 'Suscribirme' }).click()
   await expect(page.getByText('Escribe un correo.')).toBeVisible()
@@ -289,7 +431,7 @@ test('react hook form muestra errores y envía valores', async ({ page }) => {
 })
 
 test('el hover optativo crece sin mover al vecino', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const scaled = page.getByRole('button', { name: 'Hover con escala' })
   const neighbor = page.getByRole('button', { name: 'Vecino estable' })
@@ -313,7 +455,7 @@ test('el hover optativo crece sin mover al vecino', async ({ page }) => {
 test('select, diálogo, tooltip y acordeón funcionan con teclado', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const status = page.getByRole('combobox', { name: 'Estado' })
   await status.click()
@@ -436,7 +578,7 @@ test('select, diálogo, tooltip y acordeón funcionan con teclado', async ({
 test('tabs responde a flechas, Home, End y omite deshabilitadas', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const preview = page.getByRole('tab', { name: 'Vista previa' })
   const code = page.getByRole('tab', { name: 'Código' })
@@ -462,7 +604,7 @@ test('tabs responde a flechas, Home, End y omite deshabilitadas', async ({
 test('popover abre con foco, ignora clics internos y cierra con Escape', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const trigger = page.getByRole('button', { name: 'Abrir popover' })
   await trigger.click()
@@ -482,7 +624,7 @@ test('popover abre con foco, ignora clics internos y cierra con Escape', async (
 test('action menu recorre acciones y cierra al seleccionar', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const trigger = page.getByRole('button', {
     name: 'Acciones del proyecto',
@@ -514,7 +656,7 @@ test('action menu recorre acciones y cierra al seleccionar', async ({
 test('breadcrumbs enlaza la ruta y marca la página actual', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   const nav = page.getByRole('navigation', { name: 'Migas de pan' })
   await expect(nav).toBeVisible()
@@ -532,7 +674,7 @@ test('breadcrumbs enlaza la ruta y marca la página actual', async ({
 })
 
 test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#ejemplos')
 
   expect(
     await page.evaluate(
@@ -656,14 +798,12 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await page.keyboard.press('Escape')
 })
 
-test('el índice de componentes enlaza fichas y demos reales', async ({
+test('el explorador de componentes muestra ficha, instalación y ejemplo', async ({
   page,
 }) => {
   await page.goto('/')
 
-  await page
-    .getByRole('link', { name: /Ver los \d+ componentes y sus comandos/ })
-    .click()
+  await page.getByRole('link', { name: /Explorar los \d+ componentes/ }).click()
   const section = page.locator('#componentes')
   await expect(section).toBeVisible()
 
@@ -672,46 +812,244 @@ test('el índice de componentes enlaza fichas y demos reales', async ({
   expect(sectionBox?.y ?? 0).toBeGreaterThanOrEqual((header?.height ?? 0) - 1)
 
   await expect(page.locator('#componente-button')).toHaveCount(1)
-  await expect(page.locator('#componente-data-table')).toHaveCount(1)
-  await expect(page.locator('#componente-temas')).toHaveCount(1)
+  await expect(page.locator('#componente-data-table')).toHaveCount(0)
+
+  const width = page.viewportSize()?.width ?? 1440
+  const mobilePicker = page.locator('details[data-mobile-picker]')
+  if (width < 900) {
+    await expect(mobilePicker).not.toHaveAttribute('open', '')
+    await mobilePicker.locator('summary').first().click()
+    await expect(mobilePicker).toHaveAttribute('open', '')
+  }
+
+  await page.getByRole('link', { name: 'DataTable', exact: true }).click()
+  await expect(page).toHaveURL(/#componente-data-table$/)
+  await expect(page.locator('#componente-data-table h3')).toBeFocused()
+  await expect(page.locator('#componente-button')).toHaveCount(0)
+  await expect(
+    page.getByRole('table', { name: 'Personas de ejemplo' }),
+  ).toBeVisible()
 
   const commands = await page
-    .locator('#componente-button pre')
+    .locator('#componente-data-table pre')
     .first()
     .textContent()
   expect(commands).toContain('npx @chelalo/quark-ui@')
-  expect(commands).toContain('add button')
+  expect(commands).toContain('add data-table')
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'import { DataTable }',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'mode: client, server, cursor',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'Configuración',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'Dependencias',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'Personalización',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    '@tanstack/react-table',
+  )
 
-  const demoLinks = page.locator('#componentes a[href^="#"]')
-  const count = await demoLinks.count()
-  expect(count).toBeGreaterThan(0)
-  for (let index = 0; index < count; index += 1) {
-    const href = await demoLinks.nth(index).getAttribute('href')
-    expect(href).not.toBeNull()
-    await expect(page.locator(href as string)).toHaveCount(1)
+  if (width < 900) {
+    await expect(mobilePicker).not.toHaveAttribute('open', '')
   }
 
-  const summary = page.locator('#componente-button summary')
-  await summary.focus()
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#componente-button details')).toHaveAttribute(
-    'open',
-    '',
+  await page.getByRole('link', { name: 'Ver datos', exact: true }).click()
+  await expect(page).toHaveURL(/#ejemplo-data-table$/)
+  await expect(page.locator('#ejemplo-data-table h3')).toBeFocused()
+  await expect(
+    page.getByRole('table', { name: 'Personas (cliente)' }),
+  ).toBeVisible()
+})
+
+test('las cards de ejemplo alinean su badge con el título', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplos')
+  const cards = await page
+    .locator('main [id^="ejemplo-"]')
+    .evaluateAll((elements) =>
+      elements.map((card) => {
+        const header = card.firstElementChild?.firstElementChild
+        const title = header?.querySelector('h3')
+        const hint = header?.querySelector('p')
+        const meta = header?.children[1]
+        if (!header || !title || !hint || !meta) return null
+        const titleRect = title.getBoundingClientRect()
+        const hintRect = hint.getBoundingClientRect()
+        const metaRect = meta.getBoundingClientRect()
+        return {
+          badgeBelowHint: metaRect.top >= hintRect.bottom - 0.5,
+          hintWidth: hintRect.width,
+          metaTopOffset: metaRect.top - titleRect.top,
+          overlapsHint: metaRect.bottom > hintRect.top + 0.5,
+          title: title.textContent,
+        }
+      }),
+    )
+  const present = cards.filter((card) => card !== null)
+  expect(present).toHaveLength(38)
+  for (const card of present) {
+    expect(card?.badgeBelowHint, card?.title).toBe(false)
+    expect(card?.overlapsHint, card?.title).toBe(false)
+    expect(
+      Math.abs(card?.metaTopOffset ?? 99),
+      card?.title,
+    ).toBeLessThanOrEqual(4)
+    expect(card?.hintWidth ?? 0).toBeGreaterThan(100)
+  }
+})
+
+test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
+  page,
+}) => {
+  await page.goto('/#componente-button')
+  await expect(page.locator('#componente-button pre').first()).toContainText(
+    'npx @chelalo/quark-ui@0.2.2 add button',
   )
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#componente-button details')).not.toHaveAttribute(
-    'open',
-    '',
+
+  await page.goto('/#componente-date-picker')
+  await expect(page.locator('#componente-date-picker')).toContainText(
+    'Aún no disponible en npm.',
   )
+  await expect(page.locator('#componente-date-picker pre')).toHaveCount(0)
+
+  await page.goto('/#componente-status-indicator')
+  await expect(page.locator('#componente-status-indicator')).toContainText(
+    'Aún no disponible en npm.',
+  )
+
+  await page.goto('/#ejemplo-tabs')
+  await page.getByRole('tab', { name: 'Código' }).click()
+  const codePanel = page.getByRole('tabpanel', { name: 'Código' })
+  await expect(codePanel).toContainText('Aún no disponible en npm.')
+  await expect(codePanel).not.toContainText('@chelalo/quark-ui')
+})
+
+test('el ejemplo de Button mantiene el mismo tamaño', async ({ page }) => {
+  await page.goto('/#componente-button')
+  const buttons = page.locator('#componente-button button')
+  await expect(buttons).toHaveCount(3)
+  const metrics = await buttons.evaluateAll((elements) =>
+    elements.map((element) => {
+      const style = getComputedStyle(element)
+      const rect = element.getBoundingClientRect()
+      return {
+        fontSize: style.fontSize,
+        height: rect.height,
+        paddingBottom: style.paddingBottom,
+        paddingTop: style.paddingTop,
+      }
+    }),
+  )
+  const first = metrics[0]
+  for (const metric of metrics) {
+    expect(metric.fontSize).toBe(first.fontSize)
+    expect(metric.paddingTop).toBe(first.paddingTop)
+    expect(metric.paddingBottom).toBe(first.paddingBottom)
+    expect(Math.abs(metric.height - first.height)).toBeLessThanOrEqual(0.5)
+  }
+})
+
+test('la galería cubre todos los componentes con ejemplos directos', async ({
+  page,
+}) => {
+  await page.goto('/#componentes')
+  const names = await page
+    .locator('a[href^="#componente-"]')
+    .evaluateAll((links) => {
+      const result = new Set<string>()
+      for (const link of links) {
+        const href = link.getAttribute('href') ?? ''
+        const name = href.slice('#componente-'.length)
+        if (href.startsWith('#componente-') && !name.startsWith('theme-')) {
+          result.add(name)
+        }
+      }
+      return [...result]
+    })
+
+  expect(names).toHaveLength(38)
+  await page.goto('/#ejemplos')
+  const missing = await page.evaluate(
+    (componentNames) =>
+      componentNames.filter(
+        (name) => document.getElementById(`ejemplo-${name}`) === null,
+      ),
+    names,
+  )
+  expect(missing).toEqual([])
+
+  await page.goto('/#ejemplo-status-indicator')
+  await expect(page.locator('#ejemplo-status-indicator h3')).toBeFocused()
+  await expect(page.locator('#ejemplo-status-indicator')).toContainText(
+    'Información',
+  )
+})
+
+test('los enlaces Ver de las fichas abren su ejemplo y sobreviven a recargar', async ({
+  page,
+}) => {
+  for (const name of ['spinner', 'alert', 'avatar']) {
+    await page.goto(`/#componente-${name}`)
+    await expect(page.locator(`#componente-${name} h3`)).toBeVisible()
+    await page.locator(`#componente-${name} a[href="#ejemplo-${name}"]`).click()
+    await expect(page).toHaveURL(new RegExp(`#ejemplo-${name}$`))
+    const cardHeading = page.locator(`#ejemplo-${name} h3`)
+    await expect(cardHeading).toBeVisible()
+    await expect(cardHeading).toBeFocused()
+
+    await page.reload()
+    await expect(page).toHaveURL(new RegExp(`#ejemplo-${name}$`))
+    await expect(cardHeading).toBeVisible()
+    await expect(cardHeading).toBeFocused()
+  }
+
+  await page.goto('/#ejemplo-no-existe')
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Prueba cada componente' }),
+  ).toBeFocused()
+})
+
+test('el explorador conserva la ficha al saltar y resuelve temas', async ({
+  page,
+}) => {
+  await page.goto('/#componente-select')
+  const heading = page.locator('#componente-select h3')
+  await expect(heading).toBeFocused()
+  await expect(
+    page.locator('a[href="#componente-select"][aria-current="true"]'),
+  ).not.toHaveCount(0)
+
+  const skipLink = page.getByRole('link', { name: 'Saltar al contenido' })
+  await skipLink.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#contenido$/)
+  await expect(page.locator('#contenido')).toBeFocused()
+  await expect(page.locator('#componente-select')).toBeVisible()
+
+  await page.goto('/#componente-theme-clinical')
+  await expect(page.locator('#componente-theme-clinical h3')).toBeFocused()
+  await expect(page.locator('#componente-theme-clinical')).toContainText(
+    'Tema clínico',
+  )
+
+  await page.goto('/#componente-temas')
+  await expect(page.locator('#componente-theme-clinical h3')).toBeFocused()
 })
 
 test('abre y recarga una ficha desde el hash', async ({ page }) => {
   const expectLanding = async () => {
     await expect(page.locator('#componente-select')).toBeVisible()
-    await expect(page.locator('#componente-select h4')).toBeFocused()
+    await expect(page.locator('#componente-select h3')).toBeFocused()
 
     const position = await page.evaluate(() => {
-      const heading = document.querySelector('#componente-select h4')
+      const heading = document.querySelector('#componente-select h3')
       const header = document.querySelector('header')
       if (!heading || !header) {
         return null
@@ -744,10 +1082,65 @@ test('abre y recarga una ficha desde el hash', async ({ page }) => {
   await expectLanding()
 })
 
+test('volver arriba asciende sin cambiar la vista ni el historial', async ({
+  page,
+}) => {
+  await page.goto('/#componente-select')
+  await expect(page.locator('#componente-select h3')).toBeFocused()
+  const viewHeading = page.getByRole('heading', {
+    level: 2,
+    name: 'Todos los componentes',
+  })
+  await page.evaluate(() => {
+    const original = window.scrollTo.bind(window)
+    const target = window as unknown as { __scrollBehaviors: string[] }
+    target.__scrollBehaviors = []
+    window.scrollTo = ((...args: Parameters<typeof window.scrollTo>) => {
+      const first = args[0] as { behavior?: string } | number | undefined
+      if (typeof first === 'object' && first !== null) {
+        target.__scrollBehaviors.push(String(first.behavior ?? 'auto'))
+      }
+      return original(...args)
+    }) as typeof window.scrollTo
+  })
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  const before = await page.evaluate(() => ({
+    hash: location.hash,
+    history: history.length,
+  }))
+  await page.getByRole('link', { name: 'Volver arriba' }).click()
+  await expect(viewHeading).toBeFocused()
+  await expect
+    .poll(async () => page.evaluate(() => window.scrollY))
+    .toBeLessThanOrEqual(1)
+  const after = await page.evaluate(() => ({
+    hash: location.hash,
+    history: history.length,
+  }))
+  expect(after).toEqual(before)
+  await expect(page.locator('#componente-select')).toBeVisible()
+  const behaviors = await page.evaluate(
+    () =>
+      (window as unknown as { __scrollBehaviors: string[] }).__scrollBehaviors,
+  )
+  expect(behaviors).toContain('smooth')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.getByRole('link', { name: 'Volver arriba' }).click()
+  await expect(viewHeading).toBeFocused()
+  const reducedBehaviors = await page.evaluate(
+    () =>
+      (window as unknown as { __scrollBehaviors: string[] }).__scrollBehaviors,
+  )
+  expect(reducedBehaviors.at(-1)).toBe('auto')
+})
+
 test('la densidad compacta reduce espacio sin cambiar controles', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#acciones')
   const section = page.locator('#acciones')
   const control = page.getByRole('button', { name: 'Continuar' })
 
@@ -756,7 +1149,12 @@ test('la densidad compacta reduce espacio sin cambiar controles', async ({
   )
   const beforeControl = (await control.boundingBox())?.height ?? 0
 
-  await page.getByRole('button', { name: 'Compacta' }).click()
+  await page.getByRole('button', { name: 'Preferencias' }).click()
+  const preferences = page.getByRole('dialog', {
+    name: 'Preferencias del catálogo',
+  })
+  await expect(preferences).toBeVisible()
+  await preferences.getByRole('button', { name: 'Compacta' }).click()
 
   const afterSection = await section.evaluate(
     (element) => getComputedStyle(element).paddingTop,
@@ -765,10 +1163,388 @@ test('la densidad compacta reduce espacio sin cambiar controles', async ({
 
   expect(afterSection).not.toBe(beforeSection)
   expect(afterControl).toBe(beforeControl)
-  await expect(page.getByRole('button', { name: 'Compacta' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
+  await expect(
+    preferences.getByRole('button', { name: 'Compacta' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('la portada presenta la propuesta y abre ejemplos', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Componentes que viven en tu proyecto.',
+    }),
+  ).toBeVisible()
+  await expect(page.getByText(/npx @chelalo\/quark-ui/)).toHaveCount(0)
+
+  const brand = page.locator('header a[href="#inicio"]')
+  await expect(brand.locator('svg')).toBeVisible()
+  await expect(brand).toContainText('quark-ui')
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    'href',
+    /quark-mark\.svg$/,
   )
+
+  const primaryLink = page.getByRole('link', {
+    name: 'Ver ejemplos',
+    exact: true,
+  })
+  const secondaryLink = page.getByRole('link', {
+    name: /Explorar los \d+ componentes/,
+  })
+  await expect(primaryLink).toBeVisible()
+  await expect(secondaryLink).toBeVisible()
+  const width = page.viewportSize()?.width ?? 0
+  if (width >= 600) {
+    const primaryBox = await primaryLink.boundingBox()
+    const secondaryBox = await secondaryLink.boundingBox()
+    expect(primaryBox).not.toBeNull()
+    expect(secondaryBox).not.toBeNull()
+    const primaryCenter = (primaryBox?.y ?? 0) + (primaryBox?.height ?? 0) / 2
+    const secondaryCenter =
+      (secondaryBox?.y ?? 0) + (secondaryBox?.height ?? 0) / 2
+    expect(Math.abs(primaryCenter - secondaryCenter)).toBeLessThanOrEqual(1)
+  }
+
+  await page.getByLabel('Nombre del proyecto').fill('Atlas')
+  const stage = page.getByRole('combobox', { name: 'Etapa' })
+  await stage.click()
+  await page.getByRole('option', { name: 'Producto' }).click()
+  await page.getByRole('button', { name: 'Probar componentes' }).click()
+  const homeStatus = page.getByText('Proyecto listo: Atlas · Producto.')
+  await expect(homeStatus).toBeVisible()
+  const homeStatusSize = await homeStatus.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).fontSize),
+  )
+  expect(homeStatusSize).toBeLessThanOrEqual(12.5)
+
+  await primaryLink.click()
+  await expect(page).toHaveURL(/#ejemplos$/)
+  const examplesHeading = page.getByRole('heading', {
+    level: 2,
+    name: 'Prueba cada componente',
+  })
+  await expect(examplesHeading).toBeVisible()
+  await expect(examplesHeading).toBeFocused()
+
+  const categories = page.getByRole('navigation', {
+    name: 'Categorías de ejemplos',
+  })
+  await categories.getByRole('link', { name: 'Formularios' }).click()
+  await expect(page).toHaveURL(/#formularios$/)
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Formularios accesibles' }),
+  ).toBeFocused()
+})
+
+test('la cabecera separa navegación y preferencias', async ({ page }) => {
+  await page.goto('/')
+  const width = page.viewportSize()?.width ?? 1440
+
+  if (width < 900) {
+    await expect(
+      page.getByRole('navigation', { name: 'Navegación principal' }),
+    ).toHaveCount(0)
+    const menuButton = page.getByRole('button', { name: 'Menú' })
+    await expect(menuButton).toBeVisible()
+    await menuButton.click()
+    const menu = page.getByRole('dialog', {
+      name: 'Navegación del catálogo',
+    })
+    await expect(menu).toBeVisible()
+    await menu.getByRole('link', { name: 'Componentes' }).click()
+    await expect(page).toHaveURL(/#componentes$/)
+    await expect(menu).not.toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Todos los componentes' }),
+    ).toBeFocused()
+
+    await menuButton.click()
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).not.toBeVisible()
+    await expect(menuButton).toBeFocused()
+  } else {
+    const nav = page.getByRole('navigation', {
+      name: 'Navegación principal',
+    })
+    await expect(nav).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Menú' })).toHaveCount(0)
+    await nav.getByRole('link', { name: 'Componentes' }).click()
+    await expect(page).toHaveURL(/#componentes$/)
+    await expect(
+      nav.getByRole('link', { name: 'Componentes' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Todos los componentes' }),
+    ).toBeFocused()
+  }
+
+  const preferencesButton = page.getByRole('button', {
+    name: 'Preferencias',
+  })
+  await preferencesButton.click()
+  const preferences = page.getByRole('dialog', {
+    name: 'Preferencias del catálogo',
+  })
+  await expect(preferences).toBeVisible()
+  await preferences.getByRole('button', { name: 'Compacta' }).click()
+  await expect(
+    preferences.getByRole('button', { name: 'Compacta' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(preferences).not.toBeVisible()
+  await expect(preferencesButton).toBeFocused()
+})
+
+test('los hashes resuelven su vista y respetan atrás y adelante', async ({
+  page,
+}) => {
+  await page.goto('/#componente-select')
+  const componentHeading = page.locator('#componente-select h3')
+  await expect(componentHeading).toBeVisible()
+  await expect(componentHeading).toBeFocused()
+
+  await page.evaluate(() => {
+    window.location.hash = '#instalacion'
+  })
+  const installHeading = page.getByRole('heading', {
+    level: 2,
+    name: 'Empieza en tu proyecto',
+  })
+  await expect(installHeading).toBeVisible()
+  await expect(installHeading).toBeFocused()
+  await expect(page.getByText('Primeros pasos')).toBeVisible()
+
+  await page.goBack()
+  await expect(page).toHaveURL(/#componente-select$/)
+  await expect(componentHeading).toBeFocused()
+
+  await page.goForward()
+  await expect(page).toHaveURL(/#instalacion$/)
+  await expect(installHeading).toBeFocused()
+
+  await page.goto('/#personalizacion')
+  await expect(installHeading).toBeVisible()
+  await expect(page.locator('#personalizacion')).toBeVisible()
+
+  await page.goto('/#formularios')
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Formularios accesibles' }),
+  ).toBeFocused()
+
+  await page.goto('/#desconocido')
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Componentes que viven en tu proyecto.',
+    }),
+  ).toBeVisible()
+})
+
+test('las cards de ejemplos igualan altura por fila', async ({ page }) => {
+  await page.goto('/#ejemplos')
+
+  const rows = await page
+    .locator('#formularios > div:last-child > *')
+    .evaluateAll((cards) => {
+      const groups = new Map<number, number[]>()
+      for (const card of cards) {
+        const rect = card.getBoundingClientRect()
+        const top = Math.round(rect.top + window.scrollY)
+        groups.set(top, [...(groups.get(top) ?? []), rect.height])
+      }
+      return [...groups.values()].map((heights) => ({
+        count: heights.length,
+        spread: Math.max(...heights) - Math.min(...heights),
+      }))
+    })
+
+  expect(rows.length).toBeGreaterThan(0)
+  for (const row of rows) {
+    expect(row.spread).toBeLessThanOrEqual(1)
+  }
+  const width = page.viewportSize()?.width ?? 0
+  if (width >= 1000) {
+    expect(rows.some((row) => row.count > 1)).toBe(true)
+  }
+})
+
+test('los controles comparten altura y los paneles caben', async ({ page }) => {
+  await page.goto('/#ejemplos')
+
+  const status = page.getByRole('combobox', { name: 'Estado' })
+  const multiTrigger = page.getByRole('button', { name: /^Habilidades:/ })
+  const multiControl = multiTrigger.locator('..')
+  const multiRoot = multiControl.locator('..')
+  const autocomplete = page.getByRole('combobox', {
+    name: 'Destino de ejemplo',
+  })
+
+  const statusBox = await status.boundingBox()
+  const multiBox = await multiControl.boundingBox()
+  const autocompleteBox = await autocomplete.boundingBox()
+  expect(statusBox).not.toBeNull()
+  expect(multiBox).not.toBeNull()
+  expect(autocompleteBox).not.toBeNull()
+  expect(
+    Math.abs((multiBox?.height ?? 0) - (statusBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1)
+  expect(
+    Math.abs((autocompleteBox?.height ?? 0) - (statusBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1)
+
+  const rootWidths = await multiRoot.evaluate((element) => ({
+    parent: element.parentElement?.getBoundingClientRect().width ?? 0,
+    root: element.getBoundingClientRect().width,
+  }))
+  expect(rootWidths.root).toBeGreaterThan(0)
+  expect(Math.abs(rootWidths.root - rootWidths.parent)).toBeLessThanOrEqual(1)
+
+  const autocompleteWidths = await autocomplete.evaluate((element) => {
+    const root = element.parentElement
+    const container = root?.parentElement
+    return {
+      container: container?.getBoundingClientRect().width ?? 0,
+      root: root?.getBoundingClientRect().width ?? 0,
+    }
+  })
+  expect(autocompleteWidths.root).toBeGreaterThan(0)
+  expect(
+    Math.abs(autocompleteWidths.root - autocompleteWidths.container),
+  ).toBeLessThanOrEqual(1)
+
+  await page.getByRole('button', { name: 'Quitar Diseño' }).click()
+  await page.getByRole('button', { name: 'Quitar Frontend' }).click()
+  const emptyBox = await multiControl.boundingBox()
+  expect(
+    Math.abs((emptyBox?.height ?? 0) - (statusBox?.height ?? 0)),
+  ).toBeLessThanOrEqual(1)
+
+  await autocomplete.fill('med')
+  const listbox = page.getByRole('listbox', { name: 'Destino de ejemplo' })
+  await expect(listbox).toBeVisible()
+  const panel = listbox.locator('..')
+  const panelBox = await panel.boundingBox()
+  const viewport = page.viewportSize()
+  expect(panelBox).not.toBeNull()
+  expect(panelBox?.x ?? 0).toBeGreaterThanOrEqual(-1)
+  expect((panelBox?.x ?? 0) + (panelBox?.width ?? 0)).toBeLessThanOrEqual(
+    (viewport?.width ?? 0) + 1,
+  )
+  expect(
+    Math.abs((panelBox?.width ?? 0) - (autocompleteBox?.width ?? 0)),
+  ).toBeLessThanOrEqual(2)
+
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(1)
+})
+
+test('el switch sin descripción centra su track', async ({ page }) => {
+  await page.goto('/#ejemplos')
+
+  const disabled = page.getByRole('switch', {
+    name: 'Avisos deshabilitados',
+  })
+  const centered = await disabled.evaluate((input) => {
+    const label = input.closest('label')
+    const track = label?.children[1] as HTMLElement | undefined
+    const text = label?.children[2] as HTMLElement | undefined
+    const first = text?.querySelector('span') ?? text
+    if (!track || !first) return null
+    const trackRect = track.getBoundingClientRect()
+    const textRect = first.getBoundingClientRect()
+    return {
+      trackCenter: trackRect.top + trackRect.height / 2,
+      textCenter: textRect.top + textRect.height / 2,
+    }
+  })
+  expect(centered).not.toBeNull()
+  expect(
+    Math.abs((centered?.trackCenter ?? 0) - (centered?.textCenter ?? 0)),
+  ).toBeLessThanOrEqual(1)
+
+  const described = page.getByRole('switch', { name: 'Resumen semanal' })
+  const aligned = await described.evaluate((input) => {
+    const label = input.closest('label')
+    const track = label?.children[1] as HTMLElement | undefined
+    const text = label?.children[2] as HTMLElement | undefined
+    const first = text?.querySelector('span') ?? text
+    if (!track || !first) return null
+    return {
+      labelTop: first.getBoundingClientRect().top,
+      trackTop: track.getBoundingClientRect().top,
+    }
+  })
+  expect(aligned).not.toBeNull()
+  expect(
+    Math.abs((aligned?.labelTop ?? 0) - (aligned?.trackTop ?? 0)),
+  ).toBeLessThanOrEqual(3)
+})
+
+test('date picker, autocomplete, action menu y popover separan su contenido', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplos')
+
+  const metricsOf = async (
+    control: ReturnType<typeof page.locator>,
+    status: ReturnType<typeof page.locator>,
+  ) => {
+    const controlBox = await control.boundingBox()
+    const statusBox = await status.boundingBox()
+    expect(controlBox).not.toBeNull()
+    expect(statusBox).not.toBeNull()
+    const fontSize = await status.evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).fontSize),
+    )
+    return {
+      fontSize,
+      gap:
+        (statusBox?.y ?? 0) -
+        ((controlBox?.y ?? 0) + (controlBox?.height ?? 0)),
+    }
+  }
+
+  const dateMetrics = await metricsOf(
+    page.getByRole('button', { name: /^Fecha de entrega:/ }),
+    page.getByText('Sin fecha elegida.', { exact: true }),
+  )
+  expect(dateMetrics.gap).toBeGreaterThanOrEqual(7.5)
+  expect(dateMetrics.fontSize).toBeLessThanOrEqual(12.5)
+
+  const autocompleteMetrics = await metricsOf(
+    page.getByRole('combobox', { name: 'Destino de ejemplo' }),
+    page.getByText('Sin ciudad elegida.', { exact: true }),
+  )
+  expect(autocompleteMetrics.gap).toBeGreaterThanOrEqual(7.5)
+  expect(autocompleteMetrics.fontSize).toBeLessThanOrEqual(12.5)
+
+  const actionMetrics = await metricsOf(
+    page.getByRole('button', { name: 'Acciones del proyecto' }),
+    page.getByText('Sin acción elegida.', { exact: true }),
+  )
+  expect(actionMetrics.gap).toBeGreaterThanOrEqual(7.5)
+  expect(actionMetrics.fontSize).toBeLessThanOrEqual(12.5)
+
+  const popoverText = page.getByText(
+    /El contenido se monta en el host de overlays/,
+  )
+  const popoverButton = page.getByRole('button', { name: 'Abrir popover' })
+  const popoverTextBox = await popoverText.boundingBox()
+  const popoverButtonBox = await popoverButton.boundingBox()
+  expect(popoverTextBox).not.toBeNull()
+  expect(popoverButtonBox).not.toBeNull()
+  expect(
+    (popoverButtonBox?.y ?? 0) -
+      ((popoverTextBox?.y ?? 0) + (popoverTextBox?.height ?? 0)),
+  ).toBeGreaterThanOrEqual(11)
 })
 
 test('no desborda horizontalmente y mantiene el foco visible', async ({
