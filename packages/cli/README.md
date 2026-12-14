@@ -14,16 +14,16 @@ npm que necesitan `Select` y `Tooltip`.
 Desde la raíz de una app Vite con React y TypeScript:
 
 ```bash
-npx @chelalo/quark-ui@0.2.2 init --configure --dry-run
-npx @chelalo/quark-ui@0.2.2 init --configure
-npx @chelalo/quark-ui@0.2.2 add card button --dry-run
-npx @chelalo/quark-ui@0.2.2 add card button
-npx @chelalo/quark-ui@0.2.2 add field input-text input-password
-npx @chelalo/quark-ui@0.2.2 add select tooltip dialog accordion
-npx @chelalo/quark-ui@0.2.2 add data-table
-npx @chelalo/quark-ui@0.2.2 list
-npx @chelalo/quark-ui@0.2.2 diff button
-npx @chelalo/quark-ui@0.2.2 doctor
+npx @chelalo/quark-ui@0.3.0 init --configure --dry-run
+npx @chelalo/quark-ui@0.3.0 init --configure
+npx @chelalo/quark-ui@0.3.0 add card button --dry-run
+npx @chelalo/quark-ui@0.3.0 add card button
+npx @chelalo/quark-ui@0.3.0 add field input-text input-password
+npx @chelalo/quark-ui@0.3.0 add select tooltip dialog accordion
+npx @chelalo/quark-ui@0.3.0 add data-table
+npx @chelalo/quark-ui@0.3.0 list
+npx @chelalo/quark-ui@0.3.0 diff button
+npx @chelalo/quark-ui@0.3.0 doctor
 ```
 
 `init --configure` añade el alias `@/` a `tsconfig` y a Vite, y el import de los

@@ -47,7 +47,7 @@ volver a empaquetarlo, y falla si el registro empaquetado no coincide con
 ```bash
 pnpm build
 npm pack ./packages/cli --pack-destination /tmp
-TARBALL=/tmp/chelalo-quark-ui-0.2.2.tgz
+TARBALL=/tmp/chelalo-quark-ui-0.3.0.tgz
 npm exec --package="$TARBALL" -- quark-ui init --configure
 npm exec --package="$TARBALL" -- quark-ui add card button
 ```
@@ -55,7 +55,7 @@ npm exec --package="$TARBALL" -- quark-ui add card button
 Tras publicar, el mismo ejecutable se usa con:
 
 ```bash
-npx @chelalo/quark-ui@0.2.2 init --configure
+npx @chelalo/quark-ui@0.3.0 init --configure
 ```
 
 ## Configuración automática

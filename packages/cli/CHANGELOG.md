@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+- Nuevos componentes: `ActionMenu`, `Alert`, `AuthLayout`, `AutocompleteInput`,
+  `Avatar`, `Breadcrumbs`, `DashboardLayout`, `DatePicker`, `DateRangePicker`,
+  `EmptyState`, `FileInput`, `MultiSelect`, `OtpInput`, `Popover`, `RadioGroup`,
+  `Sidebar`, `StatusIndicator`, `Switch`, `Tabs` y `Toast`.
+- `DataTable` suma `toolbar` (búsqueda en cliente o controlada y acciones),
+  `columnVisibility`, `rowSelection` por ID estable y `virtualization` opcional
+  con `@tanstack/react-virtual` y alternativa «Mostrar todas las filas».
+- `Checkbox` expone el estado indeterminado nativo.
+- `DateRangePicker` comparte utilidades de fecha con `DatePicker`; `OtpInput`
+  y `FileInput` cubren código de un solo uso y selección de archivos con
+  `FormData`.
+- Validación de instalación aislada para los 49 elementos del registro,
+  actualización protegida desde `0.2.2` y comprobaciones en navegador del
+  consumidor.
+
 ## 0.2.2
 
 - `init --configure` rechaza spreads, claves calculadas, atajos y propiedades
