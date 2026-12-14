@@ -28,6 +28,7 @@ import { Card } from '@/components/molecules/card'
 import { Dialog } from '@/components/molecules/dialog'
 import { Field } from '@/components/molecules/field'
 import { Popover } from '@/components/molecules/popover'
+import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
 import { Select } from '@/components/molecules/select'
 import type { SelectOption } from '@/components/molecules/select/types'
 import {
@@ -1322,6 +1323,39 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               }
             >
               <HookFormExample />
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>RadioGroup</h3>
+                    <p className={styles.cardHint}>
+                      Radios nativos y descripciones
+                    </p>
+                  </div>
+                  <Badge variant="secondary">Elección</Badge>
+                </FlexBox>
+              }
+            >
+              <RadioGroup defaultValue="monthly" label="Plan de facturación">
+                <RadioGroupItem
+                  description="Facturación mes a mes."
+                  label="Mensual"
+                  value="monthly"
+                />
+                <RadioGroupItem
+                  description="Dos meses de regalo."
+                  label="Anual"
+                  value="yearly"
+                />
+                <RadioGroupItem disabled label="Empresa" value="enterprise" />
+              </RadioGroup>
             </Card>
           </div>
         </section>

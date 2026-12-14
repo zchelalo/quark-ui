@@ -98,6 +98,27 @@ test('cambia tema, marca y envía el formulario', async ({ page }, testInfo) => 
   })
 })
 
+test('radio group selecciona con puntero y teclado', async ({ page }) => {
+  await page.goto('/')
+
+  const group = page.getByRole('group', { name: 'Plan de facturación' })
+  const monthly = group.getByRole('radio', { name: 'Mensual' })
+  const annual = group.getByRole('radio', { name: 'Anual' })
+  const enterprise = group.getByRole('radio', { name: 'Empresa' })
+
+  await expect(monthly).toBeChecked()
+  await expect(enterprise).toBeDisabled()
+
+  await group.getByText('Anual', { exact: true }).click()
+  await expect(annual).toBeChecked()
+  await expect(monthly).not.toBeChecked()
+
+  await monthly.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(annual).toBeFocused()
+  await expect(annual).toBeChecked()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 

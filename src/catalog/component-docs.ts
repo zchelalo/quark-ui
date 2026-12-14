@@ -218,6 +218,28 @@ const docs: ComponentDoc[] = [
     notes: 'Conserva htmlFor, aria-describedby y aria-invalid del consumidor.',
   },
   {
+    name: 'radio-group',
+    exportName: 'RadioGroup',
+    description:
+      'Grupo de radios nativos con etiqueta, descripciones y orientación configurable.',
+    demo: '#formularios',
+    demoLabel: 'Probar el grupo',
+    props: [
+      'label',
+      'name',
+      'value',
+      'defaultValue',
+      'onValueChange',
+      'orientation',
+      'disabled',
+      'RadioGroupItem',
+    ],
+    variants: 'vertical · horizontal',
+    tokens: '--color-primary, --color-border-strong, --color-focus',
+    notes:
+      'RadioGroupItem conserva el nombre accesible y asocia la descripción con aria-describedby.',
+  },
+  {
     name: 'badge',
     exportName: 'Badge',
     description: 'Etiqueta compacta para estados y categorías.',
