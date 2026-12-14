@@ -285,6 +285,12 @@
   margin: var(--spacing-1) 0 0;
 }
 
+.installNote {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-xs);
+  margin: var(--spacing-2) 0 0;
+}
+
 .importLine {
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);

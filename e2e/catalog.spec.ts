@@ -782,11 +782,30 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   await expect(page.getByText('Página 3 de 3')).toHaveCount(0)
   expect(await table.getByRole('row').count()).toBe(11)
 
-  await page
-    .getByRole('textbox', { name: 'Filtrar personas' })
-    .fill('Persona 20')
+  const filter = page.getByRole('searchbox', { name: 'Filtrar personas' })
+  await filter.fill('Persona 20')
   expect(await table.getByRole('row').count()).toBe(2)
-  await page.getByRole('textbox', { name: 'Filtrar personas' }).fill('')
+  await filter.fill('')
+
+  const columnsButton = page.getByRole('button', { name: 'Columnas' })
+  await columnsButton.click()
+  const columnsDialog = page.getByRole('dialog', {
+    name: 'Columnas visibles',
+  })
+  await columnsDialog.getByRole('checkbox', { name: 'Ciudad' }).uncheck()
+  await expect(table.getByRole('columnheader', { name: 'Ciudad' })).toHaveCount(
+    0,
+  )
+  const firstRow = table.locator('tbody tr').first()
+  await expect(firstRow).not.toContainText('Bogotá')
+  await expect(firstRow.locator('td')).toHaveCount(4)
+  await columnsDialog.getByRole('button', { name: 'Mostrar todas' }).click()
+  await expect(
+    table.getByRole('columnheader', { name: 'Ciudad' }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(columnsDialog).toHaveCount(0)
+  await expect(columnsButton).toBeFocused()
 
   await page.getByRole('button', { name: 'Servidor', exact: true }).click()
   const serverTable = page.getByRole('table', { name: 'Personas (servidor)' })
@@ -794,6 +813,16 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
   expect(await serverTable.getByRole('row').count()).toBe(11)
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByText('Página 2 de 5')).toBeVisible()
+  const serverSearch = page.getByRole('searchbox', {
+    name: 'Buscar en servidor',
+  })
+  await serverSearch.fill('Registro 45')
+  await expect(
+    page.locator('#ejemplo-data-table').getByText('Página 1 de 1'),
+  ).toBeVisible()
+  expect(await serverTable.getByRole('row').count()).toBe(2)
+  await serverSearch.fill('')
+  await expect(page.getByText('Página 1 de 5')).toBeVisible()
 
   await page.getByRole('button', { name: 'Simular error' }).click()
   await expect(
@@ -849,6 +878,200 @@ test('data table, etiquetas largas y scrollbars finas', async ({ page }) => {
     })
   expect(dialogScrollbars).toEqual({ gutter: 'stable', width: 'thin' })
   await page.keyboard.press('Escape')
+})
+
+test('data table selecciona filas por id y conserva la selección', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  const demo = page.locator('#ejemplo-data-table')
+  const table = demo.getByRole('table', { name: 'Personas (cliente)' })
+  const headerCheckbox = table.getByRole('checkbox', {
+    name: 'Seleccionar todas las filas elegibles de esta página',
+  })
+  await expect(headerCheckbox).toBeVisible()
+
+  await table.getByRole('checkbox', { name: 'Seleccionar Persona 01' }).check()
+  await expect(demo.getByText('1 fila seleccionada')).toBeVisible()
+  await expect(headerCheckbox).not.toBeChecked()
+  expect(
+    await headerCheckbox.evaluate(
+      (element) => (element as HTMLInputElement).indeterminate,
+    ),
+  ).toBe(true)
+
+  await headerCheckbox.check()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+  await demo.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+
+  await table.getByRole('checkbox', { name: 'Seleccionar Persona 11' }).check()
+  await expect(demo.getByText('11 filas seleccionadas')).toBeVisible()
+  await table
+    .getByRole('row', { name: /Persona 11/ })
+    .getByRole('button', { name: 'Eliminar' })
+    .click()
+  await expect(demo.getByText('10 filas seleccionadas')).toBeVisible()
+
+  await demo.getByRole('button', { name: 'Limpiar selección' }).click()
+  await expect(demo.getByText(/fila seleccionada/)).toHaveCount(0)
+})
+
+test('data table virtualiza páginas grandes y permite mostrar todas las filas', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  const demo = page.locator('#ejemplo-data-table')
+  await demo.getByRole('button', { name: 'Virtualizado', exact: true }).click()
+  const table = demo.getByRole('table', { name: 'Personas (virtual)' })
+  await expect(table).toBeVisible()
+  await expect(demo.getByText('Página 1 de 10')).toBeVisible()
+  await expect(demo.getByText('1000 registros')).toBeVisible()
+
+  const scroller = table.locator('..')
+  await expect(scroller).toHaveAttribute('tabindex', '0')
+  await expect(scroller).toHaveAttribute('role', 'region')
+  const dataRows = table.locator('tbody tr[data-row-id]')
+  const mountedCount = await dataRows.count()
+  expect(mountedCount).toBeGreaterThan(0)
+  expect(mountedCount).toBeLessThan(100)
+
+  await table.getByRole('button', { name: 'Nombre' }).click()
+  await expect(
+    table.getByRole('columnheader', { name: 'Nombre' }),
+  ).toHaveAttribute('aria-sort', 'ascending')
+
+  await scroller.focus()
+  await page.keyboard.press('PageDown')
+  await expect
+    .poll(() => scroller.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+  })
+  await expect(table.getByRole('row', { name: /Persona 0100/ })).toBeVisible()
+
+  await demo.getByRole('button', { name: 'Mostrar todas las filas' }).click()
+  await expect(table.locator('tbody tr[data-row-id]')).toHaveCount(100)
+  await expect(demo.getByText('Página 1 de 10')).toBeVisible()
+  await expect(demo.getByText('1000 registros')).toBeVisible()
+  await expect(
+    table.getByRole('columnheader', { name: 'Nombre' }),
+  ).toHaveAttribute('aria-sort', 'ascending')
+
+  await demo.getByRole('button', { name: 'Volver a la vista virtual' }).click()
+  const restoredCount = await table.locator('tbody tr[data-row-id]').count()
+  expect(restoredCount).toBeLessThan(100)
+  await expect(
+    demo.getByRole('button', { name: 'Mostrar todas las filas' }),
+  ).toBeVisible()
+})
+
+test('sidebar adapta su navegación al ancho y cierra con Escape', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-sidebar')
+  const card = page.locator('#ejemplo-sidebar')
+  const toggle = card.getByRole('button', { name: 'Menú' })
+  const nav = card.getByRole('navigation', {
+    name: 'Secciones de la barra de ejemplo',
+  })
+  const width = page.viewportSize()?.width ?? 1440
+
+  if (width <= 960) {
+    await expect(toggle).toBeVisible()
+    await expect(nav).not.toBeVisible()
+    await toggle.click()
+    await expect(nav).toBeVisible()
+    await nav.getByRole('link', { name: 'Equipo' }).click()
+    await expect(card.getByText('Sección activa: Equipo.')).toBeVisible()
+    await expect(nav).not.toBeVisible()
+
+    await toggle.click()
+    await expect(nav).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(nav).not.toBeVisible()
+    await expect(toggle).toBeFocused()
+  } else {
+    await expect(toggle).toBeHidden()
+    await expect(nav).toBeVisible()
+    await nav.getByRole('link', { name: 'Equipo' }).click()
+    await expect(card.getByText('Sección activa: Equipo.')).toBeVisible()
+  }
+
+  await page.setViewportSize({ height: 800, width: 960 })
+  await expect(toggle).toBeVisible()
+  await expect(nav).not.toBeVisible()
+  await page.setViewportSize({ height: 800, width: 961 })
+  await expect(toggle).toBeHidden()
+  await expect(nav).toBeVisible()
+})
+
+test('dashboard layout contiene el scroll de la tabla sin anidar main', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-dashboard-layout')
+  const card = page.locator('#ejemplo-dashboard-layout')
+  await expect(card.locator('main')).toHaveCount(0)
+  const table = card.getByRole('table', { name: 'Personas del panel' })
+  await expect(table).toBeVisible()
+
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(1)
+
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 480) {
+    const scrollable = await table.evaluate((element) => {
+      const scroller = element.parentElement
+      return scroller ? scroller.scrollWidth > scroller.clientWidth : false
+    })
+    expect(scrollable).toBe(true)
+  }
+
+  if (width <= 960) {
+    await card.getByRole('button', { name: 'Menú' }).click()
+    await expect(
+      card.getByRole('navigation', {
+        name: 'Secciones del panel de ejemplo',
+      }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(card.getByRole('button', { name: 'Menú' })).toBeFocused()
+  }
+})
+
+test('auth layout apila introducción y contenido y envía su demo', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-auth-layout')
+  const card = page.locator('#ejemplo-auth-layout')
+  await expect(card.locator('main')).toHaveCount(0)
+
+  const introHeading = card.getByRole('heading', {
+    name: 'Un espacio claro para tu equipo',
+  })
+  const formHeading = card.getByRole('heading', { name: 'Inicia sesión' })
+  await expect(introHeading).toBeVisible()
+  await expect(formHeading).toBeVisible()
+  const introBox = await introHeading.boundingBox()
+  const formBox = await formHeading.boundingBox()
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 960) {
+    expect(formBox?.y ?? 0).toBeGreaterThan(introBox?.y ?? 0)
+  } else {
+    expect(formBox?.x ?? 0).toBeGreaterThan(introBox?.x ?? 0)
+  }
+
+  await card
+    .getByRole('textbox', { name: 'Email de ejemplo' })
+    .fill('demo@example.com')
+  await card.getByRole('button', { name: 'Entrar de ejemplo' }).click()
+  await expect(card.getByText('Formulario de ejemplo enviado.')).toBeVisible()
 })
 
 test('el explorador de componentes muestra ficha, instalación y ejemplo', async ({
@@ -964,6 +1187,14 @@ test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
   await page.goto('/#componente-button')
   await expect(page.locator('#componente-button pre').first()).toContainText(
     'npx @chelalo/quark-ui@0.2.2 add button',
+  )
+
+  await page.goto('/#componente-data-table')
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'npx @chelalo/quark-ui@0.2.2 add data-table',
+  )
+  await expect(page.locator('#componente-data-table')).toContainText(
+    'instala la tabla base de 0.2.2',
   )
 
   await page.goto('/#componente-date-picker')

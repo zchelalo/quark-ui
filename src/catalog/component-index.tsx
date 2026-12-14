@@ -16,6 +16,7 @@ const layerLabels: Record<string, string> = {
   atoms: 'átomo',
   molecules: 'molécula',
   organisms: 'organismo',
+  templates: 'plantilla',
 }
 
 const componentByName = new Map(
@@ -193,6 +194,9 @@ function ComponentDetail({ item }: { item: ComponentEntry }) {
             </div>
           ) : null}
         </div>
+        {item.installNote ? (
+          <p className={styles.installNote}>{item.installNote}</p>
+        ) : null}
       </section>
 
       <section

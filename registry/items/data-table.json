@@ -3,11 +3,25 @@
   "layer": "organisms",
   "files": [
     "src/components/organisms/data-table/index.tsx",
+    "src/components/organisms/data-table/data-table-toolbar.tsx",
+    "src/components/organisms/data-table/data-table-header.tsx",
+    "src/components/organisms/data-table/data-table-body.tsx",
+    "src/components/organisms/data-table/data-table-selection.tsx",
+    "src/components/organisms/data-table/use-data-table-virtualizer.ts",
     "src/components/organisms/data-table/data-table.module.css",
     "src/lib/cx.ts"
   ],
-  "requires": ["paginator", "select", "skeleton"],
+  "requires": [
+    "button",
+    "checkbox",
+    "input-text",
+    "paginator",
+    "popover",
+    "select",
+    "skeleton"
+  ],
   "dependencies": {
-    "@tanstack/react-table": "^8.21.3"
+    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-virtual": "^3.15.0"
   }
 }

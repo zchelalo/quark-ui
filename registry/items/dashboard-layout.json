@@ -1,0 +1,11 @@
+{
+  "name": "dashboard-layout",
+  "layer": "templates",
+  "files": [
+    "src/components/templates/dashboard-layout/index.tsx",
+    "src/components/templates/dashboard-layout/dashboard-layout.module.css",
+    "src/lib/cx.ts"
+  ],
+  "requires": ["sidebar"],
+  "dependencies": {}
+}

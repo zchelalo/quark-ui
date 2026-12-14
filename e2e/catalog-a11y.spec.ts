@@ -187,3 +187,43 @@ test('el diálogo con un select abierto no tiene violaciones', async ({
   await expect(page.getByRole('listbox')).toBeVisible()
   await scan(page, 'diálogo con select abierto')
 })
+
+test('los layouts no tienen violaciones', async ({ page }) => {
+  await page.goto('/#ejemplo-auth-layout')
+  await expect(
+    page.getByRole('heading', { name: 'Inicia sesión' }),
+  ).toBeVisible()
+  await scan(page, 'auth layout')
+
+  await page.goto('/#ejemplo-dashboard-layout')
+  const card = page.locator('#ejemplo-dashboard-layout')
+  await expect(
+    card.getByRole('table', { name: 'Personas del panel' }),
+  ).toBeVisible()
+  const width = page.viewportSize()?.width ?? 1440
+  if (width <= 960) {
+    await card.getByRole('button', { name: 'Menú' }).click()
+    await expect(
+      card.getByRole('navigation', {
+        name: 'Secciones del panel de ejemplo',
+      }),
+    ).toBeVisible()
+  }
+  await scan(page, 'dashboard layout')
+})
+
+test('la tabla virtualizada y la vista completa no tienen violaciones', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplo-data-table')
+  await page.getByRole('button', { name: 'Virtualizado', exact: true }).click()
+  await expect(
+    page.getByRole('table', { name: 'Personas (virtual)' }),
+  ).toBeVisible()
+  await scan(page, 'tabla virtualizada')
+  await page.getByRole('button', { name: 'Mostrar todas las filas' }).click()
+  await expect(
+    page.locator('#ejemplo-data-table tbody tr[data-row-id]'),
+  ).toHaveCount(100)
+  await scan(page, 'tabla virtualizada con todas las filas')
+})

@@ -29,8 +29,8 @@ además de cambio de densidad, tema (claro/oscuro/sistema) y marca
 (base/clínica/editorial). Permite probar las
 variantes de Button, el hover optativo, formularios con errores, contraseña y
 React Hook Form, Select simple/local/remoto, MultiSelect, AutocompleteInput, DatePicker, DateRangePicker, OtpInput, FileInput, diálogo con capas, Tooltip,
-Accordion, Tabs, Popover, ActionMenu, Breadcrumbs, RadioGroup, Switch, Alert, Toast, Avatar, EmptyState, Card, Badge, StatusIndicator, Skeleton, Spinner, tipografía y DataTable en modos
-cliente, servidor y cursor.
+Accordion, Tabs, Popover, ActionMenu, Breadcrumbs, RadioGroup, Switch, Alert, Toast, Avatar, EmptyState, Card, Badge, StatusIndicator, Skeleton, Spinner, tipografía, DataTable en modos
+cliente, servidor y cursor con toolbar, visibilidad, selección y virtualización opcional, Sidebar y plantillas AuthLayout y DashboardLayout.
 
 ## Comandos
 
@@ -95,7 +95,8 @@ bloquea la operación completa ante una colisión. Una reinstalación sin cambio
 no escribe nada; un archivo editado por la app nunca se sobrescribe.
 
 `Select` y `Tooltip` usan `@floating-ui/dom` solo para geometría. `DataTable`
-usa `@tanstack/react-table` v8 y hereda Floating UI por el selector de tamaño de
+usa `@tanstack/react-table` v8 y `@tanstack/react-virtual` para la
+virtualización opcional, y hereda Floating UI por el selector de tamaño de
 página. El CLI instala solo las dependencias que faltan con el gestor detectado,
 incluido el lockfile de la raíz en un monorepo. `--no-install` las deja como paso
 manual y `--dry-run` no escribe ni ejecuta el gestor.
@@ -128,9 +129,10 @@ sitio de ejemplos.
 - **Formularios**: `InputText`, `InputPassword`, `TextArea`, `Checkbox`,
   `Field`, `Select`.
 - **Composición y feedback**: `Card`, `Badge`, `Separator`, `Skeleton`,
-  `Spinner`, `StatusIndicator`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `DateRangePicker`, `OtpInput`, `FileInput`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`.
-- **Datos**: `DataTable` con modos `client`, `server` y `cursor`; `Paginator`
-  conserva ambos botones en cursor.
+  `Spinner`, `StatusIndicator`, `Tooltip`, `Dialog`, `Accordion`, `Tabs`, `Popover`, `ActionMenu`, `Breadcrumbs`, `RadioGroup`, `Switch`, `MultiSelect`, `AutocompleteInput`, `DatePicker`, `DateRangePicker`, `OtpInput`, `FileInput`, `Alert`, `Toast`, `Avatar`, `EmptyState`, `Paginator`, `Sidebar`, `AuthLayout`, `DashboardLayout`.
+- **Datos**: `DataTable` con modos `client`, `server` y `cursor`, toolbar,
+  visibilidad de columnas, selección por ID y virtualización opcional;
+  `Paginator` conserva ambos botones en cursor.
 
 `Field` conecta etiqueta, ayuda, error, `id`, `aria-describedby` y
 `aria-invalid`; conserva las relaciones que ya aporta el consumidor.
