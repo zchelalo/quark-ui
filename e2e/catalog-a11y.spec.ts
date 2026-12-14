@@ -110,6 +110,15 @@ test('el multi select abierto no tiene violaciones', async ({ page }) => {
   await scan(page, 'multi select abierto')
 })
 
+test('el autocomplete abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Destino de ejemplo' }).fill('med')
+  await expect(
+    page.getByRole('listbox', { name: 'Destino de ejemplo' }),
+  ).toBeVisible()
+  await scan(page, 'autocomplete abierto')
+})
+
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {

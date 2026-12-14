@@ -229,6 +229,30 @@ test('multi select filtra, selecciona y quita etiquetas', async ({ page }) => {
   await expect(trigger).toBeFocused()
 })
 
+test('autocomplete filtra sugerencias y selecciona con teclado', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  const input = page.getByRole('combobox', { name: 'Destino de ejemplo' })
+  await input.fill('med')
+
+  const listbox = page.getByRole('listbox', { name: 'Destino de ejemplo' })
+  await expect(listbox).toBeVisible()
+  await expect(listbox.getByRole('option')).toHaveCount(1)
+  await expect(listbox.getByRole('option', { name: /Medellín/ })).toBeVisible()
+
+  await input.press('ArrowDown')
+  await expect(
+    listbox.getByRole('option', { name: /Medellín/ }),
+  ).toHaveAttribute('aria-selected', 'true')
+  await input.press('Enter')
+
+  await expect(input).toHaveValue('Medellín')
+  await expect(listbox).not.toBeVisible()
+  await expect(page.getByText('Ciudad elegida: Medellín.')).toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 

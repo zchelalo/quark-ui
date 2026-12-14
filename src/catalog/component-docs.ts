@@ -553,6 +553,31 @@ const docs: ComponentDoc[] = [
       'Las etiquetas se quitan con botones propios; el listbox declara aria-multiselectable.',
   },
   {
+    name: 'autocomplete-input',
+    exportName: 'AutocompleteInput',
+    description:
+      'Entrada de texto con sugerencias locales o remotas, teclado y estados de carga.',
+    demo: '#formularios',
+    demoLabel: 'Probar Autocomplete',
+    props: [
+      'label',
+      'options',
+      'value',
+      'defaultValue',
+      'onValueChange',
+      'onSelect',
+      'mode',
+      'isLoading',
+      'errorMessage',
+      'onRetry',
+      'name',
+    ],
+    variants: 'local · remote · loading · error',
+    tokens: '--color-control-on-surface, --color-surface, --z-index-dropdown',
+    notes:
+      'El texto es libre; elegir una sugerencia actualiza el valor con su etiqueta y emite onSelect.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:

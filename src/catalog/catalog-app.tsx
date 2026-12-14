@@ -23,6 +23,7 @@ import {
 } from '@/components/molecules/accordion'
 import { ActionMenu } from '@/components/molecules/action-menu'
 import { Alert } from '@/components/molecules/alert'
+import { AutocompleteInput } from '@/components/molecules/autocomplete-input'
 import { Avatar } from '@/components/molecules/avatar'
 import { Badge } from '@/components/molecules/badge'
 import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
@@ -497,6 +498,33 @@ function ActionMenuExample() {
       </ActionMenu>
       <p aria-live="polite" className={styles.inlineStatus}>
         {selected ? `Acción elegida: ${selected}.` : 'Sin acción elegida.'}
+      </p>
+    </div>
+  )
+}
+
+function AutocompleteExample() {
+  const [selected, setSelected] = useState<string | null>(null)
+
+  return (
+    <div className={styles.fill}>
+      <AutocompleteInput
+        label="Destino de ejemplo"
+        onSelect={(option) => setSelected(option.label)}
+        options={[
+          { label: 'Bogotá', value: 'bogota' },
+          {
+            description: 'Antioquia',
+            label: 'Medellín',
+            value: 'medellin',
+          },
+          { label: 'Ciudad de México', value: 'cdmx' },
+          { label: 'São Paulo', value: 'sao-paulo' },
+        ]}
+        placeholder="Busca una ciudad"
+      />
+      <p aria-live="polite" className={styles.inlineStatus}>
+        {selected ? `Ciudad elegida: ${selected}.` : 'Sin ciudad elegida.'}
       </p>
     </div>
   )
@@ -1453,6 +1481,27 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                 placeholder="Elige habilidades"
                 searchMode="local"
               />
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>AutocompleteInput</h3>
+                    <p className={styles.cardHint}>
+                      Texto libre con sugerencias locales
+                    </p>
+                  </div>
+                  <Badge variant="secondary">Autocompletar</Badge>
+                </FlexBox>
+              }
+            >
+              <AutocompleteExample />
             </Card>
           </div>
         </section>
