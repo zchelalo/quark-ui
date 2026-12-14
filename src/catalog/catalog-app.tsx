@@ -30,6 +30,7 @@ import { Card } from '@/components/molecules/card'
 import { Dialog } from '@/components/molecules/dialog'
 import { EmptyState } from '@/components/molecules/empty-state'
 import { Field } from '@/components/molecules/field'
+import { MultiSelect } from '@/components/molecules/multi-select'
 import { Popover } from '@/components/molecules/popover'
 import { RadioGroup, RadioGroupItem } from '@/components/molecules/radio-group'
 import { Select } from '@/components/molecules/select'
@@ -1415,6 +1416,43 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                 />
                 <Switch disabled label="Avisos deshabilitados" />
               </FlexBox>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>MultiSelect</h3>
+                    <p className={styles.cardHint}>
+                      Etiquetas y búsqueda local
+                    </p>
+                  </div>
+                  <Badge variant="primary">Selección múltiple</Badge>
+                </FlexBox>
+              }
+            >
+              <MultiSelect
+                defaultValue={['design', 'frontend']}
+                label="Habilidades"
+                options={[
+                  { label: 'Diseño', value: 'design' },
+                  { label: 'Frontend', value: 'frontend' },
+                  {
+                    disabled: true,
+                    label: 'Datos (no disponible)',
+                    value: 'data',
+                  },
+                  { label: 'Producto', value: 'product' },
+                  { label: 'Calidad', value: 'quality' },
+                ]}
+                placeholder="Elige habilidades"
+                searchMode="local"
+              />
             </Card>
           </div>
         </section>

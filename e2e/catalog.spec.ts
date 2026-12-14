@@ -202,6 +202,33 @@ test('empty state muestra título, descripción y acción', async ({ page }) => 
   ).toBeVisible()
 })
 
+test('multi select filtra, selecciona y quita etiquetas', async ({ page }) => {
+  await page.goto('/')
+
+  const trigger = page.getByRole('button', { name: /^Habilidades:/ })
+  await expect(trigger).toHaveAccessibleName('Habilidades: 2 seleccionados')
+  await trigger.click()
+
+  const listbox = page.getByRole('listbox', { name: 'Habilidades' })
+  await expect(listbox).toBeVisible()
+  await expect(listbox).toHaveAttribute('aria-multiselectable', 'true')
+  await expect(
+    listbox.getByRole('option', { name: 'Datos (no disponible)' }),
+  ).toHaveAttribute('aria-disabled', 'true')
+
+  await page.getByRole('searchbox', { name: 'Buscar opciones' }).fill('cal')
+  await expect(listbox.getByRole('option')).toHaveCount(1)
+  await listbox.getByRole('option', { name: 'Calidad' }).click()
+  await expect(trigger).toHaveAccessibleName('Habilidades: 3 seleccionados')
+
+  await page.getByRole('button', { name: 'Quitar Diseño' }).click()
+  await expect(trigger).toHaveAccessibleName('Habilidades: 2 seleccionados')
+
+  await page.keyboard.press('Escape')
+  await expect(listbox).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 

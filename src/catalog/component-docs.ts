@@ -528,6 +528,31 @@ const docs: ComponentDoc[] = [
     notes: 'No captura las teclas de edición del campo de búsqueda.',
   },
   {
+    name: 'multi-select',
+    exportName: 'MultiSelect',
+    description:
+      'Selección múltiple con etiquetas, búsqueda local y lista accesible multiselección.',
+    demo: '#formularios',
+    demoLabel: 'Probar MultiSelect',
+    props: [
+      'label',
+      'options',
+      'value',
+      'defaultValue',
+      'onChange',
+      'searchMode',
+      'searchBy',
+      'name',
+      'disabled',
+      'portalContainer',
+    ],
+    variants: 'none · local · búsqueda por etiqueta, valor o ambos',
+    tokens:
+      '--color-control-on-surface, --color-primary-soft, --z-index-dropdown',
+    notes:
+      'Las etiquetas se quitan con botones propios; el listbox declara aria-multiselectable.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:

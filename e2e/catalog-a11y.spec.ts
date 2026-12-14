@@ -103,6 +103,13 @@ test('el toast abierto no tiene violaciones', async ({ page }) => {
   await scan(page, 'toast abierto')
 })
 
+test('el multi select abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Habilidades:/ }).click()
+  await expect(page.getByRole('listbox', { name: 'Habilidades' })).toBeVisible()
+  await scan(page, 'multi select abierto')
+})
+
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {
