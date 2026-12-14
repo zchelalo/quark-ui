@@ -22,6 +22,7 @@ import {
   AccordionTrigger,
 } from '@/components/molecules/accordion'
 import { ActionMenu } from '@/components/molecules/action-menu'
+import { Alert } from '@/components/molecules/alert'
 import { Badge } from '@/components/molecules/badge'
 import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
 import { Card } from '@/components/molecules/card'
@@ -1807,6 +1808,42 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
                   <Skeleton style={{ inlineSize: '60%' }} variant="text" />
                 </div>
               </div>
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>Alert</h3>
+                    <p className={styles.cardHint}>
+                      Mensajes con icono y cierre opcional
+                    </p>
+                  </div>
+                  <Badge variant="warning">Feedback</Badge>
+                </FlexBox>
+              }
+            >
+              <FlexBox alignItems="stretch" direction="column" gap={3}>
+                <Alert title="Tema pendiente">
+                  Importa los tokens base antes que el tema de marca.
+                </Alert>
+                <Alert title="Instalación completada" variant="success">
+                  Los archivos se copiaron sin colisiones.
+                </Alert>
+                <Alert
+                  actions={<Button size="sm">Revisar conflictos</Button>}
+                  dismissible
+                  title="Hay archivos modificados"
+                  variant="warning"
+                >
+                  La actualización se detuvo para no sobrescribir tus cambios.
+                </Alert>
+              </FlexBox>
             </Card>
           </div>
         </section>

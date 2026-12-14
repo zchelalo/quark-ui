@@ -260,6 +260,28 @@ const docs: ComponentDoc[] = [
       'Usa un checkbox nativo con role="switch"; el teclado y el envío de formularios son los del control original.',
   },
   {
+    name: 'alert',
+    exportName: 'Alert',
+    description:
+      'Mensaje contextual con variantes, icono, acciones y cierre opcional.',
+    demo: '#composicion',
+    demoLabel: 'Ver alertas',
+    props: [
+      'variant',
+      'title',
+      'children',
+      'actions',
+      'icon',
+      'dismissible',
+      'onDismiss',
+      'role',
+    ],
+    variants: 'info · success · warning · danger',
+    tokens: '--color-*-soft, --color-*, --border-radius-md',
+    notes:
+      'Usa role="status" por defecto; cambia a role="alert" solo cuando el mensaje deba interrumpir.',
+  },
+  {
     name: 'badge',
     exportName: 'Badge',
     description: 'Etiqueta compacta para estados y categorías.',

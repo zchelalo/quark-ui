@@ -141,6 +141,23 @@ test('switch alterna con puntero y teclado', async ({ page }) => {
   await expect(compact).not.toBeChecked()
 })
 
+test('alert muestra estados y se puede cerrar', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.getByText('Tema pendiente')).toBeVisible()
+  await expect(page.getByText('Instalación completada')).toBeVisible()
+  const warning = page
+    .getByRole('status')
+    .filter({ hasText: 'Hay archivos modificados' })
+  await expect(warning).toBeVisible()
+  await expect(
+    warning.getByRole('button', { name: 'Revisar conflictos' }),
+  ).toBeVisible()
+
+  await warning.getByRole('button', { name: 'Cerrar aviso' }).click()
+  await expect(warning).not.toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 
