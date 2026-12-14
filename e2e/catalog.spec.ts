@@ -253,6 +253,25 @@ test('autocomplete filtra sugerencias y selecciona con teclado', async ({
   await expect(page.getByText('Ciudad elegida: Medellín.')).toBeVisible()
 })
 
+test('date picker abre el calendario y elige hoy', async ({ page }) => {
+  await page.goto('/')
+
+  const trigger = page.getByRole('button', { name: /^Fecha de entrega:/ })
+  await trigger.click()
+
+  const dialog = page.getByRole('dialog', { name: 'Fecha de entrega' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('table')).toBeVisible()
+
+  const today = dialog.locator('[aria-current="date"]')
+  await expect(today).toHaveCount(1)
+  await today.click()
+
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  await expect(page.getByText(/^Fecha elegida:/)).toBeVisible()
+})
+
 test('react hook form muestra errores y envía valores', async ({ page }) => {
   await page.goto('/')
 

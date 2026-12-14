@@ -28,6 +28,7 @@ import { Avatar } from '@/components/molecules/avatar'
 import { Badge } from '@/components/molecules/badge'
 import { Breadcrumbs } from '@/components/molecules/breadcrumbs'
 import { Card } from '@/components/molecules/card'
+import { DatePicker } from '@/components/molecules/date-picker'
 import { Dialog } from '@/components/molecules/dialog'
 import { EmptyState } from '@/components/molecules/empty-state'
 import { Field } from '@/components/molecules/field'
@@ -498,6 +499,25 @@ function ActionMenuExample() {
       </ActionMenu>
       <p aria-live="polite" className={styles.inlineStatus}>
         {selected ? `Acción elegida: ${selected}.` : 'Sin acción elegida.'}
+      </p>
+    </div>
+  )
+}
+
+function DatePickerExample() {
+  const [value, setValue] = useState<Date | null>(null)
+
+  return (
+    <div className={styles.fill}>
+      <DatePicker
+        label="Fecha de entrega"
+        onChange={setValue}
+        placeholder="Elige una fecha"
+      />
+      <p aria-live="polite" className={styles.inlineStatus}>
+        {value
+          ? `Fecha elegida: ${value.toLocaleDateString('es-ES')}.`
+          : 'Sin fecha elegida.'}
       </p>
     </div>
   )
@@ -1502,6 +1522,27 @@ npx ${cliPackage.name}@${cliPackage.version} add data-table`}</code>
               }
             >
               <AutocompleteExample />
+            </Card>
+
+            <Card
+              header={
+                <FlexBox
+                  alignItems="center"
+                  className={styles.fill}
+                  justifyContent="spaceBetween"
+                  wrap="wrap"
+                >
+                  <div>
+                    <h3 className={styles.cardTitle}>DatePicker</h3>
+                    <p className={styles.cardHint}>
+                      Calendario, límites y encabezado
+                    </p>
+                  </div>
+                  <Badge variant="warning">Fecha</Badge>
+                </FlexBox>
+              }
+            >
+              <DatePickerExample />
             </Card>
           </div>
         </section>

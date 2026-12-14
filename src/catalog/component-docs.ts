@@ -578,6 +578,29 @@ const docs: ComponentDoc[] = [
       'El texto es libre; elegir una sugerencia actualiza el valor con su etiqueta y emite onSelect.',
   },
   {
+    name: 'date-picker',
+    exportName: 'DatePicker',
+    description:
+      'Calendario con fecha seleccionada, límites y encabezado de mes y año configurable.',
+    demo: '#formularios',
+    demoLabel: 'Abrir DatePicker',
+    props: [
+      'label',
+      'value',
+      'defaultValue',
+      'onChange',
+      'min',
+      'max',
+      'dropdowns',
+      'locale',
+      'name',
+    ],
+    variants: 'both · month · year · none',
+    tokens: '--color-primary, --color-surface, --z-index-dropdown',
+    notes:
+      'Navegar por meses no cambia la fecha elegida; el calendario usa el Select compartido para mes y año.',
+  },
+  {
     name: 'paginator',
     exportName: 'Paginator',
     description:

@@ -119,6 +119,15 @@ test('el autocomplete abierto no tiene violaciones', async ({ page }) => {
   await scan(page, 'autocomplete abierto')
 })
 
+test('el date picker abierto no tiene violaciones', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Fecha de entrega:/ }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Fecha de entrega' }),
+  ).toBeVisible()
+  await scan(page, 'date picker abierto')
+})
+
 test('el diálogo con un select abierto no tiene violaciones', async ({
   page,
 }) => {
