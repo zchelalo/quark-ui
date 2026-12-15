@@ -1200,53 +1200,32 @@ test('las cards de ejemplo alinean su badge con el título', async ({
   }
 })
 
-test('las fichas distinguen piezas publicadas y pendientes en npm', async ({
+test('las fichas muestran comandos de la versión publicada 0.3.0', async ({
   page,
 }) => {
-  await page.goto('/#componente-button')
-  await expect(page.locator('#componente-button pre').first()).toContainText(
-    'npx @chelalo/quark-ui@0.2.2 add button',
-  )
-
-  await page.goto('/#componente-data-table')
-  await expect(page.locator('#componente-data-table')).toContainText(
-    'npx @chelalo/quark-ui@0.2.2 add data-table',
-  )
-  await expect(page.locator('#componente-data-table')).toContainText(
-    'instala la tabla base de 0.2.2',
-  )
-
-  await page.goto('/#componente-date-picker')
-  await expect(page.locator('#componente-date-picker')).toContainText(
-    'Aún no disponible en npm.',
-  )
-  await expect(page.locator('#componente-date-picker pre')).toHaveCount(0)
-
-  await page.goto('/#componente-date-range-picker')
-  await expect(page.locator('#componente-date-range-picker')).toContainText(
-    'Aún no disponible en npm.',
-  )
-
-  await page.goto('/#componente-otp-input')
-  await expect(page.locator('#componente-otp-input')).toContainText(
-    'Aún no disponible en npm.',
-  )
-
-  await page.goto('/#componente-file-input')
-  await expect(page.locator('#componente-file-input')).toContainText(
-    'Aún no disponible en npm.',
-  )
-
-  await page.goto('/#componente-status-indicator')
-  await expect(page.locator('#componente-status-indicator')).toContainText(
-    'Aún no disponible en npm.',
-  )
+  for (const name of [
+    'button',
+    'data-table',
+    'date-picker',
+    'date-range-picker',
+    'otp-input',
+    'file-input',
+    'status-indicator',
+    'sidebar',
+    'dashboard-layout',
+  ]) {
+    await page.goto(`/#componente-${name}`)
+    const ficha = page.locator(`#componente-${name}`)
+    await expect(ficha).toBeVisible()
+    await expect(ficha).toContainText(`npx @chelalo/quark-ui@0.3.0 add ${name}`)
+    await expect(ficha).not.toContainText('Aún no disponible en npm.')
+  }
 
   await page.goto('/#ejemplo-tabs')
   await page.getByRole('tab', { name: 'Código' }).click()
   const codePanel = page.getByRole('tabpanel', { name: 'Código' })
-  await expect(codePanel).toContainText('Aún no disponible en npm.')
-  await expect(codePanel).not.toContainText('@chelalo/quark-ui')
+  await expect(codePanel).toContainText('npx @chelalo/quark-ui@0.3.0 add tabs')
+  await expect(codePanel).not.toContainText('Aún no disponible en npm.')
 })
 
 test('el ejemplo de Button mantiene el mismo tamaño', async ({ page }) => {

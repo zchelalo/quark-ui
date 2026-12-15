@@ -42,7 +42,7 @@ describe('catálogo de componentes', () => {
 
     for (const entry of componentEntries) {
       if (entry.published) {
-        expect(entry.command).toMatch(/^npx @chelalo\/quark-ui@0\.2\.2 add /)
+        expect(entry.command).toMatch(/^npx @chelalo\/quark-ui@0\.3\.0 add /)
       } else {
         expect(entry.command).toBeNull()
       }
@@ -51,7 +51,7 @@ describe('catálogo de componentes', () => {
     }
   })
 
-  it('distingue las piezas publicadas en npm de las pendientes', () => {
+  it('publica todas las piezas del catálogo en npm 0.3.0', () => {
     const button = componentEntries.find((entry) => entry.name === 'button')
     const datePicker = componentEntries.find(
       (entry) => entry.name === 'date-picker',
@@ -61,20 +61,25 @@ describe('catálogo de componentes', () => {
     )
 
     expect(button?.published).toBe(true)
-    expect(button?.command).toContain('@0.2.2 add button')
-    expect(datePicker?.published).toBe(false)
-    expect(datePicker?.command).toBeNull()
-    expect(statusIndicator?.published).toBe(false)
-    expect(statusIndicator?.command).toBeNull()
+    expect(button?.command).toContain('@0.3.0 add button')
+    expect(datePicker?.published).toBe(true)
+    expect(datePicker?.command).toContain('@0.3.0 add date-picker')
+    expect(statusIndicator?.published).toBe(true)
+    expect(statusIndicator?.command).toContain('@0.3.0 add status-indicator')
     expect(themeEntries.every((theme) => theme.published)).toBe(true)
+    expect(
+      themeEntries.every((theme) => theme.command?.includes('@0.3.0')),
+    ).toBe(true)
+    for (const entry of componentEntries) {
+      expect(entry.published, entry.name).toBe(true)
+      expect(entry.command, entry.name).toContain(`@0.3.0 add ${entry.name}`)
+    }
   })
 
-  it('aclara que la tabla publicada no incluye las novedades del 1.3', () => {
+  it('documenta las prestaciones nuevas de DataTable en 0.3.0', () => {
     const dataTable = componentEntries.find(
       (entry) => entry.name === 'data-table',
     )
-    expect(dataTable?.published).toBe(true)
-    expect(dataTable?.installNote).toContain('tabla base de 0.2.2')
     expect(dataTable?.props).toEqual(
       expect.arrayContaining([
         'toolbar',
