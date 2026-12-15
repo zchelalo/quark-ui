@@ -353,6 +353,9 @@ describe('DataTable', () => {
     )
 
     expect(screen.getByText('1 fila seleccionada')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Limpiar selección' }),
+    ).toBeDisabled()
     for (const checkbox of screen.getAllByRole('checkbox')) {
       expect(checkbox).toBeDisabled()
     }

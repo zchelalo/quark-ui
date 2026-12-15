@@ -205,7 +205,7 @@ export function LayoutExamplesSection() {
   return (
     <section className={styles.section} id="layouts">
       <div className={styles.sectionHeading}>
-        <p className={styles.eyebrow}>Organismos y plantillas · Layouts</p>
+        <p className={styles.eyebrow}>Organismos y plantillas · Estructura</p>
         <h2 className={styles.sectionTitle}>Navegación y estructura</h2>
         <p className={styles.sectionLede}>
           Sidebar y plantillas con slots de navegación y contenido. Los datos y

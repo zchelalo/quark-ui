@@ -4,7 +4,9 @@
   "files": [
     "src/components/molecules/action-menu/index.tsx",
     "src/components/molecules/action-menu/action-menu.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/lib/compose-refs.ts",
+    "src/lib/use-portal-target.ts"
   ],
   "requires": ["floating-panel", "overlay-layer"],
   "dependencies": {}

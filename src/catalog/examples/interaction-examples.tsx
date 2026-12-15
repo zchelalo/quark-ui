@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import styles from '@/catalog/catalog.module.css'
 import { ComponentExampleCard } from '@/catalog/examples/component-example-card'
 import { ExampleCardHeader } from '@/catalog/examples/example-card-header'
+import { DialogExample } from '@/catalog/examples/interaction-dialog-example'
+import { SelectExamples } from '@/catalog/examples/interaction-select-examples'
 import { publishedInstallCommand } from '@/catalog/published-items'
 import { Button } from '@/components/atoms/button'
 import { FlexBox } from '@/components/atoms/flex-box'
@@ -16,11 +18,7 @@ import {
 import { ActionMenu } from '@/components/molecules/action-menu'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
-import { Dialog } from '@/components/molecules/dialog'
-import { Field } from '@/components/molecules/field'
 import { Popover } from '@/components/molecules/popover'
-import { Select } from '@/components/molecules/select'
-import type { SelectOption } from '@/components/molecules/select/types'
 import {
   Tabs,
   TabsContent,
@@ -29,154 +27,6 @@ import {
 } from '@/components/molecules/tabs'
 
 const tabsInstallCommand = publishedInstallCommand('tabs')
-
-const statusOptions: SelectOption[] = [
-  { value: 'active', label: 'Activo' },
-  { value: 'paused', label: 'Pausado' },
-  { value: 'archived', label: 'Archivado' },
-]
-
-const projectOptions: SelectOption[] = [
-  { value: 'atlas', label: 'Atlas' },
-  { value: 'bravo', label: 'Bravo' },
-  { value: 'centauro', label: 'Centauro' },
-  { value: 'delta', label: 'Delta' },
-]
-
-const cityOptions: SelectOption[] = [
-  { value: 'bogota', label: 'Bogotá' },
-  { value: 'medellin', label: 'Medellín' },
-  { value: 'cdmx', label: 'Ciudad de México' },
-  { value: 'sao-paulo', label: 'São Paulo' },
-  { value: 'buenos-aires', label: 'Buenos Aires' },
-  {
-    value: 'long',
-    label:
-      'Una ciudad con un nombre deliberadamente largo que ocupa varias líneas dentro del panel de opciones',
-  },
-  {
-    value: 'unbroken',
-    label:
-      'Ciudad-sin-espacios-con-un-identificador-extraordinariamente-largo-para-probar-el-desbordamiento',
-  },
-]
-
-const people = [
-  'Ada Lovelace',
-  'Grace Hopper',
-  'Alan Turing',
-  'Katherine Johnson',
-  'Edsger Dijkstra',
-  'Margaret Hamilton',
-  'Linus Torvalds',
-  'Barbara Liskov',
-  'Donald Knuth',
-  'Radia Perlman',
-  'Tim Berners-Lee',
-  'Frances Allen',
-]
-
-function normalizeSearch(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
-
-function RemotePeopleSelect() {
-  const [query, setQuery] = useState('')
-  const [value, setValue] = useState('')
-  const [selectedLabel, setSelectedLabel] = useState('')
-  const [page, setPage] = useState(0)
-  const [options, setOptions] = useState<SelectOption[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const [isError, setIsError] = useState(false)
-
-  const normalizedQuery = normalizeSearch(query)
-  const matchingPeople = people.filter((name) =>
-    normalizeSearch(name).includes(normalizedQuery),
-  )
-
-  useEffect(() => {
-    let cancelled = false
-    setIsLoading(true)
-    setIsError(false)
-    setOptions([])
-    setPage(0)
-
-    const timer = setTimeout(() => {
-      if (cancelled) return
-      if (normalizedQuery === 'error') {
-        setIsError(true)
-        setIsLoading(false)
-        return
-      }
-      const matches = people.filter((name) =>
-        normalizeSearch(name).includes(normalizedQuery),
-      )
-      setOptions(
-        matches.slice(0, 5).map((name) => ({
-          value: name,
-          label: name,
-          textValue: name,
-        })),
-      )
-      setIsLoading(false)
-    }, 350)
-
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [normalizedQuery])
-
-  const loadMore = () => {
-    if (isLoading || isLoadingMore || isError) return
-    setIsLoadingMore(true)
-    const nextPage = page + 1
-    window.setTimeout(() => {
-      setOptions((current) => [
-        ...current,
-        ...matchingPeople.slice(nextPage * 5, nextPage * 5 + 5).map((name) => ({
-          value: name,
-          label: name,
-          textValue: name,
-        })),
-      ])
-      setPage(nextPage)
-      setIsLoadingMore(false)
-    }, 350)
-  }
-
-  return (
-    <Field
-      description="Datos sintéticos. Escribe «error» para probar el reintento."
-      id="owner"
-      label="Responsable"
-    >
-      <Select
-        emptyLabel="Sin coincidencias"
-        hasMore={options.length < matchingPeople.length}
-        isError={isError}
-        isLoading={isLoading}
-        isLoadingMore={isLoadingMore}
-        listPosition="auto"
-        onChange={(nextValue) => {
-          setValue(nextValue)
-          const person = people.find((name) => name === nextValue)
-          setSelectedLabel(person ?? '')
-        }}
-        onLoadMore={loadMore}
-        onRetry={() => setQuery('')}
-        onSearchChange={setQuery}
-        options={options}
-        searchMode="remote"
-        searchPlaceholder="Buscar persona…"
-        searchValue={query}
-        selectedLabel={selectedLabel}
-        value={value}
-      />
-    </Field>
-  )
-}
 
 function ActionMenuExample() {
   const [selected, setSelected] = useState<string | null>(null)
@@ -217,118 +67,6 @@ function ActionMenuExample() {
         {selected ? `Acción elegida: ${selected}.` : 'Sin acción elegida.'}
       </p>
     </div>
-  )
-}
-
-function DialogExample() {
-  const [open, setOpen] = useState(false)
-  const [project, setProject] = useState('')
-
-  return (
-    <>
-      <Button onClick={() => setOpen(true)}>Abrir diálogo</Button>
-      <Dialog
-        description="El Select vive dentro del host de overlays del diálogo."
-        footer={
-          <FlexBox alignItems="center" gap={2} justifyContent="end">
-            <Button
-              appearance="outlined"
-              onClick={() => setOpen(false)}
-              variant="default"
-            >
-              Cancelar
-            </Button>
-            <Button disabled={!project} onClick={() => setOpen(false)}>
-              Guardar proyecto
-            </Button>
-          </FlexBox>
-        }
-        onClose={() => setOpen(false)}
-        open={open}
-        title="Configurar proyecto"
-      >
-        <FlexBox alignItems="stretch" direction="column" gap={4}>
-          <Field
-            description="Select local dentro del diálogo."
-            id="dialog-project"
-            label="Proyecto"
-          >
-            <Select
-              listPosition="auto"
-              onChange={setProject}
-              options={projectOptions}
-              placeholder="Elige un proyecto"
-              searchBy="label"
-              searchMode="local"
-              value={project}
-            />
-          </Field>
-          <div className={styles.scrollDemo}>
-            <Text typographySize="small">
-              Este contenido mantiene el scroll dentro del diálogo. El panel del
-              Select se monta en el host del diálogo, no en el body, para
-              conservar el tema y el ámbito de foco.
-            </Text>
-            <Text typographySize="small">
-              Escape cierra primero la lista y después el diálogo. Un clic
-              dentro del panel no cuenta como clic externo.
-            </Text>
-            <Text typographySize="small">
-              El foco inicial está en el botón de cierre; Shift+Tab no escapa
-              del diálogo.
-            </Text>
-            <Text typographySize="small">
-              Contenido sintético para forzar el scroll interno y comprobar el
-              posicionamiento flotante.
-            </Text>
-          </div>
-        </FlexBox>
-      </Dialog>
-    </>
-  )
-}
-
-function SelectExamples() {
-  const [statusValue, setStatusValue] = useState('active')
-  const [cityValue, setCityValue] = useState('')
-
-  return (
-    <FlexBox
-      alignItems="stretch"
-      className={styles.fill}
-      direction="column"
-      gap={4}
-    >
-      <Field
-        description="Sin buscador; escribe para saltar a una opción."
-        id="status"
-        label="Estado"
-      >
-        <Select
-          onChange={setStatusValue}
-          options={statusOptions}
-          value={statusValue}
-        />
-      </Field>
-
-      <Field
-        description="Filtra en memoria por etiqueta o valor."
-        id="city"
-        label="Ciudad"
-      >
-        <Select
-          onChange={setCityValue}
-          options={cityOptions}
-          placeholder="Elige una ciudad"
-          searchBy="both"
-          searchMode="local"
-          searchPlaceholder="Buscar ciudad…"
-          value={cityValue}
-        />
-      </Field>
-
-      <RemotePeopleSelect />
-    </FlexBox>
   )
 }
 

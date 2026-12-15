@@ -1,13 +1,17 @@
 import type { ColumnDef, RowSelectionState } from '@tanstack/react-table'
 import { Checkbox } from '@/components/atoms/checkbox'
+import type { DataTableRowSelection } from '@/components/organisms/data-table/data-table-types'
 
 export const SELECTION_COLUMN_ID = '__selection__'
 
 export interface SelectionColumnOptions<TData> {
   canSelect: (row: TData) => boolean
+  deselectAllLabel?: string
   disabled: boolean
   getRowLabel?: (row: TData) => string
   onSelectionChange: (next: RowSelectionState) => void
+  selectAllLabel?: string
+  selectRowLabel?: (rowLabel: string) => string
 }
 
 function getSelectedIds(selection: RowSelectionState | undefined): Set<string> {
@@ -43,8 +47,10 @@ export function createSelectionColumn<TData>(
         <Checkbox
           aria-label={
             allSelected
-              ? 'Deseleccionar todas las filas elegibles de esta página'
-              : 'Seleccionar todas las filas elegibles de esta página'
+              ? (options.deselectAllLabel ??
+                'Deseleccionar todas las filas elegibles de esta página')
+              : (options.selectAllLabel ??
+                'Seleccionar todas las filas elegibles de esta página')
           }
           checked={allSelected}
           disabled={options.disabled || eligibleRows.length === 0}
@@ -77,7 +83,11 @@ export function createSelectionColumn<TData>(
 
       return (
         <Checkbox
-          aria-label={`Seleccionar ${rowLabel}`}
+          aria-label={
+            options.selectRowLabel
+              ? options.selectRowLabel(rowLabel)
+              : `Seleccionar ${rowLabel}`
+          }
           checked={selected}
           disabled={options.disabled || !selectable}
           onChange={(event) => {
@@ -96,5 +106,26 @@ export function createSelectionColumn<TData>(
         />
       )
     },
+  }
+}
+
+export function createRowSelectionHandlers<TData>(
+  rowSelection: DataTableRowSelection<TData> | undefined,
+  setInternalRowSelection: (next: RowSelectionState) => void,
+  selectionLocked: boolean,
+) {
+  const updateRowSelection = (next: RowSelectionState) => {
+    if (!rowSelection || selectionLocked) {
+      return
+    }
+    if (rowSelection.value === undefined) {
+      setInternalRowSelection(next)
+    }
+    rowSelection.onChange?.(next)
+  }
+
+  return {
+    clearSelection: () => updateRowSelection({}),
+    updateRowSelection,
   }
 }

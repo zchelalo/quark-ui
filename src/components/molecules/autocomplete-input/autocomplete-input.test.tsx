@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AutocompleteInput } from '@/components/molecules/autocomplete-input'
@@ -106,6 +106,75 @@ describe('AutocompleteInput', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(onRetry).toHaveBeenCalledOnce()
+  })
+
+  it('tabs to retry without arguments and returns focus to input', async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <AutocompleteInput
+        errorMessage="No se pudo cargar."
+        label="Ciudad"
+        mode="remote"
+        onRetry={onRetry}
+        onSelect={onSelect}
+        options={[]}
+      />,
+    )
+
+    const input = screen.getByRole('combobox', { name: 'Ciudad' })
+    await user.click(input)
+    await user.tab()
+    const retry = screen.getByRole('button', { name: 'Reintentar' })
+    expect(retry).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onRetry.mock.calls).toEqual([[]])
+    expect(input).toHaveFocus()
+
+    rerender(
+      <AutocompleteInput
+        isLoading
+        label="Ciudad"
+        mode="remote"
+        onRetry={onRetry}
+        onSelect={onSelect}
+        options={cities}
+      />,
+    )
+    expect(input).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{Enter}')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('clears a stale active descendant when results shrink or empty', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <AutocompleteInput label="Ciudad" mode="remote" options={cities} />,
+    )
+    const input = screen.getByRole('combobox', { name: 'Ciudad' })
+
+    await user.click(input)
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(input).toHaveAttribute('aria-activedescendant')
+
+    rerender(
+      <AutocompleteInput
+        label="Ciudad"
+        mode="remote"
+        options={cities.slice(0, 1)}
+      />,
+    )
+    await waitFor(() =>
+      expect(input).not.toHaveAttribute('aria-activedescendant'),
+    )
+    expect(screen.getByRole('option')).toHaveAttribute('aria-selected', 'false')
+
+    rerender(<AutocompleteInput label="Ciudad" mode="remote" options={[]} />)
+    expect(screen.getByText('Sin resultados.')).toBeVisible()
+    await user.keyboard('{ArrowDown}')
+    expect(input).not.toHaveAttribute('aria-activedescendant')
   })
 
   it('closes with Escape and restores focus', async () => {

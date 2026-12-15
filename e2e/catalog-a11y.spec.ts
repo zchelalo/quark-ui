@@ -37,7 +37,7 @@ test('la instalación, las preferencias y el menú móvil no tienen violaciones'
 }) => {
   await page.goto('/#instalacion')
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Empieza en tu proyecto' }),
+    page.getByRole('heading', { level: 1, name: 'Empieza en tu proyecto' }),
   ).toBeVisible()
   await scan(page, 'instalación')
 

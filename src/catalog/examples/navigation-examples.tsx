@@ -8,7 +8,7 @@ export function NavigationExamplesSection() {
   return (
     <section className={styles.section} id="navegacion">
       <div className={styles.sectionHeading}>
-        <p className={styles.eyebrow}>Moléculas · Navigation</p>
+        <p className={styles.eyebrow}>Moléculas · Navegación</p>
         <h2 className={styles.sectionTitle}>Breadcrumbs</h2>
         <p className={styles.sectionLede}>
           La ruta usa enlaces reales, separadores decorativos y{' '}

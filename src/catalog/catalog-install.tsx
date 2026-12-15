@@ -17,10 +17,11 @@ export function CatalogInstall() {
       >
         <div className={styles.sectionHeading}>
           <p className={styles.eyebrow}>Instalación</p>
-          <h2 className={styles.sectionTitle}>Empieza en tu proyecto</h2>
+          <h1 className={styles.sectionTitle}>Empieza en tu proyecto</h1>
           <p className={styles.sectionLede}>
-            El CLI copia archivos fuente en tu aplicación. `init --configure`
-            prepara el alias y los tokens base en una app Vite.
+            El CLI copia archivos fuente en tu aplicación.{' '}
+            <code className={styles.inlineCode}>init --configure</code> prepara
+            el alias y los tokens base en una app Vite.
           </p>
         </div>
 

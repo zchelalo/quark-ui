@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import type { RefObject } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
 
 export const MIN_VIRTUALIZED_ROWS = 50
 
@@ -24,4 +24,30 @@ export function useDataTableVirtualizer({
     getScrollElement: () => scrollRef.current,
     overscan: 6,
   })
+}
+
+export function handleVirtualizedScrollKey(
+  event: KeyboardEvent<HTMLElement>,
+  scroller: HTMLElement | null,
+  active: boolean,
+): void {
+  if (!active || scroller === null || event.target !== event.currentTarget) {
+    return
+  }
+  if (event.key === 'End') {
+    event.preventDefault()
+    scroller.scrollTop = scroller.scrollHeight
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    scroller.scrollTop = 0
+  }
+}
+
+export function createScrollKeyHandler(
+  scrollRef: RefObject<HTMLElement | null>,
+  active: boolean,
+) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    handleVirtualizedScrollKey(event, scrollRef.current, active)
+  }
 }

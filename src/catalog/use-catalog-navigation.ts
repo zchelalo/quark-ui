@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
-import { type CatalogRoute, parseCatalogHash } from './catalog-view'
+import { type CatalogRoute, parseCatalogHash } from '@/catalog/catalog-view'
 
 const HEADER_OFFSET_VAR = '--catalog-header-offset'
 const LANDING_GAP = 8

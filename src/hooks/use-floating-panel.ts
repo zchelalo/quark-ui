@@ -50,6 +50,9 @@ export function useFloatingPanel({
 
   useEffect(() => {
     if (!open) {
+      setGeometry((current) =>
+        current.ready ? { ...current, ready: false } : current,
+      )
       return
     }
 
@@ -71,7 +74,11 @@ export function useFloatingPanel({
 
     setGeometry((current) => ({ ...current, ready: false }))
 
+    let active = true
+    let requestId = 0
+
     const update = () => {
+      const request = ++requestId
       const width = matchTriggerWidth
         ? Math.min(
             trigger.getBoundingClientRect().width,
@@ -89,6 +96,9 @@ export function useFloatingPanel({
           size({
             padding: viewportPadding,
             apply({ availableHeight, elements }) {
+              if (!active || request !== requestId) {
+                return
+              }
               elements.floating.style.setProperty(
                 '--floating-panel-max-height',
                 `${Math.min(maxHeight, availableHeight)}px`,
@@ -96,9 +106,14 @@ export function useFloatingPanel({
             },
           }),
         ],
-      }).then(({ x, y }) => {
-        setGeometry({ x, y, width, ready: true })
       })
+        .then(({ x, y }) => {
+          if (!active || request !== requestId) {
+            return
+          }
+          setGeometry({ x, y, width, ready: true })
+        })
+        .catch(() => undefined)
     }
 
     const cleanup = autoUpdate(trigger, panel, update, {
@@ -107,9 +122,11 @@ export function useFloatingPanel({
       elementResize: true,
       layoutShift: true,
     })
-    update()
 
-    return cleanup
+    return () => {
+      active = false
+      cleanup()
+    }
   }, [
     open,
     position,

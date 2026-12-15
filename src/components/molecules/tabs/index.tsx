@@ -3,8 +3,11 @@ import {
   forwardRef,
   type HTMLAttributes,
   type KeyboardEvent,
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
 } from 'react'
 import styles from '@/components/molecules/tabs/tabs.module.css'
@@ -16,6 +19,12 @@ import {
   triggerId,
   useTabsContext,
 } from '@/components/molecules/tabs/tabs-context'
+import {
+  getEnabledListTabs,
+  getTabbableTabValue,
+  observeTabsList,
+} from '@/components/molecules/tabs/tabs-utils'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
 
 export interface TabsProps
@@ -43,6 +52,9 @@ export function Tabs({
   )
   const selectedValue = value ?? internalValue
   const [focusedValue, setFocusedValue] = useState<string | undefined>(
+    value ?? defaultValue,
+  )
+  const [tabbableValue, setTabbableValue] = useState<string | undefined>(
     value ?? defaultValue,
   )
 
@@ -74,6 +86,8 @@ export function Tabs({
         selectedValue,
         select,
         setFocusedValue,
+        setTabbableValue,
+        tabbableValue,
       }}
     >
       <div
@@ -92,6 +106,41 @@ export const TabsList = forwardRef<
   HTMLAttributes<HTMLDivElement>
 >(function TabsList({ className, onKeyDown, ...props }, ref) {
   const context = useTabsContext('TabsList')
+  const listRef = useRef<HTMLDivElement>(null)
+  const listNodeRef = useComposedRef(listRef, ref)
+
+  const updateTabbableValue = useCallback(() => {
+    const list = listRef.current
+    if (!list) {
+      return
+    }
+    const desired = getTabbableTabValue(
+      list,
+      context.focusedValue,
+      context.selectedValue,
+    )
+
+    if (desired !== context.tabbableValue) {
+      context.setTabbableValue(desired)
+    }
+  }, [
+    context.focusedValue,
+    context.selectedValue,
+    context.setTabbableValue,
+    context.tabbableValue,
+  ])
+
+  useLayoutEffect(() => {
+    updateTabbableValue()
+  })
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) {
+      return
+    }
+    return observeTabsList(list, updateTabbableValue)
+  }, [updateTabbableValue])
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event)
@@ -120,11 +169,7 @@ export const TabsList = forwardRef<
       return
     }
 
-    const tabs = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>(
-        '[role="tab"]:not(:disabled)',
-      ),
-    )
+    const tabs = getEnabledListTabs(event.currentTarget)
     if (tabs.length === 0) {
       return
     }
@@ -153,6 +198,9 @@ export const TabsList = forwardRef<
     }
 
     nextTab.focus()
+    if (document.activeElement !== nextTab) {
+      return
+    }
     const value = nextTab.dataset.value
     if (value !== undefined) {
       context.setFocusedValue(value)
@@ -165,7 +213,7 @@ export const TabsList = forwardRef<
   return (
     <div
       {...props}
-      ref={ref}
+      ref={listNodeRef}
       aria-orientation={context.orientation}
       className={cx(styles.list, className)}
       onKeyDown={handleKeyDown}
@@ -194,9 +242,7 @@ export const TabsTrigger = forwardRef<HTMLButtonElement, TabsTriggerProps>(
   ) {
     const context = useTabsContext('TabsTrigger')
     const selected = context.selectedValue === value
-    const tabbable =
-      context.focusedValue === value ||
-      (context.focusedValue === undefined && selected)
+    const tabbable = !disabled && context.tabbableValue === value
 
     return (
       <button

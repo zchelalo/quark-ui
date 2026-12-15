@@ -1,0 +1,260 @@
+import type { ComponentDoc } from '@/catalog/component-docs-types'
+
+export const moleculesDocs: ComponentDoc[] = [
+  {
+    name: 'field',
+    exportName: 'Field',
+    description:
+      'Composición de etiqueta, ayuda, error y control con IDs estables.',
+    demo: '#formularios',
+    demoLabel: 'Ver formularios',
+    props: ['label', 'hint', 'error', 'required', 'children'],
+    tokens: '--color-danger, --color-muted-foreground',
+    notes: 'Conserva htmlFor, aria-describedby y aria-invalid del consumidor.',
+  },
+  {
+    name: 'radio-group',
+    exportName: 'RadioGroup',
+    description:
+      'Grupo de radios nativos con etiqueta, descripciones y orientación configurable.',
+    demo: '#formularios',
+    demoLabel: 'Probar el grupo',
+    props: [
+      'label',
+      'name',
+      'value',
+      'defaultValue',
+      'onValueChange',
+      'orientation',
+      'disabled',
+      'RadioGroupItem',
+    ],
+    variants: 'vertical · horizontal',
+    tokens: '--color-primary, --color-border-strong, --color-focus',
+    notes:
+      'RadioGroupItem conserva el nombre accesible y asocia la descripción con aria-describedby.',
+  },
+  {
+    name: 'switch',
+    exportName: 'Switch',
+    description:
+      'Interruptor nativo con etiqueta, descripción y estado controlado o autónomo.',
+    demo: '#formularios',
+    demoLabel: 'Probar el interruptor',
+    props: [
+      'label',
+      'description',
+      'checked',
+      'defaultChecked',
+      'onCheckedChange',
+      'disabled',
+      'name',
+    ],
+    tokens: '--color-primary, --color-border-strong, --color-focus',
+    notes:
+      'Usa un checkbox nativo con role="switch"; el teclado y el envío de formularios son los del control original.',
+  },
+  {
+    name: 'alert',
+    exportName: 'Alert',
+    description:
+      'Mensaje contextual con variantes, icono, acciones y cierre opcional.',
+    demo: '#composicion',
+    demoLabel: 'Ver alertas',
+    props: [
+      'variant',
+      'title',
+      'children',
+      'actions',
+      'icon',
+      'dismissible',
+      'onDismiss',
+      'role',
+    ],
+    variants: 'info · success · warning · danger',
+    tokens: '--color-*-soft, --color-*, --border-radius-md',
+    notes:
+      'Usa role="status" por defecto; cambia a role="alert" solo cuando el mensaje deba interrumpir.',
+  },
+  {
+    name: 'toast',
+    exportName: 'Toast',
+    description:
+      'Notificación transitoria con cierre manual, acción y pausa al interactuar.',
+    demo: '#composicion',
+    demoLabel: 'Probar el toast',
+    props: [
+      'open',
+      'onOpenChange',
+      'title',
+      'description',
+      'variant',
+      'placement',
+      'duration',
+      'action',
+      'portalContainer',
+    ],
+    variants: 'info · success · warning · danger · cuatro posiciones',
+    tokens: '--color-*, --shadow-md, --z-index-toast',
+    notes:
+      'Se anuncia con role="status"; placement acepta top-start, top-end, bottom-start y bottom-end. Duración 0 lo deja abierto y el temporizador se pausa con puntero o foco.',
+  },
+  {
+    name: 'avatar',
+    exportName: 'Avatar',
+    description:
+      'Avatar con imagen, iniciales de respaldo, tamaños y forma configurable.',
+    demo: '#composicion',
+    demoLabel: 'Ver avatares',
+    props: ['name', 'src', 'alt', 'fallback', 'size', 'shape'],
+    variants: 'sm · md · lg · circle · square',
+    tokens: '--color-surface-strong, --color-foreground, --border-radius-full',
+    notes:
+      'Si la imagen falla, muestra las iniciales con un nombre accesible; nunca deja un hueco sin etiqueta.',
+  },
+  {
+    name: 'empty-state',
+    exportName: 'EmptyState',
+    description:
+      'Estado vacío con icono, título, descripción y una acción opcional.',
+    demo: '#composicion',
+    demoLabel: 'Ver el estado vacío',
+    props: [
+      'title',
+      'description',
+      'icon',
+      'action',
+      'headingLevel',
+      'compact',
+    ],
+    variants: 'h2 · h3 · h4 · compact',
+    tokens: '--color-border-strong, --color-surface, --color-muted-foreground',
+    notes:
+      'El título conserva una jerarquía real; el icono por defecto es decorativo y puede sustituirse o ocultarse.',
+  },
+  {
+    name: 'badge',
+    exportName: 'Badge',
+    description: 'Etiqueta compacta para estados y categorías.',
+    demo: '#composicion',
+    demoLabel: 'Ver composición',
+    props: ['variant', 'children'],
+    variants: 'variant: neutral, success, warning, danger, primary',
+    tokens: '--color-*-soft, --color-*',
+    notes: 'No comunica estado solo con color; acompáñalo con texto.',
+  },
+  {
+    name: 'card',
+    exportName: 'Card',
+    description:
+      'Superficie con encabezado, contenido y pie; nunca se convierte en botón.',
+    demo: '#composicion',
+    demoLabel: 'Ver composición',
+    props: ['header', 'footer', 'controlSurface', 'clickable'],
+    tokens: '--color-surface, --border-radius-lg',
+    notes: 'La acción debe ser un enlace o botón real.',
+  },
+  {
+    name: 'tooltip',
+    exportName: 'Tooltip',
+    description:
+      'Descripción contextual flotante para un disparador existente.',
+    demo: '#interacciones',
+    demoLabel: 'Ver interacciones',
+    props: ['content', 'placement', 'delay', 'disabled', 'portalContainer'],
+    tokens: '--color-foreground, --z-index-dropdown',
+    notes: 'Se asocia con aria-describedby; no sustituye el nombre del botón.',
+  },
+  {
+    name: 'popover',
+    exportName: 'Popover',
+    description:
+      'Panel flotante interactivo con foco inicial, cierre externo y Escape.',
+    demo: '#interacciones',
+    demoLabel: 'Probar el popover',
+    props: [
+      'children',
+      'content',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'placement',
+      'label',
+      'portalContainer',
+    ],
+    variants: 'above · below',
+    tokens: '--color-surface, --shadow-md, --z-index-dropdown',
+    notes:
+      'No es modal; Escape cierra solo el popover y devuelve el foco al disparador.',
+  },
+  {
+    name: 'action-menu',
+    exportName: 'ActionMenu',
+    description:
+      'Menú de acciones con foco inicial, flechas, Escape y cierre externo.',
+    demo: '#interacciones',
+    demoLabel: 'Probar el menú',
+    props: [
+      'children',
+      'items',
+      'label',
+      'open',
+      'defaultOpen',
+      'onOpenChange',
+      'placement',
+      'portalContainer',
+    ],
+    variants: 'above · below · danger · disabled',
+    tokens: '--color-surface, --color-danger, --z-index-dropdown',
+    notes:
+      'El disparador declara aria-haspopup="menu"; cada acción es un menuitem real.',
+  },
+  {
+    name: 'breadcrumbs',
+    exportName: 'Breadcrumbs',
+    description:
+      'Ruta de navegación con enlaces, separadores decorativos y página actual.',
+    demo: '#navegacion',
+    demoLabel: 'Ver la ruta',
+    props: ['items', 'label', 'className'],
+    variants: 'enlaces intermedios · página actual enlazada o texto',
+    tokens: '--color-link, --color-muted-foreground, --color-focus',
+    notes:
+      'El último elemento recibe aria-current="page"; los separadores quedan ocultos a tecnologías de asistencia.',
+  },
+  {
+    name: 'dialog',
+    exportName: 'Dialog',
+    description:
+      'Diálogo nativo con foco contenido, capas, cierre configurable y scroll bloqueado.',
+    demo: '#interacciones',
+    demoLabel: 'Ver diálogo',
+    props: [
+      'open',
+      'onClose',
+      'title',
+      'description',
+      'footer',
+      'dismissible',
+      'initialFocusRef',
+    ],
+    tokens: '--color-overlay, --z-index-modal',
+    notes: 'Escape cierra primero la capa superior y después el diálogo.',
+  },
+  {
+    name: 'accordion',
+    exportName: 'Accordion',
+    description:
+      'Secciones expandibles con botón en el encabezado y relaciones ARIA.',
+    demo: '#interacciones',
+    demoLabel: 'Ver acordeón',
+    props: [
+      'AccordionItem',
+      'AccordionTrigger',
+      'AccordionContent',
+      'modo simple o múltiple',
+    ],
+    tokens: '--transition-base, --color-border',
+    notes: 'Anima grid y padding; respeta prefers-reduced-motion.',
+  },
+]

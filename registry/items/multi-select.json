@@ -4,7 +4,16 @@
   "files": [
     "src/components/molecules/multi-select/index.tsx",
     "src/components/molecules/multi-select/multi-select.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/components/molecules/multi-select/multi-select-panel.tsx",
+    "src/components/molecules/multi-select/multi-select-utils.ts",
+    "src/lib/compose-refs.ts",
+    "src/components/molecules/select/select-icons.tsx",
+    "src/lib/search-utils.ts",
+    "src/components/molecules/multi-select/multi-select-labels.ts",
+    "src/lib/use-portal-target.ts",
+    "src/components/molecules/multi-select/multi-select-tags.tsx",
+    "src/lib/focus-navigation.ts"
   ],
   "requires": ["floating-panel", "overlay-layer"],
   "dependencies": {}

@@ -4,7 +4,7 @@ import {
   componentGroups,
   sharedUtilities,
   themeEntries,
-} from './component-docs'
+} from '@/catalog/component-docs'
 
 const declarations = Object.values(
   import.meta.glob('../../registry/items/*.json', {

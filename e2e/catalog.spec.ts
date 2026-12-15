@@ -505,7 +505,7 @@ test('react hook form muestra errores y envía valores', async ({ page }) => {
 test('el hover optativo crece sin mover al vecino', async ({ page }) => {
   await page.goto('/#ejemplos')
 
-  const scaled = page.getByRole('button', { name: 'Hover con escala' })
+  const scaled = page.getByRole('button', { name: 'Realce con escala' })
   const neighbor = page.getByRole('button', { name: 'Vecino estable' })
   const widthBefore = (await scaled.boundingBox())?.width ?? 0
   const neighborBefore = (await neighbor.boundingBox())?.x ?? 0
@@ -548,7 +548,11 @@ test('select, diálogo, tooltip y acordeón funcionan con teclado', async ({
   await expect(
     page.getByText('No se pudieron cargar las opciones.'),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await page.keyboard.press('Tab')
+  const retry = page.getByRole('button', { name: 'Reintentar' })
+  await expect(retry).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(remoteSearch).toBeFocused()
   await expect(page.getByRole('option', { name: 'Ada Lovelace' })).toBeVisible()
   await page.getByRole('option', { name: 'Grace Hopper' }).click()
   await expect(person).toContainText('Grace Hopper')
@@ -1307,7 +1311,7 @@ test('los enlaces Ver de las fichas abren su ejemplo y sobreviven a recargar', a
 
   await page.goto('/#ejemplo-no-existe')
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Prueba cada componente' }),
+    page.getByRole('heading', { level: 1, name: 'Prueba cada componente' }),
   ).toBeFocused()
 })
 
@@ -1383,7 +1387,7 @@ test('volver arriba asciende sin cambiar la vista ni el historial', async ({
   await page.goto('/#componente-select')
   await expect(page.locator('#componente-select h3')).toBeFocused()
   const viewHeading = page.getByRole('heading', {
-    level: 2,
+    level: 1,
     name: 'Todos los componentes',
   })
   await page.evaluate(() => {
@@ -1518,7 +1522,7 @@ test('la portada presenta la propuesta y abre ejemplos', async ({ page }) => {
   await primaryLink.click()
   await expect(page).toHaveURL(/#ejemplos$/)
   const examplesHeading = page.getByRole('heading', {
-    level: 2,
+    level: 1,
     name: 'Prueba cada componente',
   })
   await expect(examplesHeading).toBeVisible()
@@ -1553,7 +1557,7 @@ test('la cabecera separa navegación y preferencias', async ({ page }) => {
     await expect(page).toHaveURL(/#componentes$/)
     await expect(menu).not.toBeVisible()
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Todos los componentes' }),
+      page.getByRole('heading', { level: 1, name: 'Todos los componentes' }),
     ).toBeFocused()
 
     await menuButton.click()
@@ -1573,7 +1577,7 @@ test('la cabecera separa navegación y preferencias', async ({ page }) => {
       nav.getByRole('link', { name: 'Componentes' }),
     ).toHaveAttribute('aria-current', 'page')
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Todos los componentes' }),
+      page.getByRole('heading', { level: 1, name: 'Todos los componentes' }),
     ).toBeFocused()
   }
 
@@ -1606,7 +1610,7 @@ test('los hashes resuelven su vista y respetan atrás y adelante', async ({
     window.location.hash = '#instalacion'
   })
   const installHeading = page.getByRole('heading', {
-    level: 2,
+    level: 1,
     name: 'Empieza en tu proyecto',
   })
   await expect(installHeading).toBeVisible()
@@ -1914,4 +1918,41 @@ test('no desborda horizontalmente y mantiene el foco visible', async ({
   const skipLink = page.getByRole('link', { name: 'Saltar al contenido' })
   await expect(skipLink).toBeFocused()
   await expect(skipLink).toBeVisible()
+})
+
+test('multi select cierra el portal y continúa el orden de tabulación', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplos')
+
+  await page.getByRole('button', { name: /^Habilidades:/ }).click()
+  const search = page.getByRole('searchbox', { name: 'Buscar opciones' })
+  await expect(search).toBeFocused()
+
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('listbox', { name: 'Habilidades' }),
+  ).not.toBeVisible()
+  await expect(
+    page.getByRole('combobox', { name: 'Destino de ejemplo' }),
+  ).toBeFocused()
+})
+
+test('select dentro de un diálogo mantiene el foco dentro del modal', async ({
+  page,
+}) => {
+  await page.goto('/#ejemplos')
+
+  await page.getByRole('button', { name: 'Abrir diálogo' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('combobox', { name: 'Proyecto' }).click()
+  await expect(
+    page.getByRole('searchbox', { name: 'Buscar opciones' }),
+  ).toBeFocused()
+
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('listbox', { name: 'Proyecto' }),
+  ).not.toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused()
 })

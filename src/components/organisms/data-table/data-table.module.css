@@ -197,17 +197,16 @@
 .sortIcon {
   block-size: 0.9rem;
   inline-size: 0.9rem;
+}
+
+.sortIcon path {
   opacity: 0.35;
   transition: opacity var(--transition-fast);
 }
 
-.sortAsc,
-.sortDesc {
+.sortAsc .sortUp,
+.sortDesc .sortDown {
   opacity: 1;
-}
-
-.sortDesc {
-  transform: rotate(180deg);
 }
 
 .empty {
@@ -255,7 +254,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .table tbody tr,
-  .sortIcon {
+  .sortIcon path {
     transition: none;
   }
 }

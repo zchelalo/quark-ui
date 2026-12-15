@@ -10,11 +10,15 @@ import { createPortal } from 'react-dom'
 import { DatePickerCalendar } from '@/components/molecules/date-picker/calendar'
 import styles from '@/components/molecules/date-picker/date-picker.module.css'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
-import { dateKey, formatDate, startOfDay, startOfMonth } from '@/lib/date-utils'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { clampDate, dateKey, formatDate, startOfMonth } from '@/lib/date-utils'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 export interface DatePickerProps {
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean | 'true' | 'false'
+  'aria-required'?: boolean | 'true' | 'false'
   className?: string
   defaultValue?: Date | null
   disabled?: boolean
@@ -24,27 +28,23 @@ export interface DatePickerProps {
   locale?: string
   max?: Date
   min?: Date
+  monthLabel?: string
   name?: string
+  nextMonthLabel?: string
   onChange?: (date: Date | null) => void
   placeholder?: string
   portalContainer?: HTMLElement | null
+  previousMonthLabel?: string
   value?: Date | null
-}
-
-function clampDate(date: Date, min?: Date, max?: Date): Date {
-  const value = startOfDay(date)
-  if (min && value.getTime() < startOfDay(min).getTime()) {
-    return startOfDay(min)
-  }
-  if (max && value.getTime() > startOfDay(max).getTime()) {
-    return startOfDay(max)
-  }
-  return value
+  yearLabel?: string
 }
 
 export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
   function DatePicker(
     {
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      'aria-required': ariaRequired,
       className,
       defaultValue = null,
       disabled = false,
@@ -54,11 +54,15 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
       locale = 'es-ES',
       max,
       min,
+      monthLabel = 'Mes',
       name,
+      nextMonthLabel = 'Mes siguiente',
       onChange,
       placeholder = 'Selecciona una fecha',
       portalContainer,
+      previousMonthLabel = 'Mes anterior',
       value: controlledValue,
+      yearLabel = 'Año',
     },
     ref,
   ) {
@@ -78,13 +82,23 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
     const rootRef = useRef<HTMLDivElement>(null)
     const triggerRef = useRef<HTMLButtonElement>(null)
     const panelRef = useRef<HTMLDivElement>(null)
+    const triggerNodeRef = useComposedRef(triggerRef, ref)
+    const setPanelRef = useCallback((node: HTMLDivElement | null) => {
+      panelRef.current = node
+      setPanelNode(node)
+    }, [])
     const panelId = useId()
-    const overlayTarget = useOverlayLayer(portalContainer)
-    const portalTarget =
-      overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+    const requiredHintId = useId()
+    const isRequired = ariaRequired === true || ariaRequired === 'true'
+    const describedBy =
+      [ariaDescribedBy, isRequired ? requiredHintId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined
+    const portalTarget = usePortalTarget(portalContainer)
+    const panelOpen = open && !disabled
 
     const floating = useFloatingPanel({
-      open,
+      open: panelOpen,
       triggerRef,
       panelRef,
       position: 'below',
@@ -93,13 +107,19 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
 
     const close = useCallback((restoreFocus: boolean) => {
       setOpen(false)
-      if (restoreFocus) {
+      if (restoreFocus && !triggerRef.current?.disabled) {
         triggerRef.current?.focus()
       }
     }, [])
 
     useEffect(() => {
-      if (!open) {
+      if (disabled && open) {
+        setOpen(false)
+      }
+    }, [disabled, open])
+
+    useEffect(() => {
+      if (!panelOpen) {
         return
       }
 
@@ -135,7 +155,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
         document.removeEventListener('pointerdown', onPointerDown, true)
         document.removeEventListener('keydown', onKeyDown, true)
       }
-    }, [close, open])
+    }, [close, panelOpen])
 
     const openCalendar = () => {
       const initial = clampDate(selected ?? new Date(), min, max)
@@ -145,6 +165,9 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
     }
 
     const selectDate = (date: Date) => {
+      if (disabled) {
+        return
+      }
       if (!controlled) {
         setInternalValue(date)
       }
@@ -159,28 +182,23 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
         <div className={cx(styles.root, className)} ref={rootRef}>
           <button
             {...(id ? { id } : {})}
-            ref={(node) => {
-              triggerRef.current = node
-              if (typeof ref === 'function') {
-                ref(node)
-              } else if (ref) {
-                ref.current = node
-              }
-            }}
-            aria-controls={open ? panelId : undefined}
-            aria-expanded={open}
+            ref={triggerNodeRef}
+            aria-controls={panelOpen ? panelId : undefined}
+            aria-describedby={describedBy}
+            aria-expanded={panelOpen}
             aria-haspopup="dialog"
+            aria-invalid={ariaInvalid}
             aria-label={`${label}: ${
               selected ? formatDate(selected, locale) : placeholder
             }`}
             className={styles.trigger}
             disabled={disabled}
-            onClick={() => (open ? close(false) : openCalendar())}
+            onClick={() => (panelOpen ? close(false) : openCalendar())}
             onKeyDown={(event) => {
-              if (event.key === 'Escape' && open) {
+              if (event.key === 'Escape' && panelOpen) {
                 event.preventDefault()
                 close(true)
-              } else if (event.key === 'ArrowDown' && !open) {
+              } else if (event.key === 'ArrowDown' && !panelOpen) {
                 event.preventDefault()
                 openCalendar()
               }
@@ -205,22 +223,24 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
               </svg>
             </span>
           </button>
+          {isRequired ? (
+            <span className={styles.srOnly} id={requiredHintId}>
+              Obligatorio
+            </span>
+          ) : null}
           {name ? (
             <input name={name} type="hidden" value={hiddenValue} />
           ) : null}
         </div>
 
-        {open && portalTarget
+        {panelOpen && portalTarget
           ? createPortal(
               <div
                 aria-label={label}
                 className={styles.panel}
                 data-overlay-open="true"
                 id={panelId}
-                ref={(node) => {
-                  panelRef.current = node
-                  setPanelNode(node)
-                }}
+                ref={setPanelRef}
                 role="dialog"
                 style={floating.styles}
               >
@@ -231,12 +251,16 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
                   locale={locale}
                   max={max}
                   min={min}
+                  monthLabel={monthLabel}
+                  nextMonthLabel={nextMonthLabel}
                   onChangeView={setViewDate}
                   onFocusedDateChange={setFocusedDate}
                   onSelect={selectDate}
                   panelContainer={panelNode}
+                  previousMonthLabel={previousMonthLabel}
                   selected={selected}
                   viewDate={viewDate}
+                  yearLabel={yearLabel}
                 />
               </div>,
               portalTarget,

@@ -11,8 +11,9 @@ import {
 import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/popover/popover.module.css'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 const focusableSelector =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
@@ -49,12 +50,11 @@ export function Popover({
   const generatedTriggerId = useId()
   const triggerRef = useRef<HTMLElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const overlayTarget = useOverlayLayer(portalContainer)
-  const portalTarget =
-    overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+  const portalTarget = usePortalTarget(portalContainer)
+  const panelOpen = open && !disabled
 
   const floating = useFloatingPanel({
-    open,
+    open: panelOpen,
     triggerRef,
     panelRef,
     position: placement,
@@ -72,7 +72,7 @@ export function Popover({
   }
 
   useEffect(() => {
-    if (!open || !floating.ready) {
+    if (!panelOpen || !floating.ready) {
       return
     }
 
@@ -83,10 +83,19 @@ export function Popover({
 
     const first = panel.querySelector<HTMLElement>(focusableSelector)
     ;(first ?? panel).focus()
-  }, [open, floating.ready])
+  }, [floating.ready, panelOpen])
 
   useEffect(() => {
-    if (!open) {
+    if (disabled && open) {
+      if (!controlled) {
+        setInternalOpen(false)
+      }
+      onOpenChange?.(false)
+    }
+  }, [controlled, disabled, onOpenChange, open])
+
+  useEffect(() => {
+    if (!panelOpen) {
       return
     }
 
@@ -129,28 +138,21 @@ export function Popover({
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [controlled, onOpenChange, open])
+  }, [controlled, onOpenChange, panelOpen])
 
-  const childProps = children.props as Record<string, unknown>
-  const childRef = (children as unknown as { ref?: Ref<HTMLElement> }).ref
+  const childProps = children.props as Record<string, unknown> & {
+    ref?: Ref<HTMLElement>
+  }
   const childId =
     typeof childProps.id === 'string' ? childProps.id : generatedTriggerId
-
-  const setTriggerRef = (node: HTMLElement | null) => {
-    triggerRef.current = node
-    if (typeof childRef === 'function') {
-      childRef(node)
-    } else if (childRef) {
-      ;(childRef as { current: HTMLElement | null }).current = node
-    }
-  }
+  const triggerNodeRef = useComposedRef(triggerRef, childProps.ref)
 
   const originalClick = childProps.onClick
   const trigger = cloneElement(
     children as ReactElement<Record<string, unknown>>,
     {
-      'aria-controls': open ? panelId : undefined,
-      'aria-expanded': open,
+      'aria-controls': panelOpen ? panelId : undefined,
+      'aria-expanded': panelOpen,
       'aria-haspopup': 'dialog',
       id: childId,
       onClick: (event: unknown) => {
@@ -165,14 +167,14 @@ export function Popover({
           setOpen(!open)
         }
       },
-      ref: setTriggerRef,
+      ref: triggerNodeRef,
     },
   )
 
   return (
     <>
       {trigger}
-      {open && portalTarget
+      {panelOpen && portalTarget
         ? createPortal(
             <div
               aria-label={label}

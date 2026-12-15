@@ -18,7 +18,7 @@ export interface DependencyInstallResult {
 
 export interface ManifestSnapshot {
   path: string
-  content: string | null
+  content: Buffer | null
 }
 
 const manifestFiles = [
@@ -142,7 +142,9 @@ export function snapshotManifests(appDir: string): ManifestSnapshot[] {
     for (const file of manifestFiles) {
       const path = join(directory, file)
       if (existsSync(path)) {
-        snapshots.set(path, { path, content: readFileSync(path, 'utf8') })
+        snapshots.set(path, { path, content: readFileSync(path) })
+      } else if (lockFiles.includes(file)) {
+        snapshots.set(path, { path, content: null })
       }
     }
   }

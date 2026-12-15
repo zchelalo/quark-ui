@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Popover } from '@/components/molecules/popover'
 
@@ -96,5 +96,51 @@ describe('Popover', () => {
     await user.keyboard('{Escape}')
     expect(screen.getByText('cerrado')).toBeVisible()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('closes an open panel when disabled changes to true', async () => {
+    const user = userEvent.setup()
+    const content = <button type="button">Guardar</button>
+    const { rerender } = render(
+      <Popover content={content}>
+        <button type="button">Abrir opciones</button>
+      </Popover>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Abrir opciones' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    rerender(
+      <Popover content={content} disabled>
+        <button type="button">Abrir opciones</button>
+      </Popover>,
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    rerender(
+      <Popover content={content}>
+        <button type="button">Abrir opciones</button>
+      </Popover>,
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('preserves a ref passed to the trigger element', async () => {
+    const user = userEvent.setup()
+    const triggerRef = createRef<HTMLButtonElement>()
+    render(
+      <Popover content={<button type="button">Guardar</button>}>
+        <button ref={triggerRef} type="button">
+          Abrir con ref
+        </button>
+      </Popover>,
+    )
+
+    const trigger = screen.getByRole('button', { name: 'Abrir con ref' })
+    expect(triggerRef.current).toBe(trigger)
+
+    await user.click(trigger)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(triggerRef.current).toBe(trigger)
   })
 })

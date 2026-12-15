@@ -155,7 +155,8 @@ src/
     atoms/             estructura, texto, acciones, formularios y feedback
     molecules/         card, field, badge, select, tooltip, dialog, accordion,
                        paginator
-    organisms/         data-table
+    organisms/         data-table, sidebar
+    templates/         auth-layout, dashboard-layout
   hooks/               use-floating-panel
   constants/           clases de tipografía
   types/               tipografía y tamaños de control

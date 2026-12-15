@@ -33,7 +33,7 @@ volver a empaquetarlo, y falla si el registro empaquetado no coincide con
 
 ## Estructura
 
-- `src/components/{atoms,molecules,organisms}`: implementación única.
+- `src/components/{atoms,molecules,organisms,templates}`: implementación única.
 - `src/catalog`: catálogo que importa esos componentes.
 - `src/app`: tokens, tipografía y temas.
 - `registry/items`: archivos, dependencias y relaciones de cada pieza.
@@ -80,6 +80,19 @@ configuración, `resolve` o `alias`, la configuración es dinámica o la entrada
 es inequívoca, el CLI se detiene sin escribir y muestra el cambio manual. Los
 imports de tokens invertidos o duplicados también requieren corrección manual.
 `--dry-run` permite revisar el plan. `add` nunca edita la configuración.
+
+## Convenciones de código
+
+Consulta `AGENTS.md` para las reglas locales: tamaño de módulos (~200 líneas,
+máximo normal 300 en `.ts`/`.tsx`), alias `@/` en `src/`, español primero con
+props de sobrescritura para textos en lugar de un runtime de i18n y la
+obligación de declarar en `registry/items` cualquier archivo nuevo de un
+componente.
+
+Los CSS Modules del catálogo (`src/catalog/catalog.module.css` y
+`src/catalog/component-index.module.css`) son excepciones deliberadas de
+tamaño: concentran estilos transversales de muchas demos y responsive que se
+fragmentarían peor si se dividieran por componente.
 
 ## Catálogo en GitHub Pages
 

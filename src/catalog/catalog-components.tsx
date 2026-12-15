@@ -1,6 +1,6 @@
 import styles from '@/catalog/catalog.module.css'
+import { ComponentIndex } from '@/catalog/component-index'
 import { cx } from '@/lib/cx'
-import { ComponentIndex } from './component-index'
 
 export function CatalogComponents({ targetId }: { targetId: string | null }) {
   return (
@@ -11,9 +11,9 @@ export function CatalogComponents({ targetId }: { targetId: string | null }) {
     >
       <div className={styles.sectionHeading}>
         <p className={styles.eyebrow}>Catálogo</p>
-        <h2 className={styles.sectionTitle} id="componentes-title">
+        <h1 className={styles.sectionTitle} id="componentes-title">
           Todos los componentes
-        </h2>
+        </h1>
         <p className={styles.sectionLede}>
           Elige una pieza en el árbol para ver su ejemplo, el comando de
           instalación, el import local y su API con dependencias. La versión del

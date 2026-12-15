@@ -5,7 +5,9 @@
     "src/components/molecules/tabs/index.tsx",
     "src/components/molecules/tabs/tabs-context.ts",
     "src/components/molecules/tabs/tabs.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/lib/compose-refs.ts",
+    "src/components/molecules/tabs/tabs-utils.ts"
   ],
   "requires": [],
   "dependencies": {}

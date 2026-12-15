@@ -4,7 +4,9 @@
   "files": [
     "src/components/molecules/popover/index.tsx",
     "src/components/molecules/popover/popover.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/lib/compose-refs.ts",
+    "src/lib/use-portal-target.ts"
   ],
   "requires": ["floating-panel", "overlay-layer"],
   "dependencies": {}

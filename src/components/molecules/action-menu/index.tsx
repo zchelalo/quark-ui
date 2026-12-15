@@ -12,8 +12,9 @@ import {
 import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/action-menu/action-menu.module.css'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 export interface ActionMenuItem {
   danger?: boolean
@@ -54,9 +55,7 @@ export function ActionMenu({
   const triggerId = useId()
   const triggerRef = useRef<HTMLElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const overlayTarget = useOverlayLayer(portalContainer)
-  const portalTarget =
-    overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+  const portalTarget = usePortalTarget(portalContainer)
 
   const floating = useFloatingPanel({
     open,
@@ -173,19 +172,12 @@ export function ActionMenu({
     menuItems[next]?.focus()
   }
 
-  const childProps = children.props as Record<string, unknown>
-  const childRef = (children as unknown as { ref?: Ref<HTMLElement> }).ref
+  const childProps = children.props as Record<string, unknown> & {
+    ref?: Ref<HTMLElement>
+  }
   const existingId =
     typeof childProps.id === 'string' ? childProps.id : triggerId
-
-  const setTriggerRef = (node: HTMLElement | null) => {
-    triggerRef.current = node
-    if (typeof childRef === 'function') {
-      childRef(node)
-    } else if (childRef) {
-      ;(childRef as { current: HTMLElement | null }).current = node
-    }
-  }
+  const triggerNodeRef = useComposedRef(triggerRef, childProps.ref)
 
   const originalClick = childProps.onClick
   const trigger = cloneElement(
@@ -204,7 +196,7 @@ export function ActionMenu({
           setOpen(!open)
         }
       },
-      ref: setTriggerRef,
+      ref: triggerNodeRef,
     },
   )
 

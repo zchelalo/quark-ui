@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import styles from '@/catalog/catalog.module.css'
 import { StatusIndicatorShowcase } from '@/catalog/component-previews/atoms'
-import { ToastShowcase } from '@/catalog/component-previews/molecules'
+import { ToastShowcase } from '@/catalog/component-previews/molecules-toast'
 import { ComponentExampleCard } from '@/catalog/examples/component-example-card'
 import { ExampleCardHeader } from '@/catalog/examples/example-card-header'
 import { Button } from '@/components/atoms/button'
@@ -79,7 +79,7 @@ export function CompositionExamplesSection() {
   return (
     <section className={styles.section} id="composicion">
       <div className={styles.sectionHeading}>
-        <p className={styles.eyebrow}>Molécula · Composition</p>
+        <p className={styles.eyebrow}>Molécula · Composición</p>
         <h2 className={styles.sectionTitle}>Card y estados</h2>
         <p className={styles.sectionLede}>
           Card compone FlexBox con encabezado, contenido y pie. La acción es un
