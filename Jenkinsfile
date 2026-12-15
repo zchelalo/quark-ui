@@ -39,27 +39,22 @@ pipeline {
       }
     }
 
-    stage('Install Playwright Chromium') {
-      steps {
-        sh 'pnpm exec playwright install --with-deps chromium'
-      }
-    }
-
     stage('Browser and accessibility tests') {
       steps {
-        sh 'pnpm test:e2e'
+        sh 'bash scripts/ci/jenkins-e2e.sh'
       }
     }
 
     stage('Isolated install matrix') {
       steps {
-        sh 'pnpm test:install'
+        sh 'bash scripts/ci/jenkins-install.sh'
       }
     }
   }
 
   post {
     always {
+      archiveArtifacts allowEmptyArchive: true, artifacts: 'test-results/**'
       deleteDir()
     }
   }
