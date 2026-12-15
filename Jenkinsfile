@@ -3,7 +3,7 @@
 // branch protection.
 
 pipeline {
-  agent { label 'linux' }
+  agent { label 'linux-agent-v2' }
 
   options {
     timeout(time: 45, unit: 'MINUTES')

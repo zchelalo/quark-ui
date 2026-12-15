@@ -110,7 +110,7 @@ personalizadas.
 ## Jenkins
 
 El `Jenkinsfile` ejecuta las mismas comprobaciones que GitHub Actions en un
-agente con etiqueta `linux`: instalación con lockfile, lint, typecheck, pruebas
+agente con etiqueta `linux-agent-v2`: instalación con lockfile, lint, typecheck, pruebas
 unitarias, build, Playwright/axe y la matriz aislada de instalación. El agente
 solo necesita Node 24, pnpm 10, Docker CLI y acceso al Docker del host; los
 navegadores y la matriz se ejecutan dentro de la imagen oficial de Playwright
