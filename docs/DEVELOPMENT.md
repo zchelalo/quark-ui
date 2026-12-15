@@ -107,6 +107,18 @@ también comprueba en navegador las piezas nuevas y la actualización de
 `DataTable` desde el paquete publicado `0.2.2`, incluida la protección de copias
 personalizadas.
 
+## Jenkins
+
+El `Jenkinsfile` ejecuta las mismas comprobaciones que GitHub Actions en un
+agente con etiqueta `linux`: instalación con lockfile, lint, typecheck, pruebas
+unitarias, build, Playwright/axe y la matriz aislada de instalación. El agente
+solo necesita Node 24, pnpm 10, Docker CLI y acceso al Docker del host; los
+navegadores y la matriz se ejecutan dentro de la imagen oficial de Playwright
+para no depender de librerías gráficas en el agente. El job debe configurarse
+como Pipeline desde SCM, usando el `Jenkinsfile` del repositorio. Mantén GitHub
+Actions activo hasta que el webhook de Jenkins publique el estado del commit y
+se decida mover el check obligatorio.
+
 ## Accesibilidad
 
 Las pruebas automáticas usan `@axe-core/playwright` con las reglas WCAG A/AA:
