@@ -14,16 +14,16 @@ npm que necesitan `Select` y `Tooltip`.
 Desde la raíz de una app Vite con React y TypeScript:
 
 ```bash
-npx @chelalo/quark-ui@0.3.0 init --configure --dry-run
-npx @chelalo/quark-ui@0.3.0 init --configure
-npx @chelalo/quark-ui@0.3.0 add card button --dry-run
-npx @chelalo/quark-ui@0.3.0 add card button
-npx @chelalo/quark-ui@0.3.0 add field input-text input-password
-npx @chelalo/quark-ui@0.3.0 add select tooltip dialog accordion
-npx @chelalo/quark-ui@0.3.0 add data-table
-npx @chelalo/quark-ui@0.3.0 list
-npx @chelalo/quark-ui@0.3.0 diff button
-npx @chelalo/quark-ui@0.3.0 doctor
+npx @chelalo/quark-ui@0.3.1 init --configure --dry-run
+npx @chelalo/quark-ui@0.3.1 init --configure
+npx @chelalo/quark-ui@0.3.1 add card button --dry-run
+npx @chelalo/quark-ui@0.3.1 add card button
+npx @chelalo/quark-ui@0.3.1 add field input-text input-password
+npx @chelalo/quark-ui@0.3.1 add select tooltip dialog accordion
+npx @chelalo/quark-ui@0.3.1 add data-table
+npx @chelalo/quark-ui@0.3.1 list
+npx @chelalo/quark-ui@0.3.1 diff button
+npx @chelalo/quark-ui@0.3.1 doctor
 ```
 
 `init --configure` añade el alias `@/` a `tsconfig` y a Vite, y el import de los
@@ -31,8 +31,11 @@ tokens en la entrada de la app. Lee la configuración de Vite con el AST de
 TypeScript, mantiene los imports de tokens en orden base → suplementario y no
 modifica alias ajenos. Si la configuración es dinámica, usa spreads o claves
 calculadas en `resolve`/`alias`, o entra en conflicto, se detiene sin escribir y
-muestra el cambio manual. Usa `--dry-run` para revisar el plan y `--cwd` en un
-monorepo. `add` nunca modifica la configuración de tu aplicación.
+muestra el cambio manual. Si ya existe `src/app/typography.css`, `init` y
+`doctor` avisan de clases o propiedades tipográficas ausentes sin sobrescribir
+tus valores; `quark-ui diff text --export <carpeta>` prepara la propuesta.
+Usa `--dry-run` para revisar el plan y `--cwd` en un monorepo. `add` nunca
+modifica la configuración de tu aplicación.
 
 Los archivos se copian dentro de tu proyecto; el paquete no se importa en
 tiempo de ejecución.

@@ -47,7 +47,7 @@ volver a empaquetarlo, y falla si el registro empaquetado no coincide con
 ```bash
 pnpm build
 npm pack ./packages/cli --pack-destination /tmp
-TARBALL=/tmp/chelalo-quark-ui-0.3.0.tgz
+TARBALL=/tmp/chelalo-quark-ui-0.3.1.tgz
 npm exec --package="$TARBALL" -- quark-ui init --configure
 npm exec --package="$TARBALL" -- quark-ui add card button
 ```
@@ -55,7 +55,7 @@ npm exec --package="$TARBALL" -- quark-ui add card button
 Tras publicar, el mismo ejecutable se usa con:
 
 ```bash
-npx @chelalo/quark-ui@0.3.0 init --configure
+npx @chelalo/quark-ui@0.3.1 init --configure
 ```
 
 ## Configuración automática
@@ -69,6 +69,10 @@ npx @chelalo/quark-ui@0.3.0 init --configure
   alias ajenos se conservan.
 - Inserta los imports de tokens en la entrada declarada por `index.html`, en
   orden base → suplementario.
+- Compara `src/app/typography.css` con la copia canónica del catálogo cuando ya
+  existe. Solo avisa de clases o propiedades ausentes; los valores propios se
+  conservan y la hoja nunca se sobrescribe. Para fusionar, usa
+  `quark-ui diff text --export <carpeta>`.
 
 Si un alias apunta a otro destino, `resolve` o `alias` no son objetos literales,
 hay un spread, una clave calculada o una propiedad duplicada en el objeto de
@@ -125,10 +129,11 @@ Revisión manual:
 | Enlaces directos a una ficha y recarga | Verificada en el build de producción local |
 | Foco visible y enlace de salto al contenido | Verificada en Playwright |
 | Movimiento reducido | Verificada en Playwright |
-| Zoom real del navegador al 200 % | Pendiente de revisión manual; el layout se prueba a 360, 768 y 1440 px |
+| Prueba manual con teclado en flujos principales | Verificada manualmente |
+| Zoom real del navegador al 200 % | Verificada manualmente; el layout se prueba a 360, 768 y 1440 px |
 | Lector de pantalla (NVDA, VoiceOver) | Pendiente de revisión manual |
 
-Axe no sustituye esas dos comprobaciones ni certifica WCAG por sí solo.
+Axe no sustituye la revisión manual ni certifica WCAG por sí solo.
 
 ## Publicación
 

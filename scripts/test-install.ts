@@ -989,6 +989,39 @@ async function main(): Promise<void> {
     existsSync(join(configureDir, 'dist/index.html')),
     'La app configurada por el CLI no compiló.',
   )
+  writeFileSync(
+    join(configureDir, 'src/app/typography.css'),
+    `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+`,
+  )
+  const typographyBefore = readFileSync(
+    join(configureDir, 'src/app/typography.css'),
+    'utf8',
+  )
+  const typographyInit = run(cli, ['init', '--cwd', configureDir])
+  assert(
+    typographyInit.output.includes('typography.css') &&
+      typographyInit.output.includes('quark-ui diff text --export'),
+    `init no avisó de la tipografía incompleta:\n${typographyInit.output}`,
+  )
+  const typographyDoctor = run(cli, ['doctor', '--cwd', configureDir])
+  assert(
+    typographyDoctor.output.includes('typography.css') &&
+      typographyDoctor.output.includes('no incluye'),
+    `doctor no avisó de la tipografía incompleta:\n${typographyDoctor.output}`,
+  )
+  assert(
+    readFileSync(join(configureDir, 'src/app/typography.css'), 'utf8') ===
+      typographyBefore,
+    'El diagnóstico tipográfico modificó la hoja del consumidor.',
+  )
+  steps.push({
+    command: 'diagnóstico de typography.css en consumidor',
+    result: 'init y doctor avisan sin modificar la hoja personalizada',
+  })
+
   steps.push({
     command: 'init --configure en app Vite sin preparar',
     result: 'alias, tokens, import, add y build verificados',

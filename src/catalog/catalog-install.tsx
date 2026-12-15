@@ -1,3 +1,4 @@
+import { BrandPortals } from '@/catalog/brand-portals'
 import styles from '@/catalog/catalog.module.css'
 import { PUBLISHED_NPM_VERSION } from '@/catalog/published-items'
 import { Link } from '@/components/atoms/link'
@@ -159,6 +160,8 @@ npx ${cliPackage.name}@${PUBLISHED_NPM_VERSION} add data-table`}</code>
             </div>
           </Card>
         </div>
+
+        <BrandPortals />
       </section>
     </>
   )

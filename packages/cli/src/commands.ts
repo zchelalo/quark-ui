@@ -166,6 +166,9 @@ function runInit(
   const result = initProject(appDir, tokens, {
     configure: args.configure,
     dryRun: args.dryRun,
+    typography: registry.items.text?.files.find(
+      (file) => file.path === 'src/app/typography.css',
+    )?.content,
   })
 
   if (args.dryRun) {

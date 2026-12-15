@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1
+
+- `init` y `doctor` comparan `src/app/typography.css` con la tipografía
+  canónica del catálogo cuando el archivo ya existe. Avisan de clases o
+  propiedades ausentes sin sobrescribir valores propios y sugieren
+  `quark-ui diff text --export <carpeta>` para fusionar la propuesta.
+- El diagnóstico usa `postcss` y trata CSS inválido, errores de lectura o
+  enlaces fuera de la aplicación como avisos, sin bloquear ni exponer
+  contenido.
+- El catálogo muestra dos marcas simultáneas con portales propios para
+  `Select` y verifica su aislamiento en navegador.
+
 ## 0.3.0
 
 - Nuevos componentes: `ActionMenu`, `Alert`, `AuthLayout`, `AutocompleteInput`,

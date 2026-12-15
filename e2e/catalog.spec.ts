@@ -1842,6 +1842,62 @@ test('date picker, autocomplete, action menu y popover separan su contenido', as
   ).toBeGreaterThanOrEqual(11)
 })
 
+test('cada marca monta su lista en un portal propio', async ({ page }) => {
+  await page.goto('/#personalizacion')
+
+  const readScope = async (brand: 'clinical' | 'editorial', title: string) => {
+    const scope = page.locator(`#personalizacion [data-brand="${brand}"]`)
+    const trigger = scope.getByRole('combobox', {
+      name: `Proyecto en ${title}`,
+    })
+    await trigger.click()
+    const listbox = page.getByRole('listbox')
+    await expect(listbox).toBeVisible()
+
+    const state = await listbox.evaluate((element) => {
+      const host = element.closest('[data-portal-brand]')
+      const scopeElement = element.closest('[data-brand]')
+      const box = element.getBoundingClientRect()
+      return {
+        brand: scopeElement?.getAttribute('data-brand') ?? null,
+        host: host?.getAttribute('data-portal-brand') ?? null,
+        inViewport:
+          box.top >= 0 &&
+          box.left >= 0 &&
+          box.bottom <= window.innerHeight &&
+          box.right <= window.innerWidth,
+        primary: getComputedStyle(element)
+          .getPropertyValue('--color-primary')
+          .trim(),
+        withinHost: host?.contains(element) ?? false,
+      }
+    })
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+    return state
+  }
+
+  const clinical = await readScope('clinical', 'Clínica')
+  const editorial = await readScope('editorial', 'Editorial')
+
+  expect(clinical).toMatchObject({
+    brand: 'clinical',
+    host: 'clinical',
+    inViewport: true,
+    withinHost: true,
+  })
+  expect(editorial).toMatchObject({
+    brand: 'editorial',
+    host: 'editorial',
+    inViewport: true,
+    withinHost: true,
+  })
+  expect(clinical.primary).not.toBe('')
+  expect(clinical.primary).not.toBe(editorial.primary)
+})
+
 test('no desborda horizontalmente y mantiene el foco visible', async ({
   page,
 }) => {

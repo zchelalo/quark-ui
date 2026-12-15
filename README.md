@@ -59,18 +59,20 @@ pnpm test:install --item data-table
 ## Usar el CLI en una app
 
 ```bash
-npx @chelalo/quark-ui@0.3.0 init --configure --dry-run
-npx @chelalo/quark-ui@0.3.0 init --configure
-npx @chelalo/quark-ui@0.3.0 add card button --dry-run
-npx @chelalo/quark-ui@0.3.0 add card button
-npx @chelalo/quark-ui@0.3.0 list
-npx @chelalo/quark-ui@0.3.0 diff button
-npx @chelalo/quark-ui@0.3.0 doctor
+npx @chelalo/quark-ui@0.3.1 init --configure --dry-run
+npx @chelalo/quark-ui@0.3.1 init --configure
+npx @chelalo/quark-ui@0.3.1 add card button --dry-run
+npx @chelalo/quark-ui@0.3.1 add card button
+npx @chelalo/quark-ui@0.3.1 list
+npx @chelalo/quark-ui@0.3.1 diff button
+npx @chelalo/quark-ui@0.3.1 doctor
 ```
 
 `init --configure` añade el alias `@/` a TypeScript y Vite, y el import de los
-tokens en la entrada. `--dry-run` muestra el plan sin escribir. `add` no
-modifica la configuración de la app.
+tokens en la entrada. `init` y `doctor` avisan de clases tipográficas ausentes
+en un `src/app/typography.css` existente sin sobrescribir valores propios.
+`--dry-run` muestra el plan sin escribir. `add` no modifica la configuración de
+la app.
 
 El paquete se distribuye con licencia MIT. La raíz del repositorio sigue
 privada; solo se publica el CLI y su registro.

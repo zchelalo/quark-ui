@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -174,5 +180,92 @@ export default {
       level: 'ok',
       message: 'Alias @/ configurado en Vite.',
     })
+  })
+})
+
+function registryWithTypography(canonical: string): Registry {
+  const base = registry()
+  return {
+    ...base,
+    items: {
+      text: {
+        name: 'text',
+        layer: 'atoms',
+        requires: [],
+        dependencies: {},
+        files: [
+          {
+            path: 'src/app/typography.css',
+            content: canonical,
+            hash: sha256(canonical),
+          },
+        ],
+      },
+    },
+  }
+}
+
+describe('runDoctor typography diagnostics', () => {
+  const canonical = `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+
+.fontSizeLg {
+  font-size: var(--font-size-lg);
+}
+`
+
+  it('warns about missing classes without modifying the file', () => {
+    const appDir = makeApp(`import '@/app/tokens.css'
+`)
+    writeFileSync(join(appDir, 'src/app/tokens.css'), BASE_TOKENS)
+    const existing = `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+`
+    writeFileSync(join(appDir, 'src/app/typography.css'), existing)
+
+    const result = runDoctor(appDir, registryWithTypography(canonical))
+
+    expect(result.errors).toEqual([])
+    expect(result.warnings.join('\n')).toContain('typography.css')
+    expect(result.warnings.join('\n')).toContain('.fontSizeLg')
+    expect(
+      result.checks.some(
+        (check) =>
+          check.level === 'warning' &&
+          check.message.includes('quark-ui diff text --export'),
+      ),
+    ).toBe(true)
+    expect(readFileSync(join(appDir, 'src/app/typography.css'), 'utf8')).toBe(
+      existing,
+    )
+  })
+
+  it('reports customized values as ok and warns on invalid CSS', () => {
+    const appDir = makeApp(`import '@/app/tokens.css'
+`)
+    writeFileSync(join(appDir, 'src/app/tokens.css'), BASE_TOKENS)
+    writeFileSync(
+      join(appDir, 'src/app/typography.css'),
+      '.fontSizeSm { font-size: 14px; }\n.fontSizeLg { font-size: 22px; }\n',
+    )
+    const customized = runDoctor(appDir, registryWithTypography(canonical))
+    expect(customized.errors).toEqual([])
+    expect(customized.warnings.join('\n')).not.toContain('no incluye')
+    expect(customized.checks).toContainEqual({
+      level: 'ok',
+      message:
+        'src/app/typography.css está personalizado y conserva las clases del catálogo.',
+    })
+
+    writeFileSync(
+      join(appDir, 'src/app/typography.css'),
+      '.fontSizeSm { /* private-token */',
+    )
+    const invalid = runDoctor(appDir, registryWithTypography(canonical))
+    expect(invalid.errors).toEqual([])
+    expect(invalid.warnings.join('\n')).toContain('No se pudo revisar')
+    expect(invalid.warnings.join('\n')).not.toContain('private-token')
   })
 })
