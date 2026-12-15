@@ -118,7 +118,7 @@ export const Paginator = forwardRef<HTMLDivElement, PaginatorProps>(
             <Button
               appearance="outlined"
               disabled={isPending || !hasPrevious}
-              onClick={onPrevious}
+              onClick={() => onPrevious?.()}
               size="sm"
               type="button"
               variant="default"
@@ -133,7 +133,7 @@ export const Paginator = forwardRef<HTMLDivElement, PaginatorProps>(
             <Button
               appearance="outlined"
               disabled={isPending || !hasNext}
-              onClick={onNext}
+              onClick={() => onNext?.()}
               size="sm"
               type="button"
               variant="default"

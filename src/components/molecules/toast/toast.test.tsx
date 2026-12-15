@@ -12,9 +12,11 @@ afterEach(() => {
 
 function Example({
   duration = 5000,
+  role,
   withAction = false,
 }: {
   duration?: number
+  role?: 'status' | 'alert'
   withAction?: boolean
 }) {
   const [open, setOpen] = useState(true)
@@ -25,6 +27,25 @@ function Example({
           withAction ? <button type="button">Deshacer</button> : undefined
         }
         description="Los cambios se guardaron."
+        duration={duration}
+        onOpenChange={setOpen}
+        open={open}
+        role={role}
+        title="Cambios guardados"
+      />
+      <p>{open ? 'abierto' : 'cerrado'}</p>
+    </>
+  )
+}
+
+function ReopenableExample({ duration = 1000 }: { duration?: number }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <>
+      <button onClick={() => setOpen(true)} type="button">
+        Reabrir
+      </button>
+      <Toast
         duration={duration}
         onOpenChange={setOpen}
         open={open}
@@ -69,6 +90,38 @@ describe('Toast', () => {
     expect(screen.getByText('cerrado')).toBeVisible()
   })
 
+  it('resets its remaining time when reopened after closing', () => {
+    vi.useFakeTimers()
+    render(<ReopenableExample duration={1000} />)
+
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar notificación' }))
+    expect(screen.getByText('cerrado')).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir' }))
+    expect(screen.getByText('abierto')).toBeVisible()
+    act(() => {
+      vi.advanceTimersByTime(999)
+    })
+    expect(screen.getByText('abierto')).toBeVisible()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(screen.getByText('cerrado')).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reabrir' }))
+    act(() => {
+      vi.advanceTimersByTime(999)
+    })
+    expect(screen.getByText('abierto')).toBeVisible()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(screen.getByText('cerrado')).toBeVisible()
+  })
+
   it('pauses the timer while the pointer is inside', () => {
     vi.useFakeTimers()
     render(<Example duration={1000} />)
@@ -85,6 +138,28 @@ describe('Toast', () => {
       vi.advanceTimersByTime(1000)
     })
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('stays paused while focused after the pointer leaves and respects role', () => {
+    vi.useFakeTimers()
+    render(<Example duration={1000} role="alert" withAction />)
+
+    const toast = screen.getByRole('alert')
+    const action = screen.getByRole('button', { name: 'Deshacer' })
+    fireEvent.focus(action)
+    fireEvent.pointerEnter(toast)
+    fireEvent.pointerLeave(toast)
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(screen.getByText('abierto')).toBeVisible()
+
+    fireEvent.blur(action, { relatedTarget: document.body })
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('stays open when the duration is zero', () => {

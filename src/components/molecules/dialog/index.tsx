@@ -9,7 +9,14 @@ import {
 import { Text } from '@/components/atoms/text'
 import { Title } from '@/components/atoms/title'
 import styles from '@/components/molecules/dialog/dialog.module.css'
+import { DialogCloseIcon } from '@/components/molecules/dialog/dialog-close-icon'
+import { focusInitialFocusTarget } from '@/components/molecules/dialog/dialog-focus'
 import { cx } from '@/lib/cx'
+import {
+  findModalDialog,
+  getTabbableElements,
+  wrapTabbableFocus,
+} from '@/lib/focus-navigation'
 import { OverlayLayerContext } from '@/lib/overlay-layer-context'
 
 export interface DialogProps {
@@ -23,25 +30,6 @@ export interface DialogProps {
   closeLabel?: string
   className?: string
   initialFocusRef?: RefObject<HTMLElement | null>
-}
-
-const focusableSelector =
-  'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
-
-function CloseIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      focusable="false"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-    >
-      <path d="m6 6 12 12M18 6 6 18" />
-    </svg>
-  )
 }
 
 export function Dialog({
@@ -64,6 +52,7 @@ export function Dialog({
     open ? 'open' : 'closed',
   )
   const [layerHost, setLayerHost] = useState<HTMLDivElement | null>(null)
+  const headingRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
   const dismissibleRef = useRef(dismissible)
   const exitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -136,43 +125,45 @@ export function Dialog({
       dialog.showModal()
     }
 
+    return () => {
+      if (dialog.open) {
+        dialog.close()
+      }
+      document.body.style.overflow = bodyOverflow
+      previous?.focus()
+    }
+  }, [present])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!present || phase !== 'open' || !dialog) {
+      return
+    }
+
     const frame = requestAnimationFrame(() => {
-      const target =
-        initialFocusRef?.current ??
-        dialog.querySelector<HTMLElement>(
-          `[data-dialog-initial-focus], ${focusableSelector}`,
-        ) ??
-        dialog
-      target.focus()
+      focusInitialFocusTarget(dialog, initialFocusRef, headingRef.current)
     })
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') {
+      if (event.key !== 'Tab' || event.defaultPrevented) {
+        return
+      }
+      const active = document.activeElement
+      if (!(active instanceof HTMLElement)) {
+        return
+      }
+      if (findModalDialog(active) !== dialog) {
         return
       }
 
-      const focusables = Array.from(
-        dialog.querySelectorAll<HTMLElement>(focusableSelector),
-      ).filter(
-        (element) =>
-          element.offsetParent !== null || element === document.activeElement,
-      )
-
+      const focusables = getTabbableElements(dialog)
       if (focusables.length === 0) {
         event.preventDefault()
-        dialog.focus()
+        headingRef.current?.focus()
         return
       }
-
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-
-      if (event.shiftKey && document.activeElement === first) {
+      if (wrapTabbableFocus(focusables, event.shiftKey)) {
         event.preventDefault()
-        last?.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first?.focus()
       }
     }
 
@@ -181,13 +172,8 @@ export function Dialog({
     return () => {
       cancelAnimationFrame(frame)
       document.removeEventListener('keydown', onKeyDown)
-      if (dialog.open) {
-        dialog.close()
-      }
-      document.body.style.overflow = bodyOverflow
-      previous?.focus()
     }
-  }, [present, initialFocusRef])
+  }, [present, phase, initialFocusRef])
 
   if (!present) {
     return null
@@ -200,14 +186,16 @@ export function Dialog({
       aria-modal="true"
       className={styles.dialog}
       data-state={phase}
+      inert={phase === 'closed' ? true : undefined}
       onCancel={(event) => {
         event.preventDefault()
-        if (dismissibleRef.current && !hasOpenLayer()) {
+        if (phase === 'open' && dismissibleRef.current && !hasOpenLayer()) {
           onCloseRef.current()
         }
       }}
       onPointerDown={(event) => {
         if (
+          phase === 'open' &&
           event.target === event.currentTarget &&
           dismissibleRef.current &&
           !hasOpenLayer()
@@ -230,7 +218,7 @@ export function Dialog({
           }}
         >
           <header className={styles.header}>
-            <div className={styles.heading}>
+            <div className={styles.heading} ref={headingRef} tabIndex={-1}>
               <Title id={titleId} typographySize="large" variant="h2">
                 {title}
               </Title>
@@ -248,11 +236,15 @@ export function Dialog({
               <button
                 aria-label={closeLabel}
                 className={styles.close}
-                data-dialog-initial-focus=""
-                onClick={() => onCloseRef.current()}
+                data-dialog-close=""
+                onClick={() => {
+                  if (phase === 'open') {
+                    onCloseRef.current()
+                  }
+                }}
                 type="button"
               >
-                <CloseIcon />
+                <DialogCloseIcon />
               </button>
             ) : null}
           </header>

@@ -1,7 +1,6 @@
 import {
   type ChangeEvent,
   forwardRef,
-  type KeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -10,10 +9,14 @@ import {
   useState,
 } from 'react'
 import styles from '@/components/molecules/autocomplete-input/autocomplete-input.module.css'
+import { AutocompleteInputField } from '@/components/molecules/autocomplete-input/autocomplete-input-field'
+import { createAutocompleteKeyboardHandlers } from '@/components/molecules/autocomplete-input/autocomplete-keyboard'
 import { AutocompletePanel } from '@/components/molecules/autocomplete-input/autocomplete-panel'
+import { filterAutocompleteOptions } from '@/components/molecules/autocomplete-input/autocomplete-utils'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 export interface AutocompleteOption {
   description?: ReactNode
@@ -22,6 +25,9 @@ export interface AutocompleteOption {
 }
 
 export interface AutocompleteInputProps {
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean | 'true' | 'false'
+  'aria-required'?: boolean | 'true' | 'false'
   className?: string
   defaultValue?: string
   disabled?: boolean
@@ -30,6 +36,7 @@ export interface AutocompleteInputProps {
   id?: string
   isLoading?: boolean
   label: string
+  loadingLabel?: string
   mode?: 'local' | 'remote'
   name?: string
   onRetry?: () => void
@@ -42,18 +49,14 @@ export interface AutocompleteInputProps {
   value?: string
 }
 
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-}
-
 export const AutocompleteInput = forwardRef<
   HTMLInputElement,
   AutocompleteInputProps
 >(function AutocompleteInput(
   {
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
     className,
     defaultValue = '',
     disabled = false,
@@ -62,6 +65,7 @@ export const AutocompleteInput = forwardRef<
     id,
     isLoading = false,
     label,
+    loadingLabel = 'Cargando opciones…',
     mode = 'local',
     name,
     onRetry,
@@ -83,22 +87,20 @@ export const AutocompleteInput = forwardRef<
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const inputNodeRef = useComposedRef(inputRef, ref)
   const listId = useId()
-  const overlayTarget = useOverlayLayer(portalContainer)
-  const portalTarget =
-    overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+  const portalTarget = usePortalTarget(portalContainer)
+  const panelOpen = open && !disabled
+  const showListbox = !isLoading && !errorMessage
 
-  const query = value.trim()
-  const filtered =
-    mode === 'remote' || query === ''
-      ? options
-      : options.filter((option) => {
-          const searchable = normalize(`${option.label} ${option.value}`)
-          return searchable.includes(normalize(query))
-        })
+  const filtered = filterAutocompleteOptions(options, value, mode)
+  const activeOption =
+    activeIndex >= 0 && activeIndex < filtered.length
+      ? filtered[activeIndex]
+      : undefined
 
   const floating = useFloatingPanel({
-    open,
+    open: panelOpen,
     triggerRef: inputRef,
     panelRef,
     position: 'below',
@@ -121,8 +123,32 @@ export const AutocompleteInput = forwardRef<
     }
   }, [])
 
+  const handleRetry = useCallback(() => {
+    inputRef.current?.focus()
+    onRetry?.()
+  }, [onRetry])
+
   useEffect(() => {
-    if (!open) {
+    setActiveIndex((current) => {
+      if (current < 0) {
+        return current
+      }
+      if (!showListbox || current >= filtered.length) {
+        return -1
+      }
+      return current
+    })
+  }, [filtered.length, showListbox])
+
+  useEffect(() => {
+    if (disabled && open) {
+      setOpen(false)
+      setActiveIndex(-1)
+    }
+  }, [disabled, open])
+
+  useEffect(() => {
+    if (!panelOpen) {
       return
     }
 
@@ -155,29 +181,12 @@ export const AutocompleteInput = forwardRef<
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [close, open])
+  }, [close, panelOpen])
 
   const selectOption = (option: AutocompleteOption) => {
     setValue(option.label)
     onSelect?.(option)
     close(true)
-  }
-
-  const moveActive = (direction: 1 | -1) => {
-    if (!open) {
-      setOpen(true)
-      setActiveIndex(direction === 1 ? 0 : Math.max(0, filtered.length - 1))
-      return
-    }
-    if (filtered.length === 0) {
-      return
-    }
-    setActiveIndex((current) => {
-      if (current === -1) {
-        return direction === 1 ? 0 : filtered.length - 1
-      }
-      return (current + direction + filtered.length) % filtered.length
-    })
   }
 
   const onInputChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -186,81 +195,57 @@ export const AutocompleteInput = forwardRef<
     setActiveIndex(-1)
   }
 
-  const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      moveActive(1)
-      return
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      moveActive(-1)
-      return
-    }
-    if (event.key === 'Enter' && open && activeIndex >= 0) {
-      const option = filtered[activeIndex]
-      if (option) {
-        event.preventDefault()
-        selectOption(option)
-      }
-      return
-    }
-    if (event.key === 'Escape' && open) {
-      event.preventDefault()
-      event.stopPropagation()
-      close(true)
-      return
-    }
-    if (event.key === 'Tab' && open) {
-      setOpen(false)
-    }
-  }
+  const { onInputKeyDown, onRetryKeyDown } = createAutocompleteKeyboardHandlers(
+    {
+      activeOption,
+      close,
+      filtered,
+      inputRef,
+      panelOpen,
+      panelRef,
+      selectOption,
+      setActiveIndex,
+      setOpen,
+      showListbox,
+    },
+  )
 
   return (
     <div className={cx(styles.root, className)} ref={rootRef}>
-      <input
-        {...(id ? { id } : {})}
-        ref={(node) => {
-          inputRef.current = node
-          if (typeof ref === 'function') {
-            ref(node)
-          } else if (ref) {
-            ref.current = node
-          }
-        }}
-        aria-activedescendant={
-          open && activeIndex >= 0
+      <AutocompleteInputField
+        activeDescendant={
+          panelOpen && showListbox && activeOption
             ? `${listId}-option-${activeIndex}`
             : undefined
         }
-        aria-autocomplete="list"
-        aria-controls={open ? listId : undefined}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        aria-label={label}
-        autoComplete="off"
-        className={styles.input}
+        ariaControls={panelOpen && showListbox ? listId : undefined}
+        ariaDescribedBy={ariaDescribedBy}
+        ariaInvalid={ariaInvalid}
+        ariaRequired={ariaRequired}
         disabled={disabled}
+        id={id}
+        inputRef={inputNodeRef}
+        label={label}
         name={name}
         onChange={onInputChange}
         onFocus={() => setOpen(true)}
         onKeyDown={onInputKeyDown}
         placeholder={placeholder}
-        role="combobox"
-        type="text"
         value={value}
       />
 
-      {open && portalTarget ? (
+      {panelOpen && portalTarget ? (
         <AutocompletePanel
-          activeIndex={activeIndex}
+          activeIndex={activeOption ? activeIndex : -1}
           emptyMessage={emptyMessage}
           errorMessage={errorMessage}
           filtered={filtered}
           isLoading={isLoading}
           label={label}
           listId={listId}
-          onRetry={onRetry}
+          loadingLabel={loadingLabel}
+          onRetry={onRetry ? handleRetry : undefined}
+          onRetryKeyDown={onRetryKeyDown}
           onSelect={selectOption}
           panelRef={panelRef}
           panelStyle={floating.styles}

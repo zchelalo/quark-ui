@@ -33,7 +33,7 @@ volver a empaquetarlo, y falla si el registro empaquetado no coincide con
 
 ## Estructura
 
-- `src/components/{atoms,molecules,organisms}`: implementación única.
+- `src/components/{atoms,molecules,organisms,templates}`: implementación única.
 - `src/catalog`: catálogo que importa esos componentes.
 - `src/app`: tokens, tipografía y temas.
 - `registry/items`: archivos, dependencias y relaciones de cada pieza.

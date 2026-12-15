@@ -4,18 +4,13 @@ import {
   useImperativeHandle,
 } from 'react'
 import styles from '@/components/molecules/select/select.module.css'
-import { ChevronIcon } from '@/components/molecules/select/select-icons'
 import { SelectPanel } from '@/components/molecules/select/select-panel'
+import { SelectTrigger } from '@/components/molecules/select/select-trigger'
+import { findEnabledOptionIndex } from '@/components/molecules/select/select-utils'
 import type { SelectProps } from '@/components/molecules/select/types'
 import { useSelect } from '@/components/molecules/select/use-select'
 import { cx } from '@/lib/cx'
-import type { ControlSize } from '@/types/control'
-
-const sizeClasses: Record<ControlSize, string> = {
-  sm: styles.sizeSm,
-  md: styles.sizeMd,
-  lg: styles.sizeLg,
-}
+import { findRetryButton } from '@/lib/focus-navigation'
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(
   function Select(props, ref) {
@@ -26,6 +21,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       retryLabel = 'Reintentar',
       searchLabel = 'Buscar opciones',
       searchPlaceholder = 'Buscar…',
+      listLabel = 'Opciones',
       disabled = false,
       controlSize = 'md',
       className,
@@ -62,6 +58,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       portalTarget,
       queryValue,
       remote,
+      retryRemote,
       searchMode,
       searchRef,
       selectedOption,
@@ -91,13 +88,13 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
         case 'Home':
           if (open) {
             event.preventDefault()
-            setActiveIndex(0)
+            setActiveIndex(findEnabledOptionIndex(filteredOptions, false))
           }
           return
         case 'End':
           if (open) {
             event.preventDefault()
-            setActiveIndex(filteredOptions.length - 1)
+            setActiveIndex(findEnabledOptionIndex(filteredOptions, true))
           }
           return
         case 'Enter':
@@ -115,8 +112,19 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           return
         case 'Tab':
           if (open) {
-            setOpen(false)
-            setLocalQuery('')
+            if (!event.shiftKey) {
+              const retry = findRetryButton(panelRef.current)
+              if (retry) {
+                event.preventDefault()
+                retry.focus()
+                return
+              }
+            }
+            const moved = focusOutside(event.shiftKey)
+            if (moved) {
+              event.preventDefault()
+            }
+            close(false)
           }
           return
         default:
@@ -155,14 +163,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           event.preventDefault()
           moveActive(-1)
           return
-        case 'Home':
-          event.preventDefault()
-          setActiveIndex(0)
-          return
-        case 'End':
-          event.preventDefault()
-          setActiveIndex(filteredOptions.length - 1)
-          return
         case 'Enter':
           event.preventDefault()
           if (activeOption) choose(activeOption)
@@ -172,11 +172,22 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           event.stopPropagation()
           close(true)
           return
-        case 'Tab':
-          event.preventDefault()
+        case 'Tab': {
+          if (!event.shiftKey) {
+            const retry = findRetryButton(panelRef.current)
+            if (retry) {
+              event.preventDefault()
+              retry.focus()
+              return
+            }
+          }
+          const moved = focusOutside(event.shiftKey)
+          if (moved) {
+            event.preventDefault()
+          }
           close(false)
-          focusOutside(event.shiftKey)
           return
+        }
         default:
       }
     }
@@ -190,50 +201,51 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       setOpen(true)
     }
 
+    const onRetryKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+      if (event.key !== 'Tab') {
+        return
+      }
+      if (event.shiftKey) {
+        event.preventDefault()
+        if (searchMode !== 'none' && searchRef.current) {
+          searchRef.current.focus()
+        } else {
+          triggerRef.current?.focus()
+        }
+        return
+      }
+      const moved = focusOutside(false)
+      if (moved) {
+        event.preventDefault()
+      }
+      close(false)
+    }
+
+    const showList =
+      open && !((isError || isLoading) && props.options.length === 0)
+
     return (
       <div className={cx(styles.root, className)}>
-        <button
-          {...(props['aria-label']
-            ? { 'aria-label': props['aria-label'] }
-            : {})}
-          {...(props['aria-labelledby']
-            ? { 'aria-labelledby': props['aria-labelledby'] }
-            : {})}
-          aria-activedescendant={activeOptionId}
-          aria-controls={listId}
-          aria-describedby={props['aria-describedby']}
-          aria-expanded={open}
-          aria-haspopup="listbox"
-          aria-invalid={props['aria-invalid']}
-          className={cx(
-            styles.trigger,
-            sizeClasses[controlSize],
-            open && styles.isOpen,
-            disabled && styles.isDisabled,
-            triggerClassName,
-          )}
+        <SelectTrigger
+          activeOptionId={activeOptionId}
+          ariaDescribedBy={props['aria-describedby']}
+          ariaInvalid={props['aria-invalid']}
+          ariaLabel={props['aria-label']}
+          ariaLabelledBy={props['aria-labelledby']}
+          ariaRequired={props['aria-required']}
+          controlSize={controlSize}
           disabled={disabled}
+          displayLabel={displayLabel}
           id={id}
+          isPlaceholder={selectedOption === undefined && !hasSelectedLabel}
+          listId={listId}
           onClick={() => (open ? close(true) : openPanel())}
           onKeyDown={onTriggerKeyDown}
-          ref={triggerRef}
-          role="combobox"
-          type="button"
-        >
-          <span
-            className={cx(
-              styles.value,
-              selectedOption === undefined &&
-                !hasSelectedLabel &&
-                styles.isPlaceholder,
-            )}
-          >
-            {displayLabel}
-          </span>
-          <span className={styles.chevron}>
-            <ChevronIcon />
-          </span>
-        </button>
+          open={open}
+          showList={showList}
+          triggerClassName={triggerClassName}
+          triggerRef={triggerRef}
+        />
 
         {name ? <input name={name} type="hidden" value={currentValue} /> : null}
 
@@ -251,10 +263,13 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             isLoadingMore={isLoadingMore}
             listClassName={listClassName}
             listId={listId}
+            listLabelledBy={props['aria-labelledby']}
+            listLabel={props['aria-label'] ?? listLabel}
             loadingLabel={loadingLabel}
             onActiveIndexChange={setActiveIndex}
             onListScroll={onListScroll}
-            onRetry={remote?.onRetry}
+            onRetry={remote?.onRetry ? retryRemote : undefined}
+            onRetryKeyDown={onRetryKeyDown}
             onSearchChange={onSearchChange}
             onSearchKeyDown={onSearchKeyDown}
             onSelect={choose}

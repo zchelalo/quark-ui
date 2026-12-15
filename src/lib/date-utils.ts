@@ -14,6 +14,17 @@ export function addMonths(date: Date, months: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + months, 1)
 }
 
+export function clampDate(date: Date, min?: Date, max?: Date): Date {
+  const value = startOfDay(date)
+  if (min && value.getTime() < startOfDay(min).getTime()) {
+    return startOfDay(min)
+  }
+  if (max && value.getTime() > startOfDay(max).getTime()) {
+    return startOfDay(max)
+  }
+  return value
+}
+
 export function sameDay(
   a: Date | null | undefined,
   b: Date | null | undefined,

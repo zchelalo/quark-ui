@@ -24,6 +24,7 @@ describe('Field', () => {
     const input = screen.getByRole('textbox', { name: /Nombre/ })
     expect(input).toHaveAttribute('id', 'display-name')
     expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-required', 'true')
     expect(input).toHaveAttribute(
       'aria-describedby',
       'display-name-description display-name-error',
@@ -32,10 +33,9 @@ describe('Field', () => {
       'id',
       'display-name-description',
     )
-    expect(screen.getByText('Este campo es obligatorio')).toHaveAttribute(
-      'id',
-      'display-name-error',
-    )
+    const error = screen.getByText('Este campo es obligatorio')
+    expect(error).toHaveAttribute('id', 'display-name-error')
+    expect(error).toHaveAttribute('role', 'alert')
   })
 
   it('preserves consumer-described relations and the control id', () => {

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import styles from '@/catalog/catalog.module.css'
 import { FlexBox } from '@/components/atoms/flex-box'
 import { Field } from '@/components/molecules/field'
 import { Select } from '@/components/molecules/select'
 import type { SelectOption } from '@/components/molecules/select/types'
+import { normalizeSearchText } from '@/lib/search-utils'
 
 const statusOptions: SelectOption[] = [
   { value: 'active', label: 'Activo' },
@@ -44,10 +45,6 @@ const people = [
   'Frances Allen',
 ]
 
-function normalizeSearch(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
-
 function RemotePeopleSelect() {
   const [query, setQuery] = useState('')
   const [value, setValue] = useState('')
@@ -57,15 +54,21 @@ function RemotePeopleSelect() {
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [isError, setIsError] = useState(false)
+  const loadMoreTimer = useRef<number | undefined>(undefined)
 
-  const normalizedQuery = normalizeSearch(query)
+  const normalizedQuery = normalizeSearchText(query)
   const matchingPeople = people.filter((name) =>
-    normalizeSearch(name).includes(normalizedQuery),
+    normalizeSearchText(name).includes(normalizedQuery),
   )
 
   useEffect(() => {
     let cancelled = false
+    if (loadMoreTimer.current !== undefined) {
+      window.clearTimeout(loadMoreTimer.current)
+      loadMoreTimer.current = undefined
+    }
     setIsLoading(true)
+    setIsLoadingMore(false)
     setIsError(false)
     setOptions([])
     setPage(0)
@@ -78,7 +81,7 @@ function RemotePeopleSelect() {
         return
       }
       const matches = people.filter((name) =>
-        normalizeSearch(name).includes(normalizedQuery),
+        normalizeSearchText(name).includes(normalizedQuery),
       )
       setOptions(
         matches.slice(0, 5).map((name) => ({
@@ -93,6 +96,10 @@ function RemotePeopleSelect() {
     return () => {
       cancelled = true
       clearTimeout(timer)
+      if (loadMoreTimer.current !== undefined) {
+        window.clearTimeout(loadMoreTimer.current)
+        loadMoreTimer.current = undefined
+      }
     }
   }, [normalizedQuery])
 
@@ -100,7 +107,11 @@ function RemotePeopleSelect() {
     if (isLoading || isLoadingMore || isError) return
     setIsLoadingMore(true)
     const nextPage = page + 1
-    window.setTimeout(() => {
+    if (loadMoreTimer.current !== undefined) {
+      window.clearTimeout(loadMoreTimer.current)
+    }
+    loadMoreTimer.current = window.setTimeout(() => {
+      loadMoreTimer.current = undefined
       setOptions((current) => [
         ...current,
         ...matchingPeople.slice(nextPage * 5, nextPage * 5 + 5).map((name) => ({

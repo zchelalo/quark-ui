@@ -1,11 +1,5 @@
 import type { MultiSelectOption } from '@/components/molecules/multi-select/index'
-
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-}
+import { normalizeSearchText } from '@/lib/search-utils'
 
 export function textOf(option: MultiSelectOption): string {
   return (
@@ -20,17 +14,46 @@ export function filterMultiSelectOptions(
   searchMode: 'none' | 'local',
   searchBy: 'label' | 'value' | 'both',
 ): MultiSelectOption[] {
-  const normalizedQuery = normalize(query.trim())
+  const normalizedQuery = normalizeSearchText(query.trim())
   if (searchMode === 'none' || normalizedQuery === '') {
     return options
   }
   return options.filter((option) => {
-    const byLabel = normalize(textOf(option)).includes(normalizedQuery)
-    const byValue = normalize(option.value).includes(normalizedQuery)
+    const byLabel = normalizeSearchText(textOf(option)).includes(
+      normalizedQuery,
+    )
+    const byValue = normalizeSearchText(option.value).includes(normalizedQuery)
     return searchBy === 'label'
       ? byLabel
       : searchBy === 'value'
         ? byValue
         : byLabel || byValue
   })
+}
+
+export function getMultiSelectView(
+  options: MultiSelectOption[],
+  values: string[],
+  query: string,
+  searchMode: 'none' | 'local',
+  searchBy: 'label' | 'value' | 'both',
+) {
+  const selected = new Set(values)
+  return {
+    filtered: filterMultiSelectOptions(options, query, searchMode, searchBy),
+    selected,
+    selectedOptions: options.filter((option) => selected.has(option.value)),
+  }
+}
+
+export function getRequiredDescription(
+  ariaDescribedBy: string | undefined,
+  requiredHintId: string,
+  isRequired: boolean,
+): string | undefined {
+  return (
+    [ariaDescribedBy, isRequired ? requiredHintId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined
+  )
 }

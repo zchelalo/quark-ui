@@ -18,7 +18,7 @@ const exampleCategories = [
   { href: '#navegacion', label: 'Navegación' },
   { href: '#composicion', label: 'Composición' },
   { href: '#datos', label: 'Datos' },
-  { href: '#layouts', label: 'Layouts' },
+  { href: '#layouts', label: 'Estructura' },
 ]
 
 export function CatalogExamples() {
@@ -31,9 +31,9 @@ export function CatalogExamples() {
       >
         <div className={styles.sectionHeading}>
           <p className={styles.eyebrow}>Ejemplos interactivos</p>
-          <h2 className={styles.sectionTitle} id="ejemplos-title">
+          <h1 className={styles.sectionTitle} id="ejemplos-title">
             Prueba cada componente
-          </h2>
+          </h1>
           <p className={styles.sectionLede}>
             Demos reales de interacción, formularios y datos. Usa el índice para
             ir directo a una categoría o explora en orden.

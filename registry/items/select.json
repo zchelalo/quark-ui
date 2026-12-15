@@ -10,7 +10,11 @@
     "src/components/molecules/select/select-icons.tsx",
     "src/components/molecules/select/select-panel.tsx",
     "src/components/molecules/select/select-utils.ts",
-    "src/components/molecules/select/use-select.ts"
+    "src/components/molecules/select/use-select.ts",
+    "src/lib/focus-navigation.ts",
+    "src/lib/search-utils.ts",
+    "src/components/molecules/select/select-trigger.tsx",
+    "src/lib/use-portal-target.ts"
   ],
   "requires": ["floating-panel", "overlay-layer"],
   "dependencies": {}

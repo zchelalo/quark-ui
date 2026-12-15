@@ -26,6 +26,7 @@ interface SelectBaseProps {
   'aria-labelledby'?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean | 'true' | 'false'
+  'aria-required'?: boolean | 'true' | 'false'
   className?: string
   triggerClassName?: string
   listClassName?: string
@@ -44,6 +45,7 @@ interface SelectBaseProps {
   retryLabel?: string
   searchPlaceholder?: string
   searchLabel?: string
+  listLabel?: string
   portalContainer?: HTMLElement | null
 }
 

@@ -9,7 +9,7 @@ import {
 import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/toast/toast.module.css'
 import { cx } from '@/lib/cx'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'danger'
 export type ToastPlacement =
@@ -78,28 +78,40 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
     closeLabel = 'Cerrar notificación',
     description,
     duration = 5000,
+    onBlurCapture,
+    onFocusCapture,
     onOpenChange,
+    onPointerEnter,
+    onPointerLeave,
     open,
     placement = 'bottom-end',
     portalContainer,
+    role = 'status',
     title,
     variant = 'info',
     ...props
   },
   ref,
 ) {
-  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const paused = hovered || focused
   const remaining = useRef(duration)
-  const overlayTarget = useOverlayLayer(portalContainer)
-  const portalTarget =
-    overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+  const durationRef = useRef(duration)
+  const portalTarget = usePortalTarget(portalContainer)
 
   useEffect(() => {
+    durationRef.current = duration
     remaining.current = duration
+  }, [duration])
+
+  useEffect(() => {
     if (open) {
-      setPaused(false)
+      remaining.current = durationRef.current
+      setHovered(false)
+      setFocused(false)
     }
-  }, [duration, open])
+  }, [open])
 
   useEffect(() => {
     if (!open || duration <= 0 || paused) {
@@ -133,14 +145,24 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
       data-placement={placement}
       data-variant={variant}
       onBlurCapture={(event) => {
+        onBlurCapture?.(event)
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setPaused(false)
+          setFocused(false)
         }
       }}
-      onFocusCapture={() => setPaused(true)}
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      role="status"
+      onFocusCapture={(event) => {
+        onFocusCapture?.(event)
+        setFocused(true)
+      }}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event)
+        setHovered(true)
+      }}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event)
+        setHovered(false)
+      }}
+      role={role}
     >
       <span aria-hidden="true" className={styles.iconHost}>
         <VariantIcon variant={variant} />

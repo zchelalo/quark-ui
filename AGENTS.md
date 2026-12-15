@@ -5,7 +5,7 @@ distribución del registro.
 
 ## Arquitectura y tamaño de archivos
 
-- Los componentes viven en `src/components/{atoms,molecules,organisms}`.
+- Los componentes viven en `src/components/{atoms,molecules,organisms,templates}`.
   Mantén cada componente en su carpeta con su CSS Module y su prueba.
 - Extrae helpers, tipos, subcomponentes y hooks a archivos hermanos cuando un
   módulo crezca. Objetivo ~200 líneas y máximo normal 300 líneas para archivos

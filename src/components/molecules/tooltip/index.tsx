@@ -11,8 +11,9 @@ import {
 import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/tooltip/tooltip.module.css'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 export interface TooltipProps {
   content: ReactNode
@@ -41,9 +42,7 @@ export function Tooltip({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   )
-  const overlayTarget = useOverlayLayer(portalContainer)
-  const portalTarget =
-    overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+  const portalTarget = usePortalTarget(portalContainer)
 
   const floating = useFloatingPanel({
     open,
@@ -99,17 +98,10 @@ export function Tooltip({
     return () => clearTimers()
   }, [])
 
-  const childProps = children.props as Record<string, unknown>
-  const childRef = (children as unknown as { ref?: Ref<HTMLElement> }).ref
-
-  const setTriggerRef = (node: HTMLElement | null) => {
-    triggerRef.current = node
-    if (typeof childRef === 'function') {
-      childRef(node)
-    } else if (childRef) {
-      ;(childRef as { current: HTMLElement | null }).current = node
-    }
+  const childProps = children.props as Record<string, unknown> & {
+    ref?: Ref<HTMLElement>
   }
+  const triggerNodeRef = useComposedRef(triggerRef, childProps.ref)
 
   const mergeHandler = (name: string, handler: (event: unknown) => void) => {
     const original = childProps[name]
@@ -142,7 +134,7 @@ export function Tooltip({
             onBlur: mergeHandler('onBlur', () => hide(true)),
           }),
       'aria-describedby': describedBy,
-      ref: setTriggerRef,
+      ref: triggerNodeRef,
     },
   )
 

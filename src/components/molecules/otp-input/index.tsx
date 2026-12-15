@@ -11,6 +11,11 @@ import {
   useState,
 } from 'react'
 import styles from '@/components/molecules/otp-input/otp-input.module.css'
+import {
+  defaultCellLabel,
+  sanitizeOtpValue,
+  toDraft,
+} from '@/components/molecules/otp-input/otp-input-utils'
 import { cx } from '@/lib/cx'
 import type { ControlSize } from '@/types/control'
 
@@ -18,6 +23,7 @@ export type OtpInputMode = 'numeric' | 'text'
 
 export interface OtpInputProps {
   autoFocus?: boolean
+  cellLabel?: (position: number, total: number, mode: OtpInputMode) => string
   className?: string
   controlSize?: ControlSize
   defaultValue?: string
@@ -39,20 +45,11 @@ const sizeClasses: Record<ControlSize, string> = {
   lg: styles.sizeLg,
 }
 
-function sanitizeValue(
-  raw: string,
-  length: number,
-  mode: OtpInputMode,
-): string {
-  const cleaned =
-    mode === 'numeric' ? raw.replace(/\D/g, '') : raw.replace(/\s/g, '')
-  return cleaned.slice(0, length)
-}
-
 export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
   function OtpInput(
     {
       autoFocus = false,
+      cellLabel = defaultCellLabel,
       className,
       controlSize = 'md',
       defaultValue = '',
@@ -72,16 +69,26 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
     const safeLength = Math.max(1, Math.floor(length))
     const controlled = controlledValue !== undefined
     const [internalValue, setInternalValue] = useState(() =>
-      sanitizeValue(defaultValue, safeLength, mode),
+      sanitizeOtpValue(defaultValue, safeLength, mode),
     )
     const currentValue = controlled
-      ? sanitizeValue(String(controlledValue ?? ''), safeLength, mode)
-      : sanitizeValue(internalValue, safeLength, mode)
-    const chars = Array.from(
-      { length: safeLength },
-      (_, index) => currentValue[index] ?? '',
+      ? sanitizeOtpValue(String(controlledValue ?? ''), safeLength, mode)
+      : sanitizeOtpValue(internalValue, safeLength, mode)
+    const [draft, setDraft] = useState<string[]>(() =>
+      toDraft(currentValue, safeLength),
     )
+    const lastValueRef = useRef(currentValue)
     const inputsRef = useRef<Array<HTMLInputElement | null>>([])
+
+    useEffect(() => {
+      if (
+        currentValue !== lastValueRef.current ||
+        draft.length !== safeLength
+      ) {
+        lastValueRef.current = currentValue
+        setDraft(toDraft(currentValue, safeLength))
+      }
+    })
     const labelId = useId()
     const descriptionId = useId()
     const errorId = useId()
@@ -106,20 +113,21 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
       }
     }, [autoFocus, focusCell])
 
-    const commit = (nextChars: string[]) => {
-      const nextValue = sanitizeValue(nextChars.join(''), safeLength, mode)
+    const commit = (nextDraft: string[]) => {
+      if (nextDraft.every((char, index) => char === draft[index])) {
+        return
+      }
+      const nextValue = sanitizeOtpValue(nextDraft.join(''), safeLength, mode)
+      setDraft(nextDraft)
       if (nextValue === currentValue) {
         return
       }
+      lastValueRef.current = nextValue
       if (!controlled) {
         setInternalValue(nextValue)
       }
       onChange?.(nextValue)
-      if (
-        nextValue.length === safeLength &&
-        nextChars.length === safeLength &&
-        nextChars.every(Boolean)
-      ) {
+      if (nextDraft.length === safeLength && nextDraft.every(Boolean)) {
         onComplete?.(nextValue)
       }
     }
@@ -128,20 +136,20 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
       index: number,
       event: ChangeEvent<HTMLInputElement>,
     ) => {
-      const sanitized = sanitizeValue(
+      const sanitized = sanitizeOtpValue(
         event.currentTarget.value,
         safeLength,
         mode,
       )
       if (sanitized.length === 0) {
-        const next = [...chars]
+        const next = [...draft]
         next[index] = ''
         commit(next)
         return
       }
       if (sanitized.length > 1) {
         const start = sanitized.length >= safeLength ? 0 : index
-        const next = [...chars]
+        const next = [...draft]
         for (
           let offset = 0;
           offset < sanitized.length && start + offset < safeLength;
@@ -153,7 +161,7 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
         focusCell(Math.min(start + sanitized.length, safeLength - 1))
         return
       }
-      const next = [...chars]
+      const next = [...draft]
       next[index] = sanitized[0] ?? ''
       commit(next)
       if (index < safeLength - 1) {
@@ -170,8 +178,8 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
       }
       if (event.key === 'Backspace') {
         event.preventDefault()
-        const next = [...chars]
-        if (chars[index]) {
+        const next = [...draft]
+        if (draft[index]) {
           next[index] = ''
           commit(next)
         } else if (index > 0) {
@@ -183,7 +191,7 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
       }
       if (event.key === 'Delete') {
         event.preventDefault()
-        const next = [...chars]
+        const next = [...draft]
         next[index] = ''
         commit(next)
         return
@@ -207,7 +215,7 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
       index: number,
       event: ClipboardEvent<HTMLInputElement>,
     ) => {
-      const pasted = sanitizeValue(
+      const pasted = sanitizeOtpValue(
         event.clipboardData.getData('text'),
         safeLength,
         mode,
@@ -217,7 +225,7 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
       }
       event.preventDefault()
       const start = pasted.length >= safeLength ? 0 : index
-      const next = [...chars]
+      const next = [...draft]
       for (
         let offset = 0;
         offset < pasted.length && start + offset < safeLength;
@@ -229,7 +237,6 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
       focusCell(Math.min(start + pasted.length, safeLength - 1))
     }
 
-    const cellName = mode === 'numeric' ? 'Dígito' : 'Carácter'
     const cellKeys = Array.from(
       { length: safeLength },
       (_, index) => `${labelId}-cell-${index}`,
@@ -252,17 +259,16 @@ export const OtpInput = forwardRef<HTMLFieldSetElement, OtpInputProps>(
           </p>
         ) : null}
         <div className={styles.inputs}>
-          {chars.map((char, index) => (
+          {draft.map((char, index) => (
             <input
               aria-describedby={describedBy}
               aria-invalid={error ? true : undefined}
-              aria-label={`${cellName} ${index + 1} de ${safeLength}`}
+              aria-label={cellLabel(index + 1, safeLength, mode)}
               autoComplete={index === 0 ? 'one-time-code' : 'off'}
               className={styles.cell}
               disabled={disabled}
               inputMode={mode === 'numeric' ? 'numeric' : 'text'}
               key={cellKeys[index]}
-              maxLength={1}
               onChange={(event) => handleChange(index, event)}
               onFocus={(event) => event.currentTarget.select()}
               onKeyDown={(event) => handleKeyDown(index, event)}

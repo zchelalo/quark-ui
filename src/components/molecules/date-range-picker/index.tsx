@@ -6,21 +6,33 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
-import { DateRangePickerCalendar } from '@/components/molecules/date-range-picker/calendar'
+import { DateRangePickerPanel } from '@/components/molecules/date-range-picker/date-range-panel'
 import styles from '@/components/molecules/date-range-picker/date-range-picker.module.css'
-import {
-  clampDate,
-  formatRange,
-} from '@/components/molecules/date-range-picker/date-range-utils'
+import { DateRangeTrigger } from '@/components/molecules/date-range-picker/date-range-trigger'
+import { formatRange } from '@/components/molecules/date-range-picker/date-range-utils'
 import type { DateRange } from '@/components/molecules/date-range-picker/types'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
-import { dateKey, formatDate, startOfDay, startOfMonth } from '@/lib/date-utils'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import {
+  clampDate,
+  formatDate,
+  startOfDay,
+  startOfMonth,
+} from '@/lib/date-utils'
+import { usePortalTarget } from '@/lib/use-portal-target'
+
+export interface DateRangeHintState {
+  end: string | null
+  start: string | null
+}
 
 export interface DateRangePickerProps {
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean | 'true' | 'false'
+  'aria-required'?: boolean | 'true' | 'false'
   className?: string
+  clearLabel?: string
   defaultValue?: DateRange
   disabled?: boolean
   dropdowns?: 'both' | 'month' | 'year' | 'none'
@@ -29,11 +41,26 @@ export interface DateRangePickerProps {
   locale?: string
   max?: Date
   min?: Date
+  monthLabel?: string
   name?: string
+  nextMonthLabel?: string
   onChange?: (range: DateRange) => void
   placeholder?: string
   portalContainer?: HTMLElement | null
+  previousMonthLabel?: string
+  rangeHint?: (state: DateRangeHintState) => string
   value?: DateRange
+  yearLabel?: string
+}
+
+function defaultRangeHint(state: DateRangeHintState): string {
+  if (state.start === null) {
+    return 'Elige la fecha de inicio.'
+  }
+  if (state.end === null) {
+    return 'Elige la fecha de fin.'
+  }
+  return `${state.start} – ${state.end}`
 }
 
 export const DateRangePicker = forwardRef<
@@ -41,7 +68,11 @@ export const DateRangePicker = forwardRef<
   DateRangePickerProps
 >(function DateRangePicker(
   {
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
     className,
+    clearLabel = 'Limpiar',
     defaultValue = { start: null, end: null },
     disabled = false,
     dropdowns = 'both',
@@ -50,11 +81,16 @@ export const DateRangePicker = forwardRef<
     locale = 'es-ES',
     max,
     min,
+    monthLabel = 'Mes',
     name,
+    nextMonthLabel = 'Mes siguiente',
     onChange,
     placeholder = 'Selecciona un rango',
     portalContainer,
+    previousMonthLabel = 'Mes anterior',
+    rangeHint = defaultRangeHint,
     value: controlledValue,
+    yearLabel = 'Año',
   },
   ref,
 ) {
@@ -74,13 +110,23 @@ export const DateRangePicker = forwardRef<
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const triggerNodeRef = useComposedRef(triggerRef, ref)
+  const setPanelRef = useCallback((node: HTMLDivElement | null) => {
+    panelRef.current = node
+    setPanelNode(node)
+  }, [])
   const panelId = useId()
-  const overlayTarget = useOverlayLayer(portalContainer)
-  const portalTarget =
-    overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+  const requiredHintId = useId()
+  const isRequired = ariaRequired === true || ariaRequired === 'true'
+  const describedBy =
+    [ariaDescribedBy, isRequired ? requiredHintId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined
+  const portalTarget = usePortalTarget(portalContainer)
+  const panelOpen = open && !disabled
 
   const floating = useFloatingPanel({
-    open,
+    open: panelOpen,
     triggerRef,
     panelRef,
     position: 'below',
@@ -89,13 +135,19 @@ export const DateRangePicker = forwardRef<
 
   const close = useCallback((restoreFocus: boolean) => {
     setOpen(false)
-    if (restoreFocus) {
+    if (restoreFocus && !triggerRef.current?.disabled) {
       triggerRef.current?.focus()
     }
   }, [])
 
   useEffect(() => {
-    if (!open) {
+    if (disabled && open) {
+      setOpen(false)
+    }
+  }, [disabled, open])
+
+  useEffect(() => {
+    if (!panelOpen) {
       return
     }
 
@@ -131,7 +183,7 @@ export const DateRangePicker = forwardRef<
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [close, open])
+  }, [close, panelOpen])
 
   const openCalendar = () => {
     const anchor = selected.start ?? selected.end ?? new Date()
@@ -142,6 +194,9 @@ export const DateRangePicker = forwardRef<
   }
 
   const updateRange = (next: DateRange) => {
+    if (disabled) {
+      return
+    }
     if (!controlled) {
       setInternalRange(next)
     }
@@ -149,6 +204,9 @@ export const DateRangePicker = forwardRef<
   }
 
   const selectDate = (date: Date) => {
+    if (disabled) {
+      return
+    }
     const day = startOfDay(date)
     let next: DateRange
     if (selected.start === null || selected.end !== null) {
@@ -165,130 +223,76 @@ export const DateRangePicker = forwardRef<
   }
 
   const clearRange = () => {
+    if (disabled) {
+      return
+    }
     updateRange({ start: null, end: null })
   }
 
   const display = formatRange(selected, locale, placeholder)
-  const hint =
-    selected.start === null
-      ? 'Elige la fecha de inicio.'
-      : selected.end === null
-        ? 'Elige la fecha de fin.'
-        : `${formatDate(selected.start, locale)} – ${formatDate(selected.end, locale)}`
+  const hint = rangeHint({
+    start: selected.start ? formatDate(selected.start, locale) : null,
+    end: selected.end ? formatDate(selected.end, locale) : null,
+  })
 
   return (
     <>
       <div className={cx(styles.root, className)} ref={rootRef}>
-        <button
-          {...(id ? { id } : {})}
-          ref={(node) => {
-            triggerRef.current = node
-            if (typeof ref === 'function') {
-              ref(node)
-            } else if (ref) {
-              ref.current = node
-            }
-          }}
-          aria-controls={open ? panelId : undefined}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label={`${label}: ${display}`}
-          className={styles.trigger}
+        <DateRangeTrigger
+          ariaDescribedBy={describedBy}
+          ariaInvalid={ariaInvalid}
           disabled={disabled}
-          onClick={() => (open ? close(false) : openCalendar())}
+          display={display}
+          id={id}
+          isRequired={isRequired}
+          label={label}
+          name={name}
+          onClick={() => (panelOpen ? close(false) : openCalendar())}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && open) {
+            if (event.key === 'Escape' && panelOpen) {
               event.preventDefault()
               close(true)
-            } else if (event.key === 'ArrowDown' && !open) {
+            } else if (event.key === 'ArrowDown' && !panelOpen) {
               event.preventDefault()
               openCalendar()
             }
           }}
-          type="button"
-        >
-          <span
-            className={
-              selected.start || selected.end ? styles.value : styles.placeholder
-            }
-          >
-            {display}
-          </span>
-          <span aria-hidden="true" className={styles.chevron}>
-            <svg
-              fill="none"
-              focusable="false"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <title>Mostrar calendario</title>
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </span>
-        </button>
-        {name ? (
-          <>
-            <input
-              name={`${name}-start`}
-              type="hidden"
-              value={selected.start ? dateKey(selected.start) : ''}
-            />
-            <input
-              name={`${name}-end`}
-              type="hidden"
-              value={selected.end ? dateKey(selected.end) : ''}
-            />
-          </>
-        ) : null}
+          panelId={panelId}
+          panelOpen={panelOpen}
+          requiredHintId={requiredHintId}
+          selected={selected}
+          triggerRef={triggerNodeRef}
+        />
       </div>
 
-      {open && portalTarget
-        ? createPortal(
-            <div
-              aria-label={label}
-              className={styles.panel}
-              data-overlay-open="true"
-              id={panelId}
-              ref={(node) => {
-                panelRef.current = node
-                setPanelNode(node)
-              }}
-              role="dialog"
-              style={floating.styles}
-            >
-              <DateRangePickerCalendar
-                dropdowns={dropdowns}
-                focusReady={floating.ready}
-                focusedDate={focusedDate}
-                locale={locale}
-                max={max}
-                min={min}
-                onChangeView={setViewDate}
-                onFocusedDateChange={setFocusedDate}
-                onSelect={selectDate}
-                panelContainer={panelNode}
-                selected={selected}
-                viewDate={viewDate}
-              />
-              <div className={styles.footer}>
-                <span className={styles.hint}>{hint}</span>
-                {selected.start !== null || selected.end !== null ? (
-                  <button
-                    className={styles.clearButton}
-                    onClick={clearRange}
-                    type="button"
-                  >
-                    Limpiar
-                  </button>
-                ) : null}
-              </div>
-            </div>,
-            portalTarget,
-          )
-        : null}
+      {panelOpen && portalTarget ? (
+        <DateRangePickerPanel
+          clearLabel={clearLabel}
+          dropdowns={dropdowns}
+          focusReady={floating.ready}
+          focusedDate={focusedDate}
+          hint={hint}
+          label={label}
+          locale={locale}
+          max={max}
+          min={min}
+          monthLabel={monthLabel}
+          nextMonthLabel={nextMonthLabel}
+          onChangeView={setViewDate}
+          onClear={clearRange}
+          onFocusedDateChange={setFocusedDate}
+          onSelect={selectDate}
+          panelContainer={panelNode}
+          panelId={panelId}
+          panelRef={setPanelRef}
+          panelStyle={floating.styles}
+          portalTarget={portalTarget}
+          previousMonthLabel={previousMonthLabel}
+          selected={selected}
+          viewDate={viewDate}
+          yearLabel={yearLabel}
+        />
+      ) : null}
     </>
   )
 })

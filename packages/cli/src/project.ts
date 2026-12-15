@@ -8,6 +8,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import {
+  assertNoSymlinkEscape,
   assertSafeRelativePath,
   readTextFile,
   resolveWithin,
@@ -59,7 +60,11 @@ export function readConfig(appDir: string): UiLocalConfig {
   }
 
   assertSafeRelativePath(config.tokensFile)
-  resolveWithin(appDir, config.tokensFile)
+  const tokensTarget = resolveWithin(appDir, config.tokensFile)
+  assertNoSymlinkEscape(appDir, tokensTarget)
+  assertSafeRelativePath(config.srcDir)
+  const srcTarget = resolveWithin(appDir, config.srcDir)
+  assertNoSymlinkEscape(appDir, srcTarget)
 
   return {
     schemaVersion: SCHEMA_VERSION,

@@ -3,7 +3,8 @@
   "layer": "molecules",
   "files": [
     "src/components/molecules/field/index.tsx",
-    "src/components/molecules/field/field.module.css"
+    "src/components/molecules/field/field.module.css",
+    "src/lib/cx.ts"
   ],
   "requires": ["label", "text"],
   "dependencies": {}

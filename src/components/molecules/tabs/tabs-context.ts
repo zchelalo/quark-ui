@@ -11,6 +11,8 @@ export interface TabsContextValue {
   selectedValue: string | undefined
   select: (value: string) => void
   setFocusedValue: (value: string) => void
+  setTabbableValue: (value: string | undefined) => void
+  tabbableValue: string | undefined
 }
 
 export const TabsContext = createContext<TabsContextValue | null>(null)

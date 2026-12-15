@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { runCli } from './commands.js'
-import { snapshotManifests } from './dependencies.js'
+import { restoreManifests, snapshotManifests } from './dependencies.js'
 import { sha256 } from './fs-utils.js'
 import { detectPackageManager } from './init.js'
 import type { Registry } from './types.js'
@@ -243,6 +243,29 @@ describe('distribution commands', () => {
     expect(paths).toContain(join(root, 'pnpm-lock.yaml'))
     expect(paths).toContain(join(root, 'package.json'))
     expect(paths).toContain(join(appDir, 'package.json'))
+    const missingLock = snapshots.find(
+      (entry) => entry.path === join(appDir, 'package-lock.json'),
+    )
+    expect(missingLock?.content).toBeNull()
+
+    const createdLock = join(appDir, 'package-lock.json')
+    writeFileSync(createdLock, '{"lockfileVersion":3}\n')
+    restoreManifests(snapshots)
+    expect(existsSync(createdLock)).toBe(false)
+  })
+
+  it('restores binary lockfiles without decoding them', () => {
+    const appDir = mkdtempSync(join(tmpdir(), 'quark-ui-binary-'))
+    created.push(appDir)
+    const binary = Buffer.from([0xff, 0xfe, 0x00, 0x80])
+    const lockPath = join(appDir, 'bun.lockb')
+    writeFileSync(lockPath, binary)
+    const snapshots = snapshotManifests(appDir)
+
+    writeFileSync(lockPath, Buffer.from('changed'))
+    restoreManifests(snapshots)
+
+    expect(readFileSync(lockPath)).toEqual(binary)
   })
 
   it('detects the workspace manager from a nested app', () => {

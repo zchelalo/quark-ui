@@ -25,8 +25,6 @@ import {
   viteAliasSnippet,
 } from './vite-config.js'
 
-export { collectDeclarations } from './tokens.js'
-
 export type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun'
 
 export interface InitOptions {

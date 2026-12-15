@@ -1,16 +1,5 @@
 import type { DateRange } from '@/components/molecules/date-range-picker/types'
-import { formatDate, startOfDay } from '@/lib/date-utils'
-
-export function clampDate(date: Date, min?: Date, max?: Date): Date {
-  const value = startOfDay(date)
-  if (min && value.getTime() < startOfDay(min).getTime()) {
-    return startOfDay(min)
-  }
-  if (max && value.getTime() > startOfDay(max).getTime()) {
-    return startOfDay(max)
-  }
-  return value
-}
+import { formatDate } from '@/lib/date-utils'
 
 export function formatRange(
   range: DateRange,

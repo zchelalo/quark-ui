@@ -88,5 +88,16 @@ export interface DataTableProps<TData> {
   rowsLabel?: (count: number) => string
   previousLabel?: string
   nextLabel?: string
+  pageLabel?: (page: number, total: number) => string
+  scrollAreaLabel?: (tableLabel: string) => string
+  selectionCountLabel?: (count: number) => string
+  clearSelectionLabel?: string
+  selectAllLabel?: string
+  deselectAllLabel?: string
+  selectRowLabel?: (rowLabel: string) => string
+  columnsLabel?: string
+  resetColumnsLabel?: string
+  columnsButtonLabel?: string
+  virtualizationToggleLabel?: (allRowsVisible: boolean) => string
   className?: string
 }

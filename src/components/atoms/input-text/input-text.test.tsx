@@ -54,9 +54,22 @@ describe('InputText', () => {
     expect(input).toHaveAttribute('type', 'text')
     expect(input).toHaveValue('secreto-largo')
     expect(input).toHaveFocus()
-    expect(
-      screen.getByRole('button', { name: 'Ocultar clave' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    const hideButton = screen.getByRole('button', { name: 'Ocultar clave' })
+    expect(hideButton).toBeInTheDocument()
+    expect(hideButton).not.toHaveAttribute('aria-pressed')
+  })
+
+  it('does not derive an id from the field name', () => {
+    render(
+      <>
+        <InputText name="shared" />
+        <InputText name="shared" />
+      </>,
+    )
+
+    for (const input of screen.getAllByRole('textbox')) {
+      expect(input).not.toHaveAttribute('id')
+    }
   })
 
   it('reserves space for both an end icon and the password action', () => {

@@ -24,6 +24,7 @@ import {
   resolvePageCount,
 } from '@/components/organisms/data-table/data-table-pagination'
 import {
+  createRowSelectionHandlers,
   createSelectionColumn,
   SELECTION_COLUMN_ID,
 } from '@/components/organisms/data-table/data-table-selection'
@@ -59,6 +60,9 @@ export function useDataTableController<TData>({
   virtualization,
   pageSizeOptions = [10, 25, 50],
   rowsLabel,
+  selectAllLabel,
+  deselectAllLabel,
+  selectRowLabel,
 }: DataTableProps<TData>) {
   const [internalPagination, setInternalPagination] = useState({
     pageIndex: 0,
@@ -93,23 +97,22 @@ export function useDataTableController<TData>({
   const selectionLocked =
     loading || (mode === 'cursor' && (cursor?.isPending ?? false))
 
-  const updateRowSelection = (next: RowSelectionState) => {
-    if (!rowSelection) {
-      return
-    }
-    if (rowSelection.value === undefined) {
-      setInternalRowSelection(next)
-    }
-    rowSelection.onChange?.(next)
-  }
+  const { clearSelection, updateRowSelection } = createRowSelectionHandlers(
+    rowSelection,
+    setInternalRowSelection,
+    selectionLocked,
+  )
 
   const tableColumns: ColumnDef<TData, unknown>[] = rowSelection
     ? [
         createSelectionColumn<TData>({
           canSelect: (row) => rowSelection.canSelect?.(row) ?? true,
+          deselectAllLabel,
           disabled: selectionLocked,
           getRowLabel: rowSelection.getRowLabel,
           onSelectionChange: updateRowSelection,
+          selectAllLabel,
+          selectRowLabel,
         }),
         ...columns,
       ]
@@ -248,11 +251,10 @@ export function useDataTableController<TData>({
     table,
     cursor,
     pagination,
+    { navigation: selectionLocked, pageSize: loading },
   )
 
   const selectedCount = Object.values(selectionState).filter(Boolean).length
-  const clearSelection = () => updateRowSelection({})
-
   const rowCountLabels = getRowCountLabels(rowsLabel, mode)
   const toolbarColumns = buildToolbarColumns(
     visibilityColumns,
@@ -283,6 +285,7 @@ export function useDataTableController<TData>({
     scrollRef,
     searchConfig,
     selectedCount,
+    selectionLocked,
     setShowAllVirtualizedRows,
     showAllVirtualizedRows,
     table,

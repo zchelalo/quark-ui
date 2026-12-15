@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OtpInput } from '@/components/molecules/otp-input'
 
 afterEach(cleanup)
+
+function ControlledExample() {
+  const [value, setValue] = useState('1234')
+  return (
+    <OtpInput label="Código" length={4} onChange={setValue} value={value} />
+  )
+}
 
 function Example({
   autoFocus = false,
@@ -125,6 +133,67 @@ describe('OtpInput', () => {
     rerender(<Example mode="text" value="AB" />)
     expect(inputs[0]).toHaveValue('A')
     expect(inputs[1]).toHaveValue('B')
+  })
+
+  it('keeps positional gaps when clearing a middle cell and accepts autofill', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const onComplete = vi.fn()
+    render(
+      <Example
+        defaultValue="1234"
+        length={4}
+        onChange={onChange}
+        onComplete={onComplete}
+      />,
+    )
+
+    const inputs = screen.getAllByRole('textbox')
+    await user.click(inputs[1] as HTMLInputElement)
+    await user.keyboard('{Backspace}')
+    expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual([
+      '1',
+      '',
+      '3',
+      '4',
+    ])
+    expect(onChange).toHaveBeenLastCalledWith('134')
+    expect(onComplete).not.toHaveBeenCalled()
+
+    await user.click(inputs[1] as HTMLInputElement)
+    await user.keyboard('9')
+    expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual([
+      '1',
+      '9',
+      '3',
+      '4',
+    ])
+    expect(onComplete).toHaveBeenCalledWith('1934')
+
+    fireEvent.change(inputs[0] as HTMLInputElement, {
+      target: { value: '12a3456' },
+    })
+    expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ])
+  })
+
+  it('keeps draft gaps when a controlled parent echoes the new value', async () => {
+    const user = userEvent.setup()
+    render(<ControlledExample />)
+
+    const inputs = screen.getAllByRole('textbox')
+    await user.click(inputs[1] as HTMLInputElement)
+    await user.keyboard('{Backspace}')
+    expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual([
+      '1',
+      '',
+      '3',
+      '4',
+    ])
   })
 
   it('connects description, error, disabled and autoFocus states', () => {

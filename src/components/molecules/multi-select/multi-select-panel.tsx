@@ -1,7 +1,8 @@
 import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/multi-select/multi-select.module.css'
-import { CheckIcon } from '@/components/molecules/multi-select/multi-select-icons'
+import { CheckIcon } from '@/components/molecules/select/select-icons'
+import { focusOutside } from '@/lib/focus-navigation'
 
 export interface MultiSelectPanelOption {
   disabled?: boolean
@@ -10,6 +11,7 @@ export interface MultiSelectPanelOption {
 }
 
 export interface MultiSelectPanelProps {
+  emptyMessage: string
   filtered: MultiSelectPanelOption[]
   label: string
   listId: string
@@ -21,11 +23,15 @@ export interface MultiSelectPanelProps {
   panelStyle: CSSProperties
   portalTarget: Element | DocumentFragment
   query: string
+  searchLabel: string
   searchMode: 'none' | 'local'
+  searchPlaceholder: string
   selected: Set<string>
+  triggerRef: RefObject<HTMLButtonElement | null>
 }
 
 export function MultiSelectPanel({
+  emptyMessage,
   filtered,
   label,
   listId,
@@ -37,8 +43,11 @@ export function MultiSelectPanel({
   panelStyle,
   portalTarget,
   query,
+  searchLabel,
   searchMode,
+  searchPlaceholder,
   selected,
+  triggerRef,
 }: MultiSelectPanelProps) {
   const focusOption = (direction: 1 | -1, last = false) => {
     const panel = panelRef.current
@@ -59,13 +68,28 @@ export function MultiSelectPanel({
     }
     const active = document.activeElement as HTMLElement
     const current = options.indexOf(active)
-    const origin = current === -1 ? 0 : current
-    options[(origin + direction + options.length) % options.length]?.focus()
+    if (current === -1) {
+      options[direction === 1 ? 0 : options.length - 1]?.focus()
+      return
+    }
+    options[(current + direction + options.length) % options.length]?.focus()
+  }
+
+  const handleTab = (event: KeyboardEvent<HTMLElement>) => {
+    const moved = focusOutside(
+      triggerRef.current,
+      panelRef.current,
+      event.shiftKey,
+    )
+    if (moved) {
+      event.preventDefault()
+    }
+    onClose(false)
   }
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Tab') {
-      onClose(false)
+      handleTab(event)
     } else if (event.key === 'ArrowDown') {
       event.preventDefault()
       focusOption(1)
@@ -77,7 +101,7 @@ export function MultiSelectPanel({
 
   const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Tab') {
-      onClose(false)
+      handleTab(event)
     } else if (event.key === 'ArrowDown') {
       event.preventDefault()
       focusOption(1)
@@ -121,12 +145,12 @@ export function MultiSelectPanel({
       {searchMode === 'local' ? (
         <input
           aria-controls={`${listId}-listbox`}
-          aria-label="Buscar opciones"
+          aria-label={searchLabel}
           autoComplete="off"
           className={styles.search}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={handleSearchKeyDown}
-          placeholder="Buscar opciones…"
+          placeholder={searchPlaceholder}
           type="search"
           value={query}
         />
@@ -164,7 +188,7 @@ export function MultiSelectPanel({
         })}
       </div>
       {filtered.length === 0 ? (
-        <p className={styles.empty}>Sin resultados.</p>
+        <p className={styles.empty}>{emptyMessage}</p>
       ) : null}
     </div>,
     portalTarget,

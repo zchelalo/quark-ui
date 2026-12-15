@@ -191,7 +191,7 @@ export const moleculesBDocs: ComponentDoc[] = [
       'disabled',
       'name',
     ],
-    variants: 'single file · multiple files',
+    variants: 'archivo único · varios archivos',
     tokens: '--color-control-on-surface, --color-border-strong, --color-danger',
     notes:
       'Envuelve un input file real; la lista permite quitar archivos y name conserva el archivo o los archivos para el envío.',

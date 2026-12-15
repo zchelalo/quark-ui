@@ -20,8 +20,8 @@ function SortIcon({ direction }: { direction: false | 'asc' | 'desc' }) {
       strokeWidth="2"
       viewBox="0 0 24 24"
     >
-      <path d="m7 9 5-5 5 5" />
-      <path d="m7 15 5 5 5-5" />
+      <path className={styles.sortUp} d="m7 9 5-5 5 5" />
+      <path className={styles.sortDown} d="m7 15 5 5 5-5" />
     </svg>
   )
 }

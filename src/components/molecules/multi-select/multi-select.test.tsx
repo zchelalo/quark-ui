@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MultiSelect } from '@/components/molecules/multi-select'
@@ -55,14 +55,14 @@ describe('MultiSelect', () => {
 
     await user.click(design)
     expect(design).toHaveAttribute('aria-selected', 'true')
-    expect(trigger).toHaveAccessibleName('Equipo: 1 seleccionados')
+    expect(trigger).toHaveAccessibleName('Equipo: 1 seleccionado')
 
     await user.click(frontend)
     expect(trigger).toHaveAccessibleName('Equipo: 2 seleccionados')
 
     await user.click(design)
     expect(design).toHaveAttribute('aria-selected', 'false')
-    expect(trigger).toHaveAccessibleName('Equipo: 1 seleccionados')
+    expect(trigger).toHaveAccessibleName('Equipo: 1 seleccionado')
   })
 
   it('removes selected values from their tags', async () => {
@@ -76,6 +76,18 @@ describe('MultiSelect', () => {
     expect(
       screen.getByRole('button', { name: /^Equipo:/ }),
     ).toHaveAccessibleName('Equipo: Elige opciones')
+  })
+
+  it('focuses local search and moves to the first option with ArrowDown', async () => {
+    const user = userEvent.setup()
+    render(<Example searchMode="local" />)
+
+    await user.click(screen.getByRole('button', { name: /^Equipo:/ }))
+    const search = screen.getByRole('searchbox', { name: 'Buscar opciones' })
+    await waitFor(() => expect(search).toHaveFocus())
+
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('option', { name: 'Diseño' })).toHaveFocus()
   })
 
   it('navigates with the keyboard and closes with Escape', async () => {

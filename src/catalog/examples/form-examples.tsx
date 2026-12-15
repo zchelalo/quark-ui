@@ -21,7 +21,7 @@ export function FormExamplesSection() {
   return (
     <section className={styles.section} id="formularios">
       <div className={styles.sectionHeading}>
-        <p className={styles.eyebrow}>Moléculas · Forms</p>
+        <p className={styles.eyebrow}>Moléculas · Formularios</p>
         <h2 className={styles.sectionTitle}>Formularios accesibles</h2>
         <p className={styles.sectionLede}>
           Field conecta etiqueta, ayuda, error y control. Los tamaños se

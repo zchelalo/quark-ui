@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 import styles from '@/components/molecules/file-input/file-input.module.css'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
 
 export interface FileInputProps {
@@ -22,8 +23,23 @@ export interface FileInputProps {
   multiple?: boolean
   name?: string
   onChange?: (files: File[]) => void
+  promptLabel?: (state: { hasFiles: boolean; multiple: boolean }) => string
+  removeLabel?: (fileName: string) => string
   required?: boolean
   value?: File[]
+}
+
+function defaultPromptLabel({
+  hasFiles,
+  multiple,
+}: {
+  hasFiles: boolean
+  multiple: boolean
+}): string {
+  if (hasFiles) {
+    return multiple ? 'Añadir más archivos' : 'Cambiar archivo'
+  }
+  return multiple ? 'Selecciona uno o varios archivos' : 'Selecciona un archivo'
 }
 
 function formatBytes(bytes: number): string {
@@ -76,6 +92,8 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
       multiple = false,
       name,
       onChange,
+      promptLabel = defaultPromptLabel,
+      removeLabel = (fileName) => `Quitar ${fileName}`,
       required = false,
       value: controlledValue,
     },
@@ -89,6 +107,7 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
     const controlled = controlledValue !== undefined
     const files = controlled ? controlledValue : internalFiles
     const inputRef = useRef<HTMLInputElement | null>(null)
+    const inputNodeRef = useComposedRef(inputRef, ref)
 
     useEffect(() => {
       const input = inputRef.current
@@ -139,14 +158,10 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
       updateFiles(files.filter((_, fileIndex) => fileIndex !== index))
     }
 
-    const prompt =
-      files.length > 0
-        ? multiple
-          ? 'Añadir más archivos'
-          : 'Cambiar archivo'
-        : multiple
-          ? 'Selecciona uno o varios archivos'
-          : 'Selecciona un archivo'
+    const prompt = promptLabel({
+      hasFiles: files.length > 0,
+      multiple,
+    })
 
     const describedBy =
       [description ? descriptionId : null, error ? errorId : null]
@@ -184,14 +199,7 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
             multiple={multiple}
             name={name}
             onChange={handleChange}
-            ref={(node) => {
-              inputRef.current = node
-              if (typeof ref === 'function') {
-                ref(node)
-              } else if (ref) {
-                ref.current = node
-              }
-            }}
+            ref={inputNodeRef}
             required={required}
             type="file"
           />
@@ -215,7 +223,7 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
                   {formatBytes(file.size)}
                 </span>
                 <button
-                  aria-label={`Quitar ${file.name}`}
+                  aria-label={removeLabel(file.name)}
                   className={styles.remove}
                   disabled={disabled}
                   onClick={() => removeFile(index)}

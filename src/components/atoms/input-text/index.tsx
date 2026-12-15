@@ -95,7 +95,7 @@ export const InputText = forwardRef<HTMLInputElement, InputTextProps>(
         <input
           {...props}
           ref={inputRef}
-          id={id ?? props.name}
+          id={id}
           type={inputType}
           disabled={disabled}
           aria-invalid={error ? true : props['aria-invalid']}
@@ -129,7 +129,6 @@ export const InputText = forwardRef<HTMLInputElement, InputTextProps>(
         {isPasswordField ? (
           <button
             aria-label={showPassword ? hidePasswordLabel : showPasswordLabel}
-            aria-pressed={showPassword}
             className={styles.passwordButton}
             disabled={disabled}
             onClick={togglePassword}

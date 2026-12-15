@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   filterOptions,
+  findEnabledOptionIndex,
   findTypeaheadIndex,
-  focusOutside,
 } from '@/components/molecules/select/select-utils'
 import type {
   SelectOption,
@@ -10,7 +10,8 @@ import type {
   SelectSearchBy,
 } from '@/components/molecules/select/types'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { focusOutside } from '@/lib/focus-navigation'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 export function useSelect(props: SelectProps) {
   const {
@@ -40,7 +41,6 @@ export function useSelect(props: SelectProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const optionRefs = useRef<(HTMLDivElement | null)[]>([])
-  const filteredRef = useRef<SelectOption[]>([])
   const loadMoreLengthRef = useRef(-1)
   const typeaheadRef = useRef<{
     value: string
@@ -50,9 +50,7 @@ export function useSelect(props: SelectProps) {
   const listId = useId()
   const controlled = value !== undefined
   const currentValue = controlled ? value : internalValue
-  const overlayTarget = useOverlayLayer(portalContainer)
-  const portalTarget =
-    overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
+  const portalTarget = usePortalTarget(portalContainer)
 
   const selectedOption = options.find((option) => option.value === currentValue)
   const hasSelectedLabel = Boolean(selectedLabel)
@@ -66,14 +64,16 @@ export function useSelect(props: SelectProps) {
   const filteredOptions = localSearch
     ? filterOptions(options, localQuery, searchBy)
     : options
-  filteredRef.current = filteredOptions
+  const panelOpen = open && !disabled
   const optionsKey = filteredOptions
     .map((option) => `${option.value}:${option.disabled ? '1' : '0'}`)
     .join('|')
   const activeOption =
-    activeIndex >= 0 ? filteredOptions[activeIndex] : undefined
+    activeIndex >= 0 && activeIndex < filteredOptions.length
+      ? filteredOptions[activeIndex]
+      : undefined
   const activeOptionId =
-    open && activeOption ? `${listId}-option-${activeIndex}` : undefined
+    panelOpen && activeOption ? `${listId}-option-${activeIndex}` : undefined
   const queryValue =
     searchMode === 'remote' ? (remote?.searchValue ?? '') : localQuery
   const isLoading = remote?.isLoading ?? false
@@ -82,48 +82,55 @@ export function useSelect(props: SelectProps) {
   const hasMore = remote?.hasMore ?? false
 
   const floating = useFloatingPanel({
-    open,
+    open: panelOpen,
     triggerRef,
     panelRef,
     position: listPosition,
     matchTriggerWidth: true,
   })
 
-  // optionsKey captures reordering after local/remote filtering.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: filteredRef is stable.
   useEffect(() => {
-    if (!open) {
+    if (disabled && open) {
+      setOpen(false)
+      setLocalQuery('')
+    }
+  }, [disabled, open])
+
+  // optionsKey captures reordering after local/remote filtering.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: optionsKey tracks reordering.
+  useEffect(() => {
+    if (!panelOpen) {
       setActiveIndex(-1)
       return
     }
     setActiveIndex(() => {
-      const selected = filteredRef.current.findIndex(
-        (option) => option.value === currentValue,
+      const selected = filteredOptions.findIndex(
+        (option) => option.value === currentValue && !option.disabled,
       )
       if (selected >= 0) {
         return selected
       }
-      return filteredRef.current.findIndex((option) => !option.disabled)
+      return findEnabledOptionIndex(filteredOptions, false)
     })
-  }, [open, optionsKey, currentValue])
+  }, [panelOpen, optionsKey, currentValue])
 
   useEffect(() => {
-    if (!open || searchMode === 'none') {
+    if (!panelOpen || searchMode === 'none') {
       return
     }
     const frame = requestAnimationFrame(() => searchRef.current?.focus())
     return () => cancelAnimationFrame(frame)
-  }, [open, searchMode])
+  }, [panelOpen, searchMode])
 
   useEffect(() => {
-    if (!open || activeIndex < 0) {
+    if (!panelOpen || activeIndex < 0) {
       return
     }
     optionRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' })
-  }, [activeIndex, open])
+  }, [activeIndex, panelOpen])
 
   useEffect(() => {
-    if (!open) {
+    if (!panelOpen) {
       return
     }
     const onPointerDown = (event: PointerEvent) => {
@@ -140,7 +147,7 @@ export function useSelect(props: SelectProps) {
     document.addEventListener('pointerdown', onPointerDown, true)
     return () =>
       document.removeEventListener('pointerdown', onPointerDown, true)
-  }, [open])
+  }, [panelOpen])
 
   useEffect(() => {
     return () => {
@@ -158,13 +165,13 @@ export function useSelect(props: SelectProps) {
   const close = (focusTrigger: boolean) => {
     setOpen(false)
     setLocalQuery('')
-    if (focusTrigger) {
+    if (focusTrigger && !disabled) {
       triggerRef.current?.focus()
     }
   }
 
   const choose = (option: SelectOption) => {
-    if (option.disabled) {
+    if (option.disabled || disabled) {
       return
     }
     if (!controlled) {
@@ -196,9 +203,17 @@ export function useSelect(props: SelectProps) {
     }
   }
 
-  const focusOutsidePanel = (backwards: boolean) => {
-    focusOutside(triggerRef.current, panelRef.current, backwards)
+  const retryRemote = () => {
+    if (searchMode !== 'none' && searchRef.current) {
+      searchRef.current.focus()
+    } else {
+      triggerRef.current?.focus()
+    }
+    remote?.onRetry?.()
   }
+
+  const focusOutsidePanel = (backwards: boolean): boolean =>
+    focusOutside(triggerRef.current, panelRef.current, backwards)
 
   const typeAhead = (character: string) => {
     const state = typeaheadRef.current
@@ -245,13 +260,14 @@ export function useSelect(props: SelectProps) {
     localQuery,
     moveActive,
     onListScroll,
-    open,
+    open: panelOpen,
     openPanel,
     optionRefs,
     panelRef,
     portalTarget,
     queryValue,
     remote,
+    retryRemote,
     searchBy,
     searchMode,
     searchRef,

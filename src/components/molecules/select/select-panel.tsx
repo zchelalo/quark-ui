@@ -21,10 +21,13 @@ export interface SelectPanelProps {
   isLoadingMore: boolean
   listClassName?: string
   listId: string
+  listLabelledBy?: string
+  listLabel?: string
   loadingLabel: string
   onActiveIndexChange: (index: number) => void
   onListScroll: (event: UIEvent<HTMLDivElement>) => void
   onRetry?: () => void
+  onRetryKeyDown?: (event: React.KeyboardEvent<HTMLButtonElement>) => void
   onSearchChange: (value: string) => void
   onSearchKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void
   onSelect: (option: SelectOption) => void
@@ -58,10 +61,12 @@ function PanelState({
 function ErrorState({
   errorLabel,
   onRetry,
+  onRetryKeyDown,
   retryLabel,
 }: {
   errorLabel: string
   onRetry?: () => void
+  onRetryKeyDown?: (event: React.KeyboardEvent<HTMLButtonElement>) => void
   retryLabel: string
 }) {
   return (
@@ -70,7 +75,9 @@ function ErrorState({
       {onRetry ? (
         <button
           className={styles.retry}
+          data-overlay-retry=""
           onClick={() => onRetry()}
+          onKeyDown={onRetryKeyDown}
           type="button"
         >
           {retryLabel}
@@ -157,9 +164,12 @@ export function SelectPanel(props: SelectPanelProps) {
     isLoadingMore,
     listClassName,
     listId,
+    listLabelledBy,
+    listLabel,
     loadingLabel,
     onListScroll,
     onRetry,
+    onRetryKeyDown,
     onSearchChange,
     onSearchKeyDown,
     panelRef,
@@ -175,6 +185,7 @@ export function SelectPanel(props: SelectPanelProps) {
 
   const showInitialError = isError && !hasOptions
   const showInitialLoading = isLoading && !hasOptions
+  const showList = !showInitialLoading && !showInitialError
 
   return createPortal(
     <div
@@ -186,9 +197,9 @@ export function SelectPanel(props: SelectPanelProps) {
       {searchMode !== 'none' ? (
         <div className={styles.searchRow}>
           <input
-            aria-activedescendant={activeOptionId}
+            aria-activedescendant={showList ? activeOptionId : undefined}
             aria-autocomplete="list"
-            aria-controls={listId}
+            aria-controls={showList ? listId : undefined}
             aria-label={searchLabel}
             autoComplete="off"
             className={styles.search}
@@ -201,38 +212,43 @@ export function SelectPanel(props: SelectPanelProps) {
           />
         </div>
       ) : null}
-      <div
-        className={styles.list}
-        id={listId}
-        onScroll={onListScroll}
-        role="listbox"
-      >
-        {showInitialLoading ? (
-          <PanelState role="status">{loadingLabel}</PanelState>
-        ) : showInitialError ? (
-          <ErrorState
-            errorLabel={errorLabel}
-            onRetry={onRetry}
-            retryLabel={retryLabel}
-          />
-        ) : filteredOptions.length === 0 ? (
-          <PanelState>{emptyLabel}</PanelState>
-        ) : (
-          <>
-            <OptionsList {...props} />
-            {isLoadingMore ? (
-              <PanelState role="status">{loadingLabel}</PanelState>
-            ) : null}
-            {isError ? (
-              <ErrorState
-                errorLabel={errorLabel}
-                onRetry={onRetry}
-                retryLabel={retryLabel}
-              />
-            ) : null}
-          </>
-        )}
-      </div>
+      {showInitialLoading ? (
+        <PanelState role="status">{loadingLabel}</PanelState>
+      ) : showInitialError ? (
+        <ErrorState
+          errorLabel={errorLabel}
+          onRetry={onRetry}
+          onRetryKeyDown={onRetryKeyDown}
+          retryLabel={retryLabel}
+        />
+      ) : (
+        <>
+          <div
+            aria-label={listLabelledBy ? undefined : (listLabel ?? 'Opciones')}
+            aria-labelledby={listLabelledBy}
+            className={styles.list}
+            id={listId}
+            onScroll={onListScroll}
+            role="listbox"
+          >
+            {filteredOptions.length > 0 ? <OptionsList {...props} /> : null}
+          </div>
+          {filteredOptions.length === 0 ? (
+            <PanelState>{emptyLabel}</PanelState>
+          ) : null}
+          {isLoadingMore ? (
+            <PanelState role="status">{loadingLabel}</PanelState>
+          ) : null}
+          {isError ? (
+            <ErrorState
+              errorLabel={errorLabel}
+              onRetry={onRetry}
+              onRetryKeyDown={onRetryKeyDown}
+              retryLabel={retryLabel}
+            />
+          ) : null}
+        </>
+      )}
     </div>,
     portalTarget,
   )

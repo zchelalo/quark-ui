@@ -30,14 +30,24 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     emptyMessage = 'Sin resultados.',
     errorMessage,
     loading = false,
+    columnsButtonLabel = 'Columnas',
+    columnsLabel = 'Columnas visibles',
     loadingLabel = 'Actualizando…',
     nextLabel = 'Siguiente',
     onRetry,
+    pageLabel,
     pageSizeLabel = 'Filas por página',
     pageSizeOptions = [10, 25, 50],
     previousLabel = 'Anterior',
+    resetColumnsLabel = 'Mostrar todas',
     retryLabel = 'Reintentar',
+    scrollAreaLabel = (label) => `${label}: área desplazable`,
+    selectionCountLabel = (count) =>
+      count === 1 ? '1 fila seleccionada' : `${count} filas seleccionadas`,
+    clearSelectionLabel = 'Limpiar selección',
     tableLabel = 'Tabla de datos',
+    virtualizationToggleLabel = (allRowsVisible) =>
+      allRowsVisible ? 'Volver a la vista virtual' : 'Mostrar todas las filas',
   } = props
 
   const {
@@ -63,6 +73,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     scrollRef,
     searchConfig,
     selectedCount,
+    selectionLocked,
     setShowAllVirtualizedRows,
     showAllVirtualizedRows,
     table,
@@ -86,7 +97,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
           {onRetry ? (
             <Button
               appearance="outlined"
-              onClick={onRetry}
+              onClick={() => onRetry()}
               size="sm"
               type="button"
               variant="default"
@@ -99,19 +110,28 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
 
       <DataTableToolbar
         actions={toolbar?.actions}
+        clearSelectionLabel={clearSelectionLabel}
         columns={toolbarColumns}
+        columnsButtonLabel={columnsButtonLabel}
+        columnsLabel={columnsLabel}
         onColumnVisibilityChange={(id, visible) =>
           applyColumnVisibility({ ...visibilityState, [id]: visible })
         }
         onResetColumns={() => applyColumnVisibility({})}
         onSearchChange={handleFilterChange}
+        resetColumnsLabel={resetColumnsLabel}
         search={searchConfig}
         searchValue={filterValue}
         selection={
           rowSelection
-            ? { count: selectedCount, onClear: clearSelection }
+            ? {
+                count: selectedCount,
+                disabled: selectionLocked,
+                onClear: clearSelection,
+              }
             : undefined
         }
+        selectionCountLabel={selectionCountLabel}
         virtualization={
           virtualizationAvailable
             ? {
@@ -121,13 +141,12 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
               }
             : undefined
         }
+        virtualizationToggleLabel={virtualizationToggleLabel}
       />
 
       <section
         aria-busy={loading || undefined}
-        aria-label={
-          virtualizerActive ? `${tableLabel}: área desplazable` : undefined
-        }
+        aria-label={virtualizerActive ? scrollAreaLabel(tableLabel) : undefined}
         className={cx(
           styles.scroller,
           loading && rows.length > 0 && styles.isRefreshing,
@@ -172,6 +191,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
                 aria-label={pageSizeLabel}
                 className={styles.pageSizeSelect}
                 controlSize="sm"
+                disabled={loading}
                 onChange={changePageSize}
                 options={pageSizeOptions.map((size) => ({
                   label: String(size),
@@ -191,13 +211,16 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
         <Paginator
           hasNext={canNext}
           hasPrevious={canPrevious}
-          isPending={mode === 'cursor' ? (cursor?.isPending ?? false) : false}
+          isPending={
+            loading || (mode === 'cursor' && (cursor?.isPending ?? false))
+          }
           justifyContent="end"
           nextLabel={nextLabel}
           onNext={goNext}
           onPrevious={goPrevious}
           pageCount={mode === 'cursor' ? undefined : resolvedPageCount}
           pageIndex={mode === 'cursor' ? undefined : paginationState.pageIndex}
+          pageLabel={pageLabel}
           previousLabel={previousLabel}
           rowCount={displayedRowCount}
           rowCountLabel={rowCountLabels}

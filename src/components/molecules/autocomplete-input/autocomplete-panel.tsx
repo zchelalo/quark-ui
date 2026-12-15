@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, RefObject } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/autocomplete-input/autocomplete-input.module.css'
 
@@ -16,7 +16,9 @@ export interface AutocompletePanelProps {
   isLoading: boolean
   label: string
   listId: string
+  loadingLabel: string
   onRetry?: () => void
+  onRetryKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void
   onSelect: (option: AutocompletePanelOption) => void
   panelRef: RefObject<HTMLDivElement | null>
   panelStyle: CSSProperties
@@ -32,7 +34,9 @@ export function AutocompletePanel({
   isLoading,
   label,
   listId,
+  loadingLabel,
   onRetry,
+  onRetryKeyDown,
   onSelect,
   panelRef,
   panelStyle,
@@ -48,13 +52,19 @@ export function AutocompletePanel({
     >
       {isLoading ? (
         <p className={styles.status} role="status">
-          Cargando opciones…
+          {loadingLabel}
         </p>
       ) : errorMessage ? (
         <div className={styles.status} role="alert">
           <p>{errorMessage}</p>
           {onRetry ? (
-            <button className={styles.retry} onClick={onRetry} type="button">
+            <button
+              className={styles.retry}
+              data-overlay-retry=""
+              onClick={() => onRetry()}
+              onKeyDown={onRetryKeyDown}
+              type="button"
+            >
               {retryLabel}
             </button>
           ) : null}

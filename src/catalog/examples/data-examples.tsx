@@ -21,10 +21,7 @@ import { Button } from '@/components/atoms/button'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { DataTable } from '@/components/organisms/data-table'
-
-function normalizeSearch(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
+import { normalizeSearchText } from '@/lib/search-utils'
 
 function ClientTableExample() {
   const [rows, setRows] = useState(clientPeople)
@@ -102,12 +99,12 @@ function ServerTableExample() {
   const [hasError, setHasError] = useState(false)
 
   const sortedRows = useMemo(() => {
-    const normalized = normalizeSearch(query.trim())
+    const normalized = normalizeSearchText(query.trim())
     const filtered = serverPeople.filter(
       (person) =>
-        normalizeSearch(person.name).includes(normalized) ||
-        normalizeSearch(person.role).includes(normalized) ||
-        normalizeSearch(person.city).includes(normalized),
+        normalizeSearchText(person.name).includes(normalized) ||
+        normalizeSearchText(person.role).includes(normalized) ||
+        normalizeSearchText(person.city).includes(normalized),
     )
     const active = sorting[0]
     if (!active) return filtered
@@ -250,7 +247,7 @@ export function DataExamplesSection() {
   return (
     <section className={styles.section} id="datos">
       <div className={styles.sectionHeading}>
-        <p className={styles.eyebrow}>Organismos · Data</p>
+        <p className={styles.eyebrow}>Organismos · Datos</p>
         <h2 className={styles.sectionTitle}>Tablas con tres paginaciones</h2>
         <p className={styles.sectionLede}>
           TanStack Table v8 en el cliente, páginas controladas por la app o

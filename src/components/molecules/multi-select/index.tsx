@@ -8,15 +8,22 @@ import {
   useState,
 } from 'react'
 import styles from '@/components/molecules/multi-select/multi-select.module.css'
-import { ChevronIcon } from '@/components/molecules/multi-select/multi-select-icons'
-import { MultiSelectPanel } from '@/components/molecules/multi-select/multi-select-panel'
 import {
-  filterMultiSelectOptions,
-  textOf,
+  defaultMultiSelectRemoveLabel,
+  defaultMultiSelectSelectedLabel,
+  getSummary,
+} from '@/components/molecules/multi-select/multi-select-labels'
+import { MultiSelectPanel } from '@/components/molecules/multi-select/multi-select-panel'
+import { MultiSelectTags } from '@/components/molecules/multi-select/multi-select-tags'
+import {
+  getMultiSelectView,
+  getRequiredDescription,
 } from '@/components/molecules/multi-select/multi-select-utils'
+import { ChevronIcon } from '@/components/molecules/select/select-icons'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
+import { useComposedRef } from '@/lib/compose-refs'
 import { cx } from '@/lib/cx'
-import { useOverlayLayer } from '@/lib/overlay-layer-context'
+import { usePortalTarget } from '@/lib/use-portal-target'
 
 export interface MultiSelectOption {
   disabled?: boolean
@@ -26,34 +33,52 @@ export interface MultiSelectOption {
 }
 
 export interface MultiSelectProps {
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean | 'true' | 'false'
+  'aria-required'?: boolean | 'true' | 'false'
   className?: string
   defaultValue?: string[]
   disabled?: boolean
+  emptyMessage?: string
+  id?: string
   label: string
   name?: string
   onChange?: (values: string[]) => void
   options: MultiSelectOption[]
   placeholder?: string
   portalContainer?: HTMLElement | null
+  removeLabel?: (optionLabel: string) => string
   searchBy?: 'label' | 'value' | 'both'
+  searchLabel?: string
   searchMode?: 'none' | 'local'
+  searchPlaceholder?: string
+  selectedLabel?: (count: number) => string
   value?: string[]
 }
 
 export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
   function MultiSelect(
     {
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      'aria-required': ariaRequired,
       className,
       defaultValue = [],
       disabled = false,
+      emptyMessage = 'Sin resultados.',
+      id,
       label,
       name,
       onChange,
       options,
       placeholder = 'Elige opciones',
       portalContainer,
+      removeLabel = defaultMultiSelectRemoveLabel,
       searchBy = 'both',
+      searchLabel = 'Buscar opciones',
       searchMode = 'none',
+      searchPlaceholder = 'Buscar opciones…',
+      selectedLabel = defaultMultiSelectSelectedLabel,
       value: controlledValue,
     },
     ref,
@@ -67,24 +92,28 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
     const listRef = useRef<HTMLDivElement>(null)
     const triggerRef = useRef<HTMLButtonElement>(null)
     const panelRef = useRef<HTMLDivElement>(null)
+    const rootNodeRef = useComposedRef(rootRef, ref)
     const listId = useId()
-    const overlayTarget = useOverlayLayer(portalContainer)
-    const portalTarget =
-      overlayTarget ?? (typeof document === 'undefined' ? null : document.body)
-
-    const selected = new Set(values)
-    const selectedOptions = options.filter((option) =>
-      selected.has(option.value),
+    const requiredHintId = useId()
+    const isRequired = ariaRequired === true || ariaRequired === 'true'
+    const describedBy = getRequiredDescription(
+      ariaDescribedBy,
+      requiredHintId,
+      isRequired,
     )
-    const filtered = filterMultiSelectOptions(
+    const portalTarget = usePortalTarget(portalContainer)
+    const panelOpen = open && !disabled
+
+    const { filtered, selected, selectedOptions } = getMultiSelectView(
       options,
+      values,
       query,
       searchMode,
       searchBy,
     )
 
     const floating = useFloatingPanel({
-      open,
+      open: panelOpen,
       triggerRef,
       panelRef,
       position: 'below',
@@ -98,17 +127,8 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
       onChange?.(next)
     }
 
-    const setRootRef = (node: HTMLDivElement | null) => {
-      rootRef.current = node
-      if (typeof ref === 'function') {
-        ref(node)
-      } else if (ref) {
-        ref.current = node
-      }
-    }
-
     const toggleValue = (option: MultiSelectOption) => {
-      if (option.disabled) {
+      if (disabled || option.disabled) {
         return
       }
       setValues(
@@ -120,13 +140,20 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
 
     const close = useCallback((restoreFocus: boolean) => {
       setOpen(false)
-      if (restoreFocus) {
+      if (restoreFocus && !triggerRef.current?.disabled) {
         triggerRef.current?.focus()
       }
     }, [])
 
     useEffect(() => {
-      if (!open) {
+      if (disabled && open) {
+        setOpen(false)
+        setQuery('')
+      }
+    }, [disabled, open])
+
+    useEffect(() => {
+      if (!panelOpen) {
         setQuery('')
         return
       }
@@ -160,54 +187,57 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
         document.removeEventListener('pointerdown', onPointerDown, true)
         document.removeEventListener('keydown', onKeyDown, true)
       }
-    }, [close, open])
+    }, [close, panelOpen])
 
     useEffect(() => {
-      if (!open || !floating.ready) {
+      if (!panelOpen || !floating.ready) {
+        return
+      }
+      if (searchMode === 'local') {
+        const search = panelRef.current?.querySelector<HTMLInputElement>(
+          'input[type="search"]',
+        )
+        ;(search ?? listRef.current)?.focus()
         return
       }
       const first = panelRef.current?.querySelector<HTMLElement>(
         '[role="option"]:not([aria-disabled="true"])',
       )
       ;(first ?? listRef.current)?.focus()
-    }, [floating.ready, open])
+    }, [floating.ready, panelOpen, searchMode])
 
-    const summary =
-      selectedOptions.length > 0
-        ? `${selectedOptions.length} seleccionados`
-        : placeholder
+    const summary = getSummary(
+      selectedOptions.length,
+      selectedLabel,
+      placeholder,
+    )
 
     return (
       <>
         <div
           className={cx(styles.root, className)}
           data-disabled={disabled ? 'true' : undefined}
-          ref={setRootRef}
+          ref={rootNodeRef}
         >
           <div className={styles.control}>
-            {selectedOptions.map((option) => (
-              <span className={styles.tag} key={option.value}>
-                <span className={styles.tagLabel}>{option.label}</span>
-                <button
-                  aria-label={`Quitar ${textOf(option)}`}
-                  className={styles.tagRemove}
-                  disabled={disabled}
-                  onClick={() =>
-                    setValues(values.filter((value) => value !== option.value))
-                  }
-                  type="button"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
+            <MultiSelectTags
+              disabled={disabled}
+              onRemove={(value) =>
+                setValues(values.filter((current) => current !== value))
+              }
+              options={selectedOptions}
+              removeLabel={removeLabel}
+            />
             <button
-              aria-controls={open ? `${listId}-listbox` : undefined}
-              aria-expanded={open}
+              aria-controls={panelOpen ? `${listId}-listbox` : undefined}
+              aria-describedby={describedBy}
+              aria-expanded={panelOpen}
               aria-haspopup="listbox"
+              aria-invalid={ariaInvalid}
               aria-label={`${label}: ${summary}`}
               className={styles.trigger}
               disabled={disabled}
+              id={id}
               onClick={() => setOpen((current) => !current)}
               onKeyDown={(event) => {
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -224,6 +254,11 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
               </span>
             </button>
           </div>
+          {isRequired ? (
+            <span className={styles.srOnly} id={requiredHintId}>
+              Obligatorio
+            </span>
+          ) : null}
           {name
             ? values.map((value) => (
                 <input key={value} name={name} type="hidden" value={value} />
@@ -231,8 +266,9 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
             : null}
         </div>
 
-        {open && portalTarget ? (
+        {panelOpen && portalTarget ? (
           <MultiSelectPanel
+            emptyMessage={emptyMessage}
             filtered={filtered}
             label={label}
             listId={listId}
@@ -244,8 +280,11 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
             panelStyle={floating.styles}
             portalTarget={portalTarget}
             query={query}
+            searchLabel={searchLabel}
             searchMode={searchMode}
+            searchPlaceholder={searchPlaceholder}
             selected={selected}
+            triggerRef={triggerRef}
           />
         ) : null}
       </>

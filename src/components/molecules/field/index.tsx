@@ -15,6 +15,7 @@ interface FieldControlProps {
   id?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean | 'true' | 'false'
+  'aria-required'?: boolean | 'true' | 'false'
 }
 
 export interface FieldProps
@@ -53,6 +54,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
     id: controlId,
     'aria-describedby': describedBy,
     'aria-invalid': error ? true : control.props['aria-invalid'],
+    'aria-required': required ? true : control.props['aria-required'],
   })
 
   return (
@@ -79,6 +81,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
       {error ? (
         <Text
           id={errorId}
+          role="alert"
           variant="p"
           typographySize="small"
           className={styles.error}

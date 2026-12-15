@@ -4,7 +4,8 @@
   "files": [
     "src/components/molecules/file-input/index.tsx",
     "src/components/molecules/file-input/file-input.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/lib/compose-refs.ts"
   ],
   "requires": [],
   "dependencies": {}

@@ -8,8 +8,6 @@ import {
   tokenSpecifier,
 } from './entry.js'
 
-export { findEntryFile } from './entry.js'
-
 export interface FileChange {
   path: string
   content: string

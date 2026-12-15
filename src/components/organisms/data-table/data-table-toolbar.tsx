@@ -14,6 +14,7 @@ export interface DataTableToolbarColumns {
 
 export interface DataTableToolbarSelection {
   count: number
+  disabled?: boolean
   onClear: () => void
 }
 
@@ -24,17 +25,23 @@ export interface DataTableToolbarVirtualization {
 
 export interface DataTableToolbarProps {
   actions?: ReactNode
+  clearSelectionLabel?: string
   columns?: DataTableToolbarColumns[]
+  columnsButtonLabel?: string
+  columnsLabel?: string
   onColumnVisibilityChange?: (id: string, visible: boolean) => void
   onResetColumns?: () => void
   onSearchChange?: (value: string) => void
+  resetColumnsLabel?: string
   search?: {
     label: string
     placeholder?: string
   }
   searchValue?: string
   selection?: DataTableToolbarSelection
+  selectionCountLabel?: (count: number) => string
   virtualization?: DataTableToolbarVirtualization
+  virtualizationToggleLabel?: (allRowsVisible: boolean) => string
 }
 
 function ColumnsIcon() {
@@ -58,14 +65,22 @@ function ColumnsIcon() {
 
 export function DataTableToolbar({
   actions,
+  clearSelectionLabel = 'Limpiar selección',
   columns,
+  columnsButtonLabel = 'Columnas',
+  columnsLabel = 'Columnas visibles',
   onColumnVisibilityChange,
   onResetColumns,
   onSearchChange,
+  resetColumnsLabel = 'Mostrar todas',
   search,
   searchValue = '',
   selection,
+  selectionCountLabel = (count) =>
+    count === 1 ? '1 fila seleccionada' : `${count} filas seleccionadas`,
   virtualization,
+  virtualizationToggleLabel = (allRowsVisible) =>
+    allRowsVisible ? 'Volver a la vista virtual' : 'Mostrar todas las filas',
 }: DataTableToolbarProps) {
   const idPrefix = useId()
   const showSearch = search !== undefined
@@ -101,24 +116,23 @@ export function DataTableToolbar({
 
       <div className={styles.toolbarActions}>
         {showSelection ? (
-          <div
-            aria-live="polite"
-            className={styles.toolbarSelection}
-            role="status"
-          >
-            <span className={styles.selectionCount}>
-              {selection.count === 1
-                ? '1 fila seleccionada'
-                : `${selection.count} filas seleccionadas`}
+          <div className={styles.toolbarSelection}>
+            <span
+              aria-live="polite"
+              className={styles.selectionCount}
+              role="status"
+            >
+              {selectionCountLabel(selection.count)}
             </span>
             <Button
               appearance="outlined"
-              onClick={selection.onClear}
+              disabled={selection.disabled}
+              onClick={() => selection.onClear()}
               size="sm"
               type="button"
               variant="default"
             >
-              Limpiar selección
+              {clearSelectionLabel}
             </Button>
           </div>
         ) : null}
@@ -126,14 +140,12 @@ export function DataTableToolbar({
         {showVirtualization ? (
           <Button
             appearance="outlined"
-            onClick={virtualization.onToggle}
+            onClick={() => virtualization.onToggle()}
             size="sm"
             type="button"
             variant="default"
           >
-            {virtualization.allRowsVisible
-              ? 'Volver a la vista virtual'
-              : 'Mostrar todas las filas'}
+            {virtualizationToggleLabel(virtualization.allRowsVisible)}
           </Button>
         ) : null}
         {showColumns ? (
@@ -142,7 +154,7 @@ export function DataTableToolbar({
               <div className={styles.columnsPanel}>
                 <fieldset className={styles.columnsFieldset}>
                   <legend className={styles.columnsLegend}>
-                    Columnas visibles
+                    {columnsLabel}
                   </legend>
                   {columns.map((column) => {
                     const inputId = `${idPrefix}-${column.id}`
@@ -176,15 +188,15 @@ export function DataTableToolbar({
                   type="button"
                   variant="default"
                 >
-                  Mostrar todas
+                  {resetColumnsLabel}
                 </Button>
               </div>
             }
-            label="Columnas visibles"
+            label={columnsLabel}
           >
             <Button appearance="outlined" size="sm" variant="default">
               <ColumnsIcon />
-              Columnas
+              {columnsButtonLabel}
             </Button>
           </Popover>
         ) : null}

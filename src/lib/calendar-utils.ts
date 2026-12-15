@@ -59,3 +59,24 @@ export function monthHasEnabledDay(
   }
   return false
 }
+
+export function closestEnabledMonth(
+  year: number,
+  preferredMonth: number,
+  min: Date | undefined,
+  max: Date | undefined,
+): number | undefined {
+  let best: number | undefined
+  for (let month = 0; month < 12; month += 1) {
+    if (!monthHasEnabledDay(new Date(year, month, 1), min, max)) {
+      continue
+    }
+    if (
+      best === undefined ||
+      Math.abs(month - preferredMonth) < Math.abs(best - preferredMonth)
+    ) {
+      best = month
+    }
+  }
+  return best
+}

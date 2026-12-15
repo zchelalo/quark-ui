@@ -20,7 +20,7 @@ export function ButtonExamplesSection() {
   return (
     <section className={styles.section} id="acciones">
       <div className={styles.sectionHeading}>
-        <p className={styles.eyebrow}>Átomos · Actions</p>
+        <p className={styles.eyebrow}>Átomos · Acciones</p>
         <h2 className={styles.sectionTitle}>Button</h2>
         <p className={styles.sectionLede}>
           Siete variantes, dos apariencias y tres tamaños. Conserva{' '}
@@ -46,7 +46,7 @@ export function ButtonExamplesSection() {
           alignItems="stretch"
         >
           <div>
-            <p className={styles.groupLabel}>Filled</p>
+            <p className={styles.groupLabel}>Rellenos</p>
             <div className={styles.buttonRow}>
               {filledVariants.map((item) => (
                 <Button key={item.variant} variant={item.variant}>
@@ -57,7 +57,7 @@ export function ButtonExamplesSection() {
           </div>
 
           <div>
-            <p className={styles.groupLabel}>Outlined</p>
+            <p className={styles.groupLabel}>Contorneados</p>
             <div className={styles.buttonRow}>
               {filledVariants.map((item) => (
                 <Button
@@ -86,9 +86,9 @@ export function ButtonExamplesSection() {
           </div>
 
           <div>
-            <p className={styles.groupLabel}>Hover optativo</p>
+            <p className={styles.groupLabel}>Realce opcional</p>
             <FlexBox alignItems="center" gap={3} wrap="wrap">
-              <Button scaleOnHover>Hover con escala</Button>
+              <Button scaleOnHover>Realce con escala</Button>
               <Button variant="secondary">Vecino estable</Button>
             </FlexBox>
             <p className={styles.cardHint}>

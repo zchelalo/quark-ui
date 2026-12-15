@@ -89,8 +89,12 @@ export function createPaginationActions<TData>(
   table: Table<TData>,
   cursor: DataTableCursor | undefined,
   pagination: DataTablePagination | undefined,
+  locks: { navigation?: boolean; pageSize?: boolean } = {},
 ) {
   const goPrevious = () => {
+    if (locks.navigation) {
+      return
+    }
     if (mode === 'client') {
       table.previousPage()
       return
@@ -103,6 +107,9 @@ export function createPaginationActions<TData>(
     if (current > 0) pagination?.onPageChange?.(current - 1)
   }
   const goNext = () => {
+    if (locks.navigation) {
+      return
+    }
     if (mode === 'client') {
       table.nextPage()
       return
@@ -115,6 +122,9 @@ export function createPaginationActions<TData>(
     pagination?.onPageChange?.(current + 1)
   }
   const changePageSize = (value: string) => {
+    if (locks.pageSize) {
+      return
+    }
     const size = Number(value)
     if (!Number.isFinite(size)) return
     if (mode === 'client') {

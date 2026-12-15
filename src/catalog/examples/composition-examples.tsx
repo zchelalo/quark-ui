@@ -79,7 +79,7 @@ export function CompositionExamplesSection() {
   return (
     <section className={styles.section} id="composicion">
       <div className={styles.sectionHeading}>
-        <p className={styles.eyebrow}>Molécula · Composition</p>
+        <p className={styles.eyebrow}>Molécula · Composición</p>
         <h2 className={styles.sectionTitle}>Card y estados</h2>
         <p className={styles.sectionLede}>
           Card compone FlexBox con encabezado, contenido y pie. La acción es un

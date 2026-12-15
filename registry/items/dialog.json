@@ -4,7 +4,10 @@
   "files": [
     "src/components/molecules/dialog/index.tsx",
     "src/components/molecules/dialog/dialog.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/components/molecules/dialog/dialog-focus.ts",
+    "src/components/molecules/dialog/dialog-close-icon.tsx",
+    "src/lib/focus-navigation.ts"
   ],
   "requires": ["text", "title", "overlay-layer"],
   "dependencies": {}

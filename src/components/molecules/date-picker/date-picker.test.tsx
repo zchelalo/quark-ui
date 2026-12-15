@@ -14,6 +14,7 @@ class ResizeObserverMock {
 
 globalThis.ResizeObserver =
   ResizeObserverMock as unknown as typeof ResizeObserver
+HTMLElement.prototype.scrollIntoView = vi.fn()
 
 const selected = new Date(2026, 0, 15)
 
@@ -120,6 +121,81 @@ describe('DatePicker', () => {
     expect(
       screen.queryByRole('combobox', { name: 'Año' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('disables months without enabled days', async () => {
+    const user = userEvent.setup()
+    render(
+      <DatePicker
+        defaultValue={new Date(2026, 6, 1)}
+        dropdowns="both"
+        label="Fecha"
+        max={new Date(2026, 7, 15)}
+        min={new Date(2026, 5, 15)}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /^Fecha:/ }))
+    await user.click(screen.getByRole('combobox', { name: 'Mes' }))
+    expect(screen.getByRole('option', { name: /^enero$/i })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(
+      screen.getByRole('option', { name: /^julio$/i }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+    expect(
+      screen.getByRole('option', { name: /^agosto$/i }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+    expect(
+      screen.getByRole('option', { name: /^septiembre$/i }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('bounds year options independently for an open-ended interval', async () => {
+    const user = userEvent.setup()
+    const currentYear = new Date().getFullYear()
+    render(
+      <DatePicker
+        defaultValue={new Date(currentYear, 6, 1)}
+        dropdowns="both"
+        label="Fecha"
+        min={new Date(currentYear - 3, 0, 1)}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /^Fecha:/ }))
+    await user.click(screen.getByRole('combobox', { name: 'Año' }))
+    expect(
+      screen.getByRole('option', { name: String(currentYear - 3) }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('option', { name: String(currentYear - 4) }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('chooses the nearest enabled month when changing year', async () => {
+    const user = userEvent.setup()
+    render(
+      <DatePicker
+        defaultValue={new Date(2026, 0, 15)}
+        dropdowns="both"
+        label="Fecha"
+        max={new Date(2026, 1, 20)}
+        min={new Date(2025, 10, 10)}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /^Fecha:/ }))
+    await user.click(screen.getByRole('combobox', { name: 'Año' }))
+    await user.click(screen.getByRole('option', { name: '2025' }))
+
+    expect(
+      screen.getByRole('table', { name: /noviembre de 2025/i }),
+    ).toBeVisible()
+    expect(
+      document.querySelector('[data-date="2025-11-15"]'),
+    ).not.toBeDisabled()
   })
 
   it('aligns weekday headers with the first day column', async () => {
