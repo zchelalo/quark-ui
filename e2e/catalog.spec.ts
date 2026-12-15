@@ -1200,7 +1200,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
   }
 })
 
-test('las fichas muestran comandos de la versión publicada 0.3.0', async ({
+test('las fichas muestran comandos de la versión publicada 0.3.1', async ({
   page,
 }) => {
   for (const name of [
@@ -1217,14 +1217,14 @@ test('las fichas muestran comandos de la versión publicada 0.3.0', async ({
     await page.goto(`/#componente-${name}`)
     const ficha = page.locator(`#componente-${name}`)
     await expect(ficha).toBeVisible()
-    await expect(ficha).toContainText(`npx @chelalo/quark-ui@0.3.0 add ${name}`)
+    await expect(ficha).toContainText(`npx @chelalo/quark-ui@0.3.1 add ${name}`)
     await expect(ficha).not.toContainText('Aún no disponible en npm.')
   }
 
   await page.goto('/#ejemplo-tabs')
   await page.getByRole('tab', { name: 'Código' }).click()
   const codePanel = page.getByRole('tabpanel', { name: 'Código' })
-  await expect(codePanel).toContainText('npx @chelalo/quark-ui@0.3.0 add tabs')
+  await expect(codePanel).toContainText('npx @chelalo/quark-ui@0.3.1 add tabs')
   await expect(codePanel).not.toContainText('Aún no disponible en npm.')
 })
 

@@ -1,6 +1,6 @@
 import cliPackage from '../../packages/cli/package.json'
 
-export const PUBLISHED_NPM_VERSION = '0.3.0'
+export const PUBLISHED_NPM_VERSION = '0.3.1'
 
 const publishedItems = new Set([
   'accordion',
