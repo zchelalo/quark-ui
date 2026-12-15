@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+- Reorganización interna de componentes, catálogo y CLI para separar módulos
+  por responsabilidad y mantener los cierres del registro.
+- Mejoras de accesibilidad y teclado en overlays, pestañas y formularios:
+  orden de tabulación de portales, foco inicial y reapertura de diálogos,
+  reintentos con foco restaurado y pestañas deshabilitadas por `fieldset`.
+- Los calendarios respetan `min` y `max` de forma independiente, deshabilitan
+  meses sin días disponibles y eligen el mes permitido más cercano.
+- Correcciones en `Toast`, `OtpInput`, `InputText`, `DataTable`, `Popover`,
+  `Tooltip` y `ActionMenu`, además de etiquetas accesibles opcionales en
+  `FileInput`, `OtpInput` y `DataTable`.
+- El CLI valida el registro y los manifiestos antes de escribir, y restaura los
+  lockfiles binarios byte a byte al revertir una instalación fallida.
+
 ## 0.3.1
 
 - `init` y `doctor` comparan `src/app/typography.css` con la tipografía
