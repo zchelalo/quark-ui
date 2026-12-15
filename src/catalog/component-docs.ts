@@ -747,8 +747,6 @@ const docs: ComponentDoc[] = [
     tokens: '--color-surface, --color-border',
     notes:
       'Usa tabla semántica, aria-sort y scroll horizontal contenido. La toolbar admite búsqueda y acciones; la visibilidad de columnas solo afecta la presentación y la selección persiste por ID entre páginas. La virtualización opcional se activa en páginas de cliente grandes sin selección y ofrece Mostrar todas las filas como alternativa accesible.',
-    installNote:
-      'El comando publicado instala la tabla base de 0.2.2; toolbar, visibilidad de columnas, selección de filas y virtualización se incluirán en la próxima publicación.',
   },
   {
     name: 'sidebar',
