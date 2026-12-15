@@ -9,6 +9,10 @@ import {
 import { createPortal } from 'react-dom'
 import { DateRangePickerCalendar } from '@/components/molecules/date-range-picker/calendar'
 import styles from '@/components/molecules/date-range-picker/date-range-picker.module.css'
+import {
+  clampDate,
+  formatRange,
+} from '@/components/molecules/date-range-picker/date-range-utils'
 import type { DateRange } from '@/components/molecules/date-range-picker/types'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
 import { cx } from '@/lib/cx'
@@ -30,30 +34,6 @@ export interface DateRangePickerProps {
   placeholder?: string
   portalContainer?: HTMLElement | null
   value?: DateRange
-}
-
-function clampDate(date: Date, min?: Date, max?: Date): Date {
-  const value = startOfDay(date)
-  if (min && value.getTime() < startOfDay(min).getTime()) {
-    return startOfDay(min)
-  }
-  if (max && value.getTime() > startOfDay(max).getTime()) {
-    return startOfDay(max)
-  }
-  return value
-}
-
-function formatRange(range: DateRange, locale: string, placeholder: string) {
-  if (range.start === null && range.end === null) {
-    return placeholder
-  }
-  if (range.start !== null && range.end !== null) {
-    return `${formatDate(range.start, locale)} – ${formatDate(range.end, locale)}`
-  }
-  if (range.start !== null) {
-    return `${formatDate(range.start, locale)} – …`
-  }
-  return `… – ${formatDate(range.end as Date, locale)}`
 }
 
 export const DateRangePicker = forwardRef<

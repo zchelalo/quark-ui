@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import styles from '@/catalog/catalog.module.css'
 import { StatusIndicatorShowcase } from '@/catalog/component-previews/atoms'
-import { ToastShowcase } from '@/catalog/component-previews/molecules'
+import { ToastShowcase } from '@/catalog/component-previews/molecules-toast'
 import { ComponentExampleCard } from '@/catalog/examples/component-example-card'
 import { ExampleCardHeader } from '@/catalog/examples/example-card-header'
 import { Button } from '@/components/atoms/button'

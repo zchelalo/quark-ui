@@ -1,6 +1,6 @@
 import styles from '@/catalog/catalog.module.css'
+import { ComponentIndex } from '@/catalog/component-index'
 import { cx } from '@/lib/cx'
-import { ComponentIndex } from './component-index'
 
 export function CatalogComponents({ targetId }: { targetId: string | null }) {
   return (

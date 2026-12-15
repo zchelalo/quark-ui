@@ -9,7 +9,13 @@
     "src/components/organisms/data-table/data-table-selection.tsx",
     "src/components/organisms/data-table/use-data-table-virtualizer.ts",
     "src/components/organisms/data-table/data-table.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/components/organisms/data-table/data-table-types.ts",
+    "src/components/organisms/data-table/data-table-pagination.ts",
+    "src/components/organisms/data-table/data-table-visibility.ts",
+    "src/components/organisms/data-table/data-table-controls.ts",
+    "src/components/organisms/data-table/use-data-table-controller.ts",
+    "src/components/organisms/data-table/use-data-table-effects.ts"
   ],
   "requires": [
     "button",

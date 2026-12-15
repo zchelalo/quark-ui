@@ -4,7 +4,8 @@
   "files": [
     "src/components/molecules/autocomplete-input/index.tsx",
     "src/components/molecules/autocomplete-input/autocomplete-input.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/components/molecules/autocomplete-input/autocomplete-panel.tsx"
   ],
   "requires": ["floating-panel", "overlay-layer"],
   "dependencies": {}

@@ -7,61 +7,20 @@ import type {
 import { useMemo, useState } from 'react'
 import styles from '@/catalog/catalog.module.css'
 import { ComponentExampleCard } from '@/catalog/examples/component-example-card'
+import {
+  clientPeople,
+  cursorColumns,
+  cursorPeople,
+  type PersonRow,
+  personColumns,
+  serverPeople,
+} from '@/catalog/examples/data-examples-data'
+import { VirtualTableExample } from '@/catalog/examples/data-examples-virtual'
 import { ExampleCardHeader } from '@/catalog/examples/example-card-header'
 import { Button } from '@/components/atoms/button'
 import { Badge } from '@/components/molecules/badge'
 import { Card } from '@/components/molecules/card'
 import { DataTable } from '@/components/organisms/data-table'
-
-interface PersonRow {
-  id: string
-  name: string
-  role: string
-  city: string
-}
-
-const roles = ['Diseño', 'Frontend', 'Datos', 'Producto', 'Calidad']
-const cities = ['Bogotá', 'Medellín', 'Ciudad de México', 'São Paulo']
-
-const clientPeople: PersonRow[] = Array.from({ length: 23 }, (_, index) => ({
-  id: `client-${index + 1}`,
-  name: `Persona ${String(index + 1).padStart(2, '0')}`,
-  role: roles[index % roles.length] ?? 'Producto',
-  city: cities[index % cities.length] ?? 'Bogotá',
-}))
-
-const serverPeople: PersonRow[] = Array.from({ length: 45 }, (_, index) => ({
-  id: `server-${index + 1}`,
-  name: `Registro ${String(index + 1).padStart(2, '0')}`,
-  role: roles[index % roles.length] ?? 'Producto',
-  city: cities[index % cities.length] ?? 'Bogotá',
-}))
-
-const cursorPeople: PersonRow[] = Array.from({ length: 15 }, (_, index) => ({
-  id: `cursor-${index + 1}`,
-  name: `Cursor ${String(index + 1).padStart(2, '0')}`,
-  role: roles[index % roles.length] ?? 'Producto',
-  city: cities[index % cities.length] ?? 'Bogotá',
-}))
-
-const virtualPeople: PersonRow[] = Array.from({ length: 1000 }, (_, index) => ({
-  id: `virtual-${index + 1}`,
-  name: `Persona ${String(index + 1).padStart(4, '0')}`,
-  role: roles[index % roles.length] ?? 'Producto',
-  city: cities[index % cities.length] ?? 'Bogotá',
-}))
-
-const personColumns: ColumnDef<PersonRow, unknown>[] = [
-  { accessorKey: 'name', header: 'Nombre' },
-  { accessorKey: 'role', header: 'Rol' },
-  { accessorKey: 'city', header: 'Ciudad' },
-]
-
-const cursorColumns: ColumnDef<PersonRow, unknown>[] = [
-  { accessorKey: 'name', enableSorting: false, header: 'Nombre' },
-  { accessorKey: 'role', enableSorting: false, header: 'Rol' },
-  { accessorKey: 'city', enableSorting: false, header: 'Ciudad' },
-]
 
 function normalizeSearch(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -243,19 +202,6 @@ function CursorTableExample() {
         tableLabel="Personas (cursor)"
       />
     </div>
-  )
-}
-
-function VirtualTableExample() {
-  return (
-    <DataTable
-      columns={personColumns}
-      data={virtualPeople}
-      getRowId={(row) => row.id}
-      pageSizeOptions={[100, 1000]}
-      tableLabel="Personas (virtual)"
-      virtualization={{ estimateRowHeight: 48, maxHeight: 320 }}
-    />
   )
 }
 

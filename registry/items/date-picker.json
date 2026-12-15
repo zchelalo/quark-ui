@@ -6,7 +6,8 @@
     "src/components/molecules/date-picker/calendar.tsx",
     "src/lib/date-utils.ts",
     "src/components/molecules/date-picker/date-picker.module.css",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/lib/calendar-utils.ts"
   ],
   "requires": ["select", "floating-panel", "overlay-layer"],
   "dependencies": {}

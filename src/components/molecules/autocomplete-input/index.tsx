@@ -9,8 +9,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/autocomplete-input/autocomplete-input.module.css'
+import { AutocompletePanel } from '@/components/molecules/autocomplete-input/autocomplete-panel'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
 import { cx } from '@/lib/cx'
 import { useOverlayLayer } from '@/lib/overlay-layer-context'
@@ -251,67 +251,23 @@ export const AutocompleteInput = forwardRef<
         value={value}
       />
 
-      {open && portalTarget
-        ? createPortal(
-            <div
-              className={styles.panel}
-              data-overlay-open="true"
-              ref={panelRef}
-              style={floating.styles}
-            >
-              {isLoading ? (
-                <p className={styles.status} role="status">
-                  Cargando opciones…
-                </p>
-              ) : errorMessage ? (
-                <div className={styles.status} role="alert">
-                  <p>{errorMessage}</p>
-                  {onRetry ? (
-                    <button
-                      className={styles.retry}
-                      onClick={onRetry}
-                      type="button"
-                    >
-                      {retryLabel}
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <div
-                  aria-label={label}
-                  className={styles.list}
-                  id={listId}
-                  role="listbox"
-                >
-                  {filtered.map((option, index) => (
-                    <button
-                      aria-selected={index === activeIndex}
-                      className={styles.option}
-                      id={`${listId}-option-${index}`}
-                      key={option.value}
-                      onClick={() => selectOption(option)}
-                      onMouseDown={(event) => event.preventDefault()}
-                      role="option"
-                      tabIndex={-1}
-                      type="button"
-                    >
-                      <span className={styles.optionLabel}>{option.label}</span>
-                      {option.description ? (
-                        <span className={styles.optionDescription}>
-                          {option.description}
-                        </span>
-                      ) : null}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {!isLoading && !errorMessage && filtered.length === 0 ? (
-                <p className={styles.status}>{emptyMessage}</p>
-              ) : null}
-            </div>,
-            portalTarget,
-          )
-        : null}
+      {open && portalTarget ? (
+        <AutocompletePanel
+          activeIndex={activeIndex}
+          emptyMessage={emptyMessage}
+          errorMessage={errorMessage}
+          filtered={filtered}
+          isLoading={isLoading}
+          label={label}
+          listId={listId}
+          onRetry={onRetry}
+          onSelect={selectOption}
+          panelRef={panelRef}
+          panelStyle={floating.styles}
+          portalTarget={portalTarget}
+          retryLabel={retryLabel}
+        />
+      ) : null}
     </div>
   )
 })

@@ -7,7 +7,9 @@
     "src/components/molecules/date-range-picker/types.ts",
     "src/components/molecules/date-range-picker/date-range-picker.module.css",
     "src/lib/date-utils.ts",
-    "src/lib/cx.ts"
+    "src/lib/cx.ts",
+    "src/lib/calendar-utils.ts",
+    "src/components/molecules/date-range-picker/date-range-utils.ts"
   ],
   "requires": ["select", "floating-panel", "overlay-layer"],
   "dependencies": {}

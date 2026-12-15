@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createRef } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Select } from '@/components/molecules/select'
+
+afterEach(cleanup)
+
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+globalThis.ResizeObserver =
+  ResizeObserverMock as unknown as typeof ResizeObserver
+HTMLElement.prototype.scrollIntoView = vi.fn()
+
+const cities = [
+  { label: 'Bogotá', value: 'bogota' },
+  { label: 'Medellín', value: 'medellin' },
+]
+
+describe('Select', () => {
+  it('forwards a stable trigger ref without reconnecting it on renders', async () => {
+    const user = userEvent.setup()
+    const currentRef = createRef<HTMLButtonElement>()
+    const callbackRef = vi.fn((node: HTMLButtonElement | null) => {
+      currentRef.current = node
+    })
+
+    const { unmount } = render(
+      <Select
+        aria-label="Ciudad"
+        options={cities}
+        ref={callbackRef}
+        searchMode="local"
+      />,
+    )
+
+    const trigger = screen.getByRole('combobox', { name: 'Ciudad' })
+    expect(currentRef.current).toBe(trigger)
+    expect(callbackRef).toHaveBeenCalledTimes(1)
+    expect(callbackRef).toHaveBeenLastCalledWith(trigger)
+
+    callbackRef.mockClear()
+    await user.click(trigger)
+
+    const searchbox = screen.getByRole('searchbox', {
+      name: 'Buscar opciones',
+    })
+    await waitFor(() => expect(searchbox).toHaveFocus())
+    await user.type(searchbox, 'med')
+
+    expect(searchbox).toHaveValue('med')
+    expect(searchbox).toHaveFocus()
+    expect(currentRef.current).toBe(trigger)
+    expect(callbackRef).not.toHaveBeenCalled()
+
+    unmount()
+    expect(callbackRef).toHaveBeenCalledTimes(1)
+    expect(callbackRef).toHaveBeenLastCalledWith(null)
+    expect(currentRef.current).toBeNull()
+  })
+
+  it('forwards object refs to the trigger button', () => {
+    const ref = createRef<HTMLButtonElement>()
+
+    render(<Select aria-label="Ciudad" options={cities} ref={ref} />)
+
+    expect(ref.current).toBe(screen.getByRole('combobox', { name: 'Ciudad' }))
+  })
+
+  it('invokes remote retry without arguments when there are no options', async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+
+    render(
+      <Select
+        aria-label="Ciudad"
+        isError
+        onRetry={onRetry}
+        onSearchChange={() => undefined}
+        options={[]}
+        searchMode="remote"
+        searchValue="error"
+      />,
+    )
+
+    await user.click(screen.getByRole('combobox', { name: 'Ciudad' }))
+    expect(
+      screen.getByText('No se pudieron cargar las opciones.'),
+    ).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onRetry.mock.calls).toEqual([[]])
+  })
+
+  it('invokes remote retry without arguments while preserving options', async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+
+    render(
+      <Select
+        aria-label="Ciudad"
+        isError
+        onRetry={onRetry}
+        onSearchChange={() => undefined}
+        options={[{ label: 'Ada', value: 'ada' }]}
+        searchMode="remote"
+        searchValue=""
+      />,
+    )
+
+    await user.click(screen.getByRole('combobox', { name: 'Ciudad' }))
+    expect(screen.getByRole('option', { name: 'Ada' })).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onRetry.mock.calls).toEqual([[]])
+  })
+
+  it('omits the retry button when no handler is provided', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <Select
+        aria-label="Ciudad"
+        isError
+        onSearchChange={() => undefined}
+        options={[]}
+        searchMode="remote"
+        searchValue="error"
+      />,
+    )
+
+    await user.click(screen.getByRole('combobox', { name: 'Ciudad' }))
+
+    expect(
+      screen.getByText('No se pudieron cargar las opciones.'),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Reintentar' }),
+    ).not.toBeInTheDocument()
+  })
+})

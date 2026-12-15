@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  type KeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -8,8 +7,13 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 import styles from '@/components/molecules/multi-select/multi-select.module.css'
+import { ChevronIcon } from '@/components/molecules/multi-select/multi-select-icons'
+import { MultiSelectPanel } from '@/components/molecules/multi-select/multi-select-panel'
+import {
+  filterMultiSelectOptions,
+  textOf,
+} from '@/components/molecules/multi-select/multi-select-utils'
 import { useFloatingPanel } from '@/hooks/use-floating-panel'
 import { cx } from '@/lib/cx'
 import { useOverlayLayer } from '@/lib/overlay-layer-context'
@@ -34,54 +38,6 @@ export interface MultiSelectProps {
   searchBy?: 'label' | 'value' | 'both'
   searchMode?: 'none' | 'local'
   value?: string[]
-}
-
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-}
-
-function textOf(option: MultiSelectOption): string {
-  return (
-    option.textValue ??
-    (typeof option.label === 'string' ? option.label : option.value)
-  )
-}
-
-function ChevronIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      focusable="false"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  )
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      focusable="false"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-    >
-      <path d="m5 12 4 4L19 6" />
-    </svg>
-  )
 }
 
 export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
@@ -120,19 +76,12 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
     const selectedOptions = options.filter((option) =>
       selected.has(option.value),
     )
-    const normalizedQuery = normalize(query.trim())
-    const filtered = options.filter((option) => {
-      if (searchMode === 'none' || normalizedQuery === '') {
-        return true
-      }
-      const byLabel = normalize(textOf(option)).includes(normalizedQuery)
-      const byValue = normalize(option.value).includes(normalizedQuery)
-      return searchBy === 'label'
-        ? byLabel
-        : searchBy === 'value'
-          ? byValue
-          : byLabel || byValue
-    })
+    const filtered = filterMultiSelectOptions(
+      options,
+      query,
+      searchMode,
+      searchBy,
+    )
 
     const floating = useFloatingPanel({
       open,
@@ -223,77 +172,6 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
       ;(first ?? listRef.current)?.focus()
     }, [floating.ready, open])
 
-    const moveFocus = (direction: 1 | -1, last = false) => {
-      const panel = panelRef.current
-      if (!panel) {
-        return
-      }
-      const optionsInPanel = Array.from(
-        panel.querySelectorAll<HTMLElement>(
-          '[role="option"]:not([aria-disabled="true"])',
-        ),
-      )
-      if (optionsInPanel.length === 0) {
-        return
-      }
-      if (last) {
-        optionsInPanel[optionsInPanel.length - 1]?.focus()
-        return
-      }
-      const current = optionsInPanel.indexOf(
-        document.activeElement as HTMLElement,
-      )
-      const origin = current === -1 ? 0 : current
-      optionsInPanel[
-        (origin + direction + optionsInPanel.length) % optionsInPanel.length
-      ]?.focus()
-    }
-
-    const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === 'Tab') {
-        close(false)
-        return
-      }
-      if (event.key === 'ArrowDown') {
-        event.preventDefault()
-        moveFocus(1)
-        return
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        moveFocus(-1)
-        return
-      }
-      if (event.key === 'Home') {
-        event.preventDefault()
-        const first = panelRef.current?.querySelector<HTMLElement>(
-          '[role="option"]:not([aria-disabled="true"])',
-        )
-        first?.focus()
-        return
-      }
-      if (event.key === 'End') {
-        event.preventDefault()
-        moveFocus(1, true)
-        return
-      }
-      if (event.key === 'Enter' || event.key === ' ') {
-        const current = document.activeElement
-        if (
-          current instanceof HTMLElement &&
-          current.getAttribute('role') === 'option'
-        ) {
-          event.preventDefault()
-          const option = options.find(
-            (candidate) => candidate.value === current.dataset.value,
-          )
-          if (option) {
-            toggleValue(option)
-          }
-        }
-      }
-    }
-
     const summary =
       selectedOptions.length > 0
         ? `${selectedOptions.length} seleccionados`
@@ -353,78 +231,23 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
             : null}
         </div>
 
-        {open && portalTarget
-          ? createPortal(
-              <div
-                className={styles.panel}
-                data-overlay-open="true"
-                ref={panelRef}
-                style={floating.styles}
-              >
-                {searchMode === 'local' ? (
-                  <input
-                    aria-controls={`${listId}-listbox`}
-                    aria-label="Buscar opciones"
-                    autoComplete="off"
-                    className={styles.search}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Tab') {
-                        close(false)
-                      } else if (event.key === 'ArrowDown') {
-                        event.preventDefault()
-                        moveFocus(1)
-                      } else if (event.key === 'ArrowUp') {
-                        event.preventDefault()
-                        moveFocus(-1)
-                      }
-                    }}
-                    placeholder="Buscar opciones…"
-                    type="search"
-                    value={query}
-                  />
-                ) : null}
-                <div
-                  aria-label={label}
-                  aria-multiselectable="true"
-                  className={styles.list}
-                  id={`${listId}-listbox`}
-                  onKeyDown={onPanelKeyDown}
-                  ref={listRef}
-                  role="listbox"
-                  tabIndex={-1}
-                >
-                  {filtered.map((option) => {
-                    const isSelected = selected.has(option.value)
-                    return (
-                      <button
-                        aria-disabled={option.disabled ? 'true' : undefined}
-                        aria-selected={isSelected}
-                        className={styles.option}
-                        data-value={option.value}
-                        key={option.value}
-                        onClick={() => toggleValue(option)}
-                        role="option"
-                        tabIndex={-1}
-                        type="button"
-                      >
-                        <span aria-hidden="true" className={styles.check}>
-                          {isSelected ? <CheckIcon /> : null}
-                        </span>
-                        <span className={styles.optionLabel}>
-                          {option.label}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-                {filtered.length === 0 ? (
-                  <p className={styles.empty}>Sin resultados.</p>
-                ) : null}
-              </div>,
-              portalTarget,
-            )
-          : null}
+        {open && portalTarget ? (
+          <MultiSelectPanel
+            filtered={filtered}
+            label={label}
+            listId={listId}
+            listRef={listRef}
+            onClose={close}
+            onQueryChange={setQuery}
+            onToggle={toggleValue}
+            panelRef={panelRef}
+            panelStyle={floating.styles}
+            portalTarget={portalTarget}
+            query={query}
+            searchMode={searchMode}
+            selected={selected}
+          />
+        ) : null}
       </>
     )
   },
