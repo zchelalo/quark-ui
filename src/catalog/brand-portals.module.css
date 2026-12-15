@@ -1,0 +1,59 @@
+.brandPortals {
+  display: grid;
+  gap: var(--spacing-4);
+  margin-block-start: var(--spacing-8);
+}
+
+.heading {
+  display: grid;
+  gap: var(--spacing-1);
+  max-inline-size: 66ch;
+}
+
+.headingTitle {
+  color: var(--color-foreground);
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+.description {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-sm);
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  gap: var(--catalog-grid-gap, var(--spacing-4));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.scope {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  color: var(--color-foreground);
+  display: grid;
+  gap: var(--spacing-1);
+  padding: var(--spacing-4);
+}
+
+.title {
+  color: var(--color-foreground);
+  font-size: var(--font-size-base);
+  margin: 0;
+}
+
+.clip {
+  background-color: var(--color-surface-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  margin-block-start: var(--spacing-2);
+  max-block-size: 4.5rem;
+  overflow: hidden;
+  padding: var(--spacing-2);
+}
+
+.portalHost {
+  min-block-size: 0;
+}

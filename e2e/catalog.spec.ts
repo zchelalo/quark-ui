@@ -1200,7 +1200,7 @@ test('las cards de ejemplo alinean su badge con el título', async ({
   }
 })
 
-test('las fichas muestran comandos de la versión publicada 0.3.0', async ({
+test('las fichas muestran comandos de la versión publicada 0.3.1', async ({
   page,
 }) => {
   for (const name of [
@@ -1217,14 +1217,14 @@ test('las fichas muestran comandos de la versión publicada 0.3.0', async ({
     await page.goto(`/#componente-${name}`)
     const ficha = page.locator(`#componente-${name}`)
     await expect(ficha).toBeVisible()
-    await expect(ficha).toContainText(`npx @chelalo/quark-ui@0.3.0 add ${name}`)
+    await expect(ficha).toContainText(`npx @chelalo/quark-ui@0.3.1 add ${name}`)
     await expect(ficha).not.toContainText('Aún no disponible en npm.')
   }
 
   await page.goto('/#ejemplo-tabs')
   await page.getByRole('tab', { name: 'Código' }).click()
   const codePanel = page.getByRole('tabpanel', { name: 'Código' })
-  await expect(codePanel).toContainText('npx @chelalo/quark-ui@0.3.0 add tabs')
+  await expect(codePanel).toContainText('npx @chelalo/quark-ui@0.3.1 add tabs')
   await expect(codePanel).not.toContainText('Aún no disponible en npm.')
 })
 
@@ -1840,6 +1840,62 @@ test('date picker, autocomplete, action menu y popover separan su contenido', as
     (popoverButtonBox?.y ?? 0) -
       ((popoverTextBox?.y ?? 0) + (popoverTextBox?.height ?? 0)),
   ).toBeGreaterThanOrEqual(11)
+})
+
+test('cada marca monta su lista en un portal propio', async ({ page }) => {
+  await page.goto('/#personalizacion')
+
+  const readScope = async (brand: 'clinical' | 'editorial', title: string) => {
+    const scope = page.locator(`#personalizacion [data-brand="${brand}"]`)
+    const trigger = scope.getByRole('combobox', {
+      name: `Proyecto en ${title}`,
+    })
+    await trigger.click()
+    const listbox = page.getByRole('listbox')
+    await expect(listbox).toBeVisible()
+
+    const state = await listbox.evaluate((element) => {
+      const host = element.closest('[data-portal-brand]')
+      const scopeElement = element.closest('[data-brand]')
+      const box = element.getBoundingClientRect()
+      return {
+        brand: scopeElement?.getAttribute('data-brand') ?? null,
+        host: host?.getAttribute('data-portal-brand') ?? null,
+        inViewport:
+          box.top >= 0 &&
+          box.left >= 0 &&
+          box.bottom <= window.innerHeight &&
+          box.right <= window.innerWidth,
+        primary: getComputedStyle(element)
+          .getPropertyValue('--color-primary')
+          .trim(),
+        withinHost: host?.contains(element) ?? false,
+      }
+    })
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+    return state
+  }
+
+  const clinical = await readScope('clinical', 'Clínica')
+  const editorial = await readScope('editorial', 'Editorial')
+
+  expect(clinical).toMatchObject({
+    brand: 'clinical',
+    host: 'clinical',
+    inViewport: true,
+    withinHost: true,
+  })
+  expect(editorial).toMatchObject({
+    brand: 'editorial',
+    host: 'editorial',
+    inViewport: true,
+    withinHost: true,
+  })
+  expect(clinical.primary).not.toBe('')
+  expect(clinical.primary).not.toBe(editorial.primary)
 })
 
 test('no desborda horizontalmente y mantiene el foco visible', async ({

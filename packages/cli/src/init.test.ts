@@ -236,6 +236,7 @@ function makeBareApp(
     indexHtml?: string | null
     tokens?: string
     supplemental?: string
+    typography?: string
   } = {},
 ): string {
   const appDir = mkdtempSync(join(tmpdir(), 'quark-ui-configure-'))
@@ -297,6 +298,9 @@ export const entry = createRoot
       join(appDir, 'src/app/tokens.quark-ui.css'),
       options.supplemental,
     )
+  }
+  if (options.typography !== undefined) {
+    writeFileSync(join(appDir, 'src/app/typography.css'), options.typography)
   }
   return appDir
 }
@@ -670,5 +674,67 @@ export const entry = true
 
     expect(result.errors.join('\n')).toContain('más de una vez')
     expect(existsSync(join(appDir, 'ui-local.json'))).toBe(false)
+  })
+})
+
+describe('initProject typography diagnostics', () => {
+  const canonical = `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+
+.fontSizeLg {
+  font-size: var(--font-size-lg);
+}
+`
+  const tsconfig = {
+    compilerOptions: {
+      baseUrl: '.',
+      paths: { '@/*': ['./src/*'] },
+    },
+  }
+
+  it('warns about missing classes without rewriting the file', () => {
+    const existing = `.fontSizeSm {
+  font-size: var(--font-size-sm);
+}
+`
+    const appDir = makeBareApp({ tsconfig, typography: existing })
+
+    const result = initProject(appDir, BASE_TOKENS, { typography: canonical })
+
+    expect(result.errors).toEqual([])
+    expect(result.warnings.join('\n')).toContain('typography.css')
+    expect(result.warnings.join('\n')).toContain('.fontSizeLg')
+    expect(readFileSync(join(appDir, 'src/app/typography.css'), 'utf8')).toBe(
+      existing,
+    )
+  })
+
+  it('accepts customized values and invalid CSS stays a warning', () => {
+    const customized = `.fontSizeSm {
+  font-size: 14px;
+}
+
+.fontSizeLg {
+  font-size: 22px;
+}
+`
+    const appDir = makeBareApp({ tsconfig, typography: customized })
+    const accepted = initProject(appDir, BASE_TOKENS, {
+      typography: canonical,
+    })
+    expect(accepted.errors).toEqual([])
+    expect(accepted.warnings.join('\n')).not.toContain('no incluye')
+
+    const invalidDir = makeBareApp({
+      tsconfig,
+      typography: '.fontSizeSm { /* private-token */',
+    })
+    const invalid = initProject(invalidDir, BASE_TOKENS, {
+      typography: canonical,
+    })
+    expect(invalid.errors).toEqual([])
+    expect(invalid.warnings.join('\n')).toContain('No se pudo revisar')
+    expect(invalid.warnings.join('\n')).not.toContain('private-token')
   })
 })

@@ -227,3 +227,14 @@ test('la tabla virtualizada y la vista completa no tienen violaciones', async ({
   ).toHaveCount(100)
   await scan(page, 'tabla virtualizada con todas las filas')
 })
+
+test('la personalización con un portal de marca abierto no tiene violaciones', async ({
+  page,
+}) => {
+  await page.goto('/#personalizacion')
+  const scope = page.locator('#personalizacion [data-brand="clinical"]')
+  await scope.getByRole('combobox', { name: 'Proyecto en Clínica' }).click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await scan(page, 'personalización con portal clínico abierto')
+  await page.keyboard.press('Escape')
+})

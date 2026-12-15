@@ -7,6 +7,7 @@ import { collectDeclarations } from './init.js'
 import { readConfig, readLock } from './project.js'
 import { inspectTokenImports } from './setup.js'
 import type { Registry, UiLocalConfig, UiLocalLock } from './types.js'
+import { inspectTypographyFile } from './typography.js'
 import { inspectViteAlias } from './vite-config.js'
 
 export type DoctorLevel = 'ok' | 'warning' | 'error'
@@ -142,6 +143,17 @@ export function runDoctor(appDir: string, registry: Registry): DoctorResult {
     } else {
       add('ok', `${tokensFile} contiene los tokens base.`)
     }
+  }
+
+  const typographyCheck = inspectTypographyFile(
+    appDir,
+    srcDir,
+    registry.items.text?.files.find(
+      (file) => file.path === 'src/app/typography.css',
+    )?.content,
+  )
+  if (typographyCheck) {
+    add(typographyCheck.level, typographyCheck.message)
   }
 
   let lock: UiLocalLock

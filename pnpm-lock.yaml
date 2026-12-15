@@ -78,6 +78,9 @@ importers:
       jsonc-parser:
         specifier: ^3.3.1
         version: 3.3.1
+      postcss:
+        specifier: ^8.5.35
+        version: 8.5.35
       typescript:
         specifier: ~5.9.3
         version: 5.9.3

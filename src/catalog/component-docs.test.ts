@@ -42,7 +42,7 @@ describe('catálogo de componentes', () => {
 
     for (const entry of componentEntries) {
       if (entry.published) {
-        expect(entry.command).toMatch(/^npx @chelalo\/quark-ui@0\.3\.0 add /)
+        expect(entry.command).toMatch(/^npx @chelalo\/quark-ui@0\.3\.1 add /)
       } else {
         expect(entry.command).toBeNull()
       }
@@ -51,7 +51,7 @@ describe('catálogo de componentes', () => {
     }
   })
 
-  it('publica todas las piezas del catálogo en npm 0.3.0', () => {
+  it('publica todas las piezas del catálogo en npm 0.3.1', () => {
     const button = componentEntries.find((entry) => entry.name === 'button')
     const datePicker = componentEntries.find(
       (entry) => entry.name === 'date-picker',
@@ -61,18 +61,18 @@ describe('catálogo de componentes', () => {
     )
 
     expect(button?.published).toBe(true)
-    expect(button?.command).toContain('@0.3.0 add button')
+    expect(button?.command).toContain('@0.3.1 add button')
     expect(datePicker?.published).toBe(true)
-    expect(datePicker?.command).toContain('@0.3.0 add date-picker')
+    expect(datePicker?.command).toContain('@0.3.1 add date-picker')
     expect(statusIndicator?.published).toBe(true)
-    expect(statusIndicator?.command).toContain('@0.3.0 add status-indicator')
+    expect(statusIndicator?.command).toContain('@0.3.1 add status-indicator')
     expect(themeEntries.every((theme) => theme.published)).toBe(true)
     expect(
-      themeEntries.every((theme) => theme.command?.includes('@0.3.0')),
+      themeEntries.every((theme) => theme.command?.includes('@0.3.1')),
     ).toBe(true)
     for (const entry of componentEntries) {
       expect(entry.published, entry.name).toBe(true)
-      expect(entry.command, entry.name).toContain(`@0.3.0 add ${entry.name}`)
+      expect(entry.command, entry.name).toContain(`@0.3.1 add ${entry.name}`)
     }
   })
 

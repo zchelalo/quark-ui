@@ -18,6 +18,7 @@ import { configExists, readConfig, withOperationLock } from './project.js'
 import { type FileChange, planTokenImports } from './setup.js'
 import { planTsconfigAlias, TS_ALIAS_SNIPPET } from './tsconfig-setup.js'
 import { CONFIG_FILENAME, SCHEMA_VERSION, type UiLocalConfig } from './types.js'
+import { inspectTypographyFile } from './typography.js'
 import {
   inspectViteAlias,
   planViteAlias,
@@ -29,6 +30,7 @@ export type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun'
 export interface InitOptions {
   configure?: boolean
   dryRun?: boolean
+  typography?: string
 }
 
 export interface InitResult {
@@ -160,6 +162,15 @@ export function initProject(
   result.created.push(...tokens.created)
   result.unchanged.push(...tokens.unchanged)
   result.warnings.push(...tokens.warnings)
+
+  const typographyCheck = inspectTypographyFile(
+    appDir,
+    srcDir,
+    options.typography,
+  )
+  if (typographyCheck?.level === 'warning') {
+    result.warnings.push(typographyCheck.message)
+  }
 
   if (configure) {
     const imports = planTokenImports(appDir, srcDir, tokens.needsSupplemental)
